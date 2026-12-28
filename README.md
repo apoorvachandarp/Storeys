@@ -1,6 +1,6 @@
-# Minimal Reader
+# Storeys
 
-A quiet book reader for iPhone. Working title.
+A book reader for iPhone where every book becomes a building, and its windows light up as you read.
 
 ## Status
 
