@@ -1,0 +1,23 @@
+# Personal reading data: never commit
+phone-backup/
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+DerivedData/
+*.log
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+
+# Secrets
+.env
+.env.*
+*.p8
+*.p12
+*.mobileprovision
+
+# macOS
+.DS_Store
