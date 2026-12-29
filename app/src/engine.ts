@@ -9,7 +9,7 @@ import '../vendor/foliate-js/paginator.js'
 // @ts-ignore no types
 import { Overlayer } from '../vendor/foliate-js/overlayer.js'
 import { faceCss, faceOf, family } from './fonts'
-import { CELL, CELLS, PICTURE_WORDS, cellAt, findAll, findQuote, linesIn, namesIn, sentenceAt, squash, type Chapter, type Found, type Moment, type Sentence, type Span, type Spot } from './core'
+import { CELL, CELLS, PICTURE_WORDS, cellAt, findAll, findQuote, linesIn, namesIn, plain, sentenceAt, squash, type Chapter, type Found, type Moment, type Sentence, type Span, type Spot } from './core'
 
 configure({ useWebWorkers: false })
 type Any = any
@@ -124,6 +124,8 @@ export async function measure(file: Blob, progress?: (f: number) => void): Promi
 }
 
 export interface Look { bg: string; ink: string; hi: string; line: string; size: number; font: string; bold: boolean; align: Align; lead: number; margin: number; para: 'book' | 'indent' | 'space'; hyphens: boolean; spacing: number; /** the picture above a chapter, or nothing */ opening: string }
+/** A note as it's shown on the page. Notes by others have their own colour, and arrive with a little movement the first time. */
+export interface OnPage extends Moment { tint?: { line: string; dark: string; pen: [string, string] }; fresh?: boolean; /** only roughly here */ rough?: boolean }
 export type Align = 'justify' | 'start' | 'center' | 'end' | 'book'
 export interface Page { start: number; end: number; turned: boolean; last: boolean; /** page numbers: the first and last one showing, and how many there are */ no: number; to: number; of: number }
 export interface Drag { /** where the finger is, 0 to 1 across the page */ move(x: number): void; end(go: boolean): void }
@@ -143,13 +145,13 @@ export interface Handlers {
 interface Stop { /** which panel */ n: number; x: number; y: number; w: number; h: number; z: number; tx: number; ty: number }
 export class Reader {
   private book: Any; private el: Any; private map: TextMap | null = null; private index = -1; private base: number[] = []
-  private moments: Moment[] = []; private pick: Span | null = null; private look!: Look & { gap: string }; private sizes: number[] = []; private chars = 1; private lang = 'en'; private chapters: Chapter[] = []
+  private moments: OnPage[] = []; private pick: Span | null = null; private look!: Look & { gap: string }; private sizes: number[] = []; private chars = 1; private lang = 'en'; private chapters: Chapter[] = []
   private turning = 0; private waiters: (() => void)[] = []; private dead = false; private blank = false
   now: Page = { start: 0, end: 0, turned: false, last: false, no: 1, to: 1, of: 1 }
   constructor(private host: HTMLElement, private on: Handlers) {
     this.gestures(host.closest<HTMLElement>('[data-page]') ?? host, host.parentElement ?? host)
   }
-  async open(file: Blob, info: { sections: number[]; chars: number; words: number; lang: string; chapters: Chapter[] }, look: Look, moments: Moment[], at: number) {
+  async open(file: Blob, info: { sections: number[]; chars: number; words: number; lang: string; chapters: Chapter[] }, look: Look, moments: OnPage[], at: number) {
     this.book = await openEpub(file)
     if (this.dead) return
     this.sizes = info.sections; this.chars = info.chars; this.lang = info.lang; this.chapters = info.chapters; this.look = this.fit(look); this.moments = moments
@@ -198,7 +200,9 @@ export class Reader {
        .st-end{white-space:nowrap}
        .st-pin,.st-ring{position:absolute!important;margin:0!important;width:30px!important;height:30px!important;display:flex!important;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(calc(1/var(--z,1)))}
        .st-pin{border:2.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}.st-ring{border-radius:50%;border:4px solid ${l.line};box-shadow:0 0 0 2.5px #fff,inset 0 0 0 2.5px #fff;pointer-events:none}
-       .st-mark:not(.st-pin){margin:0 1px 0 4px;width:22px;height:22px}.st-mark{display:inline-block;border-radius:50%;background:${l.line}!important;vertical-align:-4px;line-height:0;text-indent:0}`,
+       .st-mark:not(.st-pin){margin:0 1px 0 4px;width:22px;height:22px}.st-mark{display:inline-block;border-radius:50%;background:${l.line}!important;vertical-align:-4px;line-height:0;text-indent:0}
+      .st-theirs{background:var(--who)!important}${isDark(l.bg) ? '.st-theirs:not(.st-pin) path{fill:#14102A}' : ''}
+      .st-new{animation:st-new .9s cubic-bezier(.3,1.5,.5,1)}@keyframes st-new{from{scale:0}40%{scale:0}}@media (prefers-reduced-motion:reduce){.st-new{animation:none}}`,
     ]
   }
   private loaded(doc: Document, index: number) {
@@ -228,6 +232,7 @@ export class Reader {
   /** The place a moment belongs to, found again by its words if the text around it has changed. */
   private place(m: Moment): Span | null {
     const t = this.map!; if (m.spot) return [m.start, m.end]
+    if ((m as OnPage).rough) return null
     if (squash(t.text(m.start, m.end)) === squash(m.quote)) return [m.start, m.end]
     return findQuote(t.text(0, t.length), m.quote, m.before, m.after, m.start)
   }
@@ -239,31 +244,38 @@ export class Reader {
     this.map = new TextMap(doc)
     for (const m of this.moments.filter((x) => x.spot && this.inSection(x))) {
       const fig = doc.querySelectorAll<HTMLElement>('.st-fig')[Math.floor(m.start / CELLS)]; if (!fig) continue
-      const b = doc.createElement('span'); b.className = 'st-mark st-pin'; b.dataset.m = m.id; b.style.left = `${m.spot!.x * 100}%`; b.style.top = `${m.spot!.y * 100}%`
+      const b = doc.createElement('span'); b.className = 'st-mark st-pin'; b.dataset.m = m.id; b.style.left = `${m.spot!.x * 100}%`; b.style.top = `${m.spot!.y * 100}%`; this.dye(b, m)
       b.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 22 22" fill="#fff"><path d="${m.kind === 'voice' ? 'M8 5.5l8 5.5-8 5.5z' : 'M6 6.5h10v2H6zM6 10h10v2H6zM6 13.5h6v2H6z'}"/></svg>`; fig.append(b)
     }
-    for (const m of this.moments.filter((x) => x.kind !== 'mark' && !x.spot && this.inSection(x))) {
-      const at = this.place(m); if (!at) continue
+    // The last one first: each mark goes right after the words, so a conversation reads from left to right
+    for (const m of this.moments.filter((x) => (x.kind !== 'mark' || x.tint) && !x.spot && this.inSection(x)).reverse()) {
+      const at = this.place(m) ?? (m.rough ? this.roughly(m) : null); if (!at) continue
       const r = this.map.range(at[1] - 1, at[1]), n = r.endContainer as Text, cut = r.endOffset
       const tail = n.data.slice(0, cut).search(/\S+\s*$/), word = cut - tail > 16 ? cut - 1 : tail, /* Chinese and Japanese have no spaces */ a = doc.createRange(), box = doc.createElement('span'), b = doc.createElement('span')
-      box.className = 'st-end'; b.className = 'st-mark'; b.dataset.m = m.id
+      box.className = 'st-end'; b.className = 'st-mark'; b.dataset.m = m.id; this.dye(b, m)
       b.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22" fill="#fff"><path d="${m.kind === 'voice' ? 'M8 5.5l8 5.5-8 5.5z' : 'M6 6.5h10v2H6zM6 10h10v2H6zM6 13.5h6v2H6z'}"/></svg>`
       a.setStart(n, Math.max(0, word)); a.setEnd(n, cut); a.surroundContents(box); box.append(b)
       this.map = new TextMap(doc)
     }
   }
+  private dye(b: HTMLElement, m: OnPage) { if (!m.tint) return; b.classList.add('st-theirs'); if (m.fresh) b.classList.add('st-new'); b.style.setProperty('--who', this.dark() ? m.tint.dark : m.tint.line) }
+  private dark() { return [1, 3, 5].reduce((a, i) => a + parseInt(this.look.bg.slice(i, i + 2), 16), 0) < 380 }
+  /** The end of the sentence nearest to where a note would be, when this copy doesn't have its words. */
+  private roughly(m: Moment): Span | null { const t = this.map!, s = t.text(0, t.length), at = Math.min(m.start, s.length - 1); if (at < 0) return null; const [a, b] = sentenceAt(s.slice(Math.max(0, at - 900), at + 900), Math.min(at, 900), this.lang), o = Math.max(0, at - 900); return b > a ? [o + a, o + b] : null }
+  /** Where to show a note that's only roughly here, as a place in the whole book. */
+  near(m: Moment): Span | null { const p = this.map && this.inSection(m) ? this.roughly(m) : null, o = this.base[m.section] ?? 0; return p && [o + p[0], o + p[1]] }
   private overlay() { return this.el?.getContents()[0]?.overlayer }
   private paint(o = this.overlay()) {
     if (!o || !this.map) return
-    const map = this.map, spots = (mark: boolean) => this.moments.filter((x) => (x.kind === 'mark') === mark && !x.spot && this.inSection(x)).map((x) => this.place(x)).filter((x): x is Span => !!x), own = spots(false), kept = spots(true)
-    const cuts = [...new Set(own.flat())].sort((a, b) => a - b), color = this.look.line, size = this.look.size
+    const map = this.map, dark = this.dark(), spots = (mark: boolean) => this.moments.filter((x) => (x.kind === 'mark') === mark && !x.spot && this.inSection(x)).map((x) => ({ at: this.place(x), who: x.tint ? (mark ? x.tint.pen[dark ? 1 : 0] : dark ? x.tint.dark : x.tint.line) : '' })).filter((x): x is { at: Span; who: string } => !!x.at), own = spots(false), kept = spots(true)
+    const cuts = [...new Set(own.flatMap((x) => x.at))].sort((a, b) => a - b), color = this.look.line, size = this.look.size
     o.add('lines', map.range(0, 1), () => {
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('fill', color)
-      for (const p of kept) g.append(this.pen(map, p))
-      const bar = (x: number, y: number, w: number, h: number) => { const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); for (const [k, v] of Object.entries({ x, y, width: w, height: h })) r.setAttribute(k, String(v)); g.append(r) }
+      for (const p of kept) g.append(this.pen(map, p.at, p.who || undefined))
+      const bar = (x: number, y: number, w: number, h: number, who = '') => { const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); for (const [k, v] of Object.entries({ x, y, width: w, height: h, ...(who && { fill: who }) })) r.setAttribute(k, String(v)); g.append(r) }
       cuts.slice(0, -1).forEach((a, i) => {
-        const b = cuts[i + 1]!, n = own.filter(([x, y]) => x <= a && y >= b).length
-        if (n) for (const r of map.rects(a, b)) { const y = r.height > size * 2.1 ? r.bottom - size * 0.3 : (r.top + r.bottom) / 2 + size * 0.5; if (n > 1) { bar(r.left, y, r.width, 2); bar(r.left, y + 4, r.width, 2) } else bar(r.left, y, r.width, 3) }
+        const b = cuts[i + 1]!, on = own.filter(({ at: [x, y] }) => x <= a && y >= b), n = on.length, first = on[0]?.who ?? '', second = on.find((x) => x.who !== first)?.who ?? first
+        if (n) for (const r of map.rects(a, b)) { const y = r.height > size * 2.1 ? r.bottom - size * 0.3 : (r.top + r.bottom) / 2 + size * 0.5; if (n > 1) { bar(r.left, y, r.width, 2, first); bar(r.left, y + 4, r.width, 2, second) } else bar(r.left, y, r.width, 3, first) }
       })
       return g
     })
@@ -278,7 +290,7 @@ export class Reader {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(this.look.bg.slice(i, i + 2), 16)) as [number, number, number]
     o.element.style.mixBlendMode = r + g + b < 380 ? 'lighten' : 'multiply'
     o.remove('pick'); if (!p) return
-    const dark = r + g + b < 380; o.add('pick', map.range(...p), () => this.pen(map, p, this.own ? (dark ? '#54407F' : '#DDD0FF') : undefined))
+    const dark = r + g + b < 380; o.add('pick', map.range(...p), () => this.pen(map, p, Array.isArray(this.own) ? this.own[dark ? 1 : 0] : this.own ? (dark ? '#54407F' : '#DDD0FF') : undefined))
   }
   private pen(map: TextMap, p: Span, color = this.look.hi) {
     const box = document.createElementNS('http://www.w3.org/2000/svg', 'g'); box.setAttribute('fill', color)
@@ -295,9 +307,9 @@ export class Reader {
   }
   private local([a, b]: Span): Span | null { const o = this.base[this.index] ?? 0, n = this.sizes[this.index] ?? 0; return a < o + n && b > o ? [Math.max(0, a - o), Math.min(n, b - o)] : null }
   private spot: Spot | null = null
-  private own = false
-  /** `own` marks the line a moment belongs to, in the colour of the moment. */
-  setPick(p: Span | null, own = false) { this.pick = p; this.own = own; if (!p) this.spot = null; this.showPick() }
+  private own: boolean | [string, string] = false
+  /** `own` marks the line a moment belongs to, in the colour of the moment: lavender, or the one of whoever left it. */
+  setPick(p: Span | null, own: boolean | [string, string] = false) { this.pick = p; this.own = own; if (!p) this.spot = null; this.showPick() }
   /** Whether these characters stand for a picture. */
   isPicture([a]: Span) { const p = this.local([a, a + 1]); return !!p && !!this.map && this.map.text(p[0], p[0] + 1) === CELL }
   /** The place on a picture under a finger, as a position in the book. */
@@ -402,7 +414,7 @@ export class Reader {
     this.lifted = { el, x, y }; return true
   }
   private drop() { this.lifted?.el.remove(); this.lifted = null }
-  setMoments(m: Moment[]) { this.moments = m; if (this.map) { this.marks(); this.paint() } }
+  setMoments(m: OnPage[]) { this.moments = m; if (this.map) { this.marks(); this.paint() } }
   setLook(l: Look) { const gap = this.look?.gap; this.look = this.fit(l); const wide = this.el && gap !== this.look.gap; if (wide) this.el.setAttribute('gap', this.gap()); this.el?.setStyles(this.css()); if (wide) this.el.render(); this.big(); if (this.map) this.paint() }
   /** What a passage says, with a little of the text either side for finding it again. */
   passage([a, b]: Span) {
@@ -680,6 +692,21 @@ export class Reader {
   }
 }
 
+/** Finds where some words are in another copy of a book. Looks near where they should be first, then further away. */
+export async function placeIn(b: { id: string; sections: number[]; chars: number }, get: () => Promise<Blob>, list: { quote: string; before: string; after: string; near: number }[]): Promise<(Span | null)[]> {
+  await findIn(b, get, '\u0000\u0000', () => true, 1); const parts = read.get(b.id) ?? []
+  return list.map(({ quote, before, after, near }) => {
+    if (squash(quote).length < 8) return null
+    // Other editions use other quotation marks and dashes, so those don't count
+    const same = (s: string) => plain(s).replace(/[–—]/g, '-'), q = same(quote), pre = same(before), post = same(after), short = q.length > 90 ? squash(q).split(' ').slice(0, 9).join(' ') : ''
+    for (const p of [...parts].sort((x, y) => away(x, near) - away(y, near))) {
+      const t = same(p.text), hit = findQuote(t, q, pre, post, near - p.at) ?? (short ? findQuote(t, short, pre, '', near - p.at) : null)
+      if (hit) { const a = p.at + hit[0], z = short && hit[1] - hit[0] < q.length * 0.6 ? Math.min(p.at + p.text.length, a + quote.length) : p.at + hit[1]; if (z <= b.chars) return [a, z] }
+    }
+    return null
+  })
+}
+const away = (p: { at: number; text: string }, near: number) => (near < p.at ? p.at - near : near > p.at + p.text.length ? near - p.at - p.text.length : 0)
 /** The picture a moment is pinned to, for showing it away from the book. */
 export async function pictureAt(file: Blob, section: number, start: number): Promise<Blob | null> {
   const book = await openEpub(file)

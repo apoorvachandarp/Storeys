@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { addressOf, deviceLink, from64, inviteLink, keyOf, lock, lockUp, openUp, random, readInvite, to64, unlock } from './lock'
+import { askNow, cleanName, dayText, inOrder, named, opens, planOf, questionNo, readFeel, readHere, readNote, sameLine, sealed, splitPlace, placeOf, tintOf, TINTS, type Person, type Room, type Theirs } from './circle'
+import { sentenceAt } from './core'
+
+const note = (o: Partial<Theirs> = {}): Theirs => ({ id: 'note-0001', by: 'maya-0001', book: 'b', section: 0, start: 100, end: 140, quote: 'q', before: '', after: '', kind: 'text', text: 't', state: 'done', at: 5, relived: 0, from: { section: 0, start: 100, end: 140, o: 0.1, c: [1000, 200] }, ...o })
+const person = (id: string, joined: number, o: Partial<Person> = {}): Person => ({ id, name: id, charm: 'cat', tz: 0, copy: null, joined, on: false, here: null, ...o })
+const room = (o: Partial<Room> = {}): Room => ({ id: 'room', secret: '', me: 'me-000001', token: '', own: '', book: 'b', copy: { title: '', author: '', chars: 1, words: 1 }, who: 'one', maker: 'me-000001', seats: 2, made: 0, born: 0, seq: 0, people: [person('me-000001', 1), person('maya-0001', 2)], notes: [], feels: [], plans: [], dirty: [], up: [], want: [], share: true, show: true, place: true, readAt: 0, asked: 0, ...o })
+
+describe('locking', () => {
+  it('opens with the same secret and nothing else', async () => {
+    const s = random(16), k = await keyOf(s, 'notes'), x = await lockUp(k, 'a', { say: 'Walden, “live” 森' }, 'room|me|n1')
+    expect(await openUp(await keyOf(s, 'notes'), x, 'room|me|n1')).toEqual({ say: 'Walden, “live” 森' })
+    await expect(openUp(await keyOf(random(16), 'notes'), x, 'room|me|n1')).rejects.toThrow(); await expect(openUp(await keyOf(s, 'own'), x, 'room|me|n1')).rejects.toThrow()
+    // The relay can't hand a note over as somebody else's, or as another note
+    await expect(openUp(k, x, 'room|maya|n1')).rejects.toThrow(); await expect(openUp(k, x, 'room|me|n2')).rejects.toThrow()
+  })
+  it('never makes the same thing twice, and shows nothing of what is inside', async () => {
+    const k = await keyOf(random(16), 'notes'), a = await lockUp(k, 'a', 'I went to the woods', 'x'), b = await lockUp(k, 'a', 'I went to the woods', 'x')
+    expect(a).not.toBe(b); expect(new TextDecoder().decode(from64(a.slice(2)))).not.toMatch(/woods/); expect(a).toMatch(/^a\.[A-Za-z0-9_-]+$/)
+  })
+  it('keeps recordings whole', async () => { const k = await keyOf(random(16), 'notes'), d = crypto.getRandomValues(new Uint8Array(65000)); expect(to64(await unlock(k, await lock(k, d, 'v'), 'v'))).toBe(to64(d)) })
+  it('has an address that gives nothing away', async () => { const s = random(16), a = await addressOf(s); expect(a).toBe(await addressOf(s)); expect(a).toHaveLength(22); expect(a).not.toBe(s) })
+})
+describe('invites', () => {
+  const s = random(16), mine = { me: random(9), token: random(16), own: random(16) }
+  it('can be read from a link or a whole message', () => {
+    const l = inviteLink('https://x.test/Storeys/', s); expect(readInvite(l)).toEqual({ secret: s }); expect(readInvite(`Read Walden with me!\n${l}\nSee you there`)).toEqual({ secret: s }); expect(readInvite(` 1${s} `)).toEqual({ secret: s })
+    expect(readInvite(deviceLink('https://x.test/', s, mine))).toEqual({ secret: s, mine })
+  })
+  it('isn’t found where there is none', () => { for (const x of ['', 'hello', 'https://x.test/#join=', `https://x.test/#join=1${s}extra`, `#device=1${s}`]) expect(readInvite(x)).toBeNull() })
+})
+describe('what stays closed', () => {
+  const me = { far: 100, done: false, answered: [] as number[] }
+  it('opens once the page was read', () => { expect(sealed(note(), 100, me)).toBe('page'); expect(sealed(note(), 99, me)).toBe(''); expect(sealed(note({ open: 3 }), 500, me)).toBe(''); expect(sealed(note(), 500, { ...me, done: true })).toBe('') })
+  it('keeps answers until you gave yours, and last words until the end', () => { expect(sealed(note({ ask: 2 }), 0, me)).toBe('answer'); expect(sealed(note({ ask: 2 }), 0, { ...me, answered: [2] })).toBe(''); expect(sealed(note({ last: true }), 0, me)).toBe('end'); expect(sealed(note({ last: true }), 900, { ...me, done: true })).toBe('') })
+  it('opens what’s on the page being read, once', () => { const l = [note({ id: 'aaaaaaaa', start: 90 }), note({ id: 'bbbbbbbb', start: 100 }), note({ id: 'cccccccc', start: 150, open: 1 }), note({ id: 'dddddddd', start: 200 }), note({ id: 'eeeeeeee', start: 120, ask: 0 })]; expect(opens(l, (n) => n.start, { start: 100, end: 200 }).map((n) => n.id)).toEqual(['bbbbbbbb']) })
+})
+describe('reading side by side', () => {
+  it('knows the same line', () => {
+    const a = note({ start: 100, end: 200 }); expect(sameLine(a, note({ id: 'x', start: 150, end: 300 }))).toBe(true); expect(sameLine(a, note({ id: 'x', start: 190, end: 300 }))).toBe(false); expect(sameLine(a, note({ id: 'x', start: 110, end: 130 }))).toBe(true); expect(sameLine(a, note({ id: 'x', section: 1, start: 100, end: 200 }))).toBe(false); expect(sameLine(a, note({ id: 'x', start: 100, end: 200, re: 'note-0001' }))).toBe(false)
+  })
+  it('puts answers after what they answer', () => { const l = [note({ id: 'r2', start: 10, at: 9, re: 'r1' }), note({ id: 'late', start: 50, at: 1 }), note({ id: 'r1', start: 10, at: 5, re: 'top' }), note({ id: 'top', start: 10, at: 2 }), note({ id: 'other', start: 10, at: 7 })]; expect(inOrder(l, (m) => m.start).map((m) => m.id)).toEqual(['top', 'r1', 'r2', 'other', 'late']) })
+  it('survives answers that go in a circle', () => { expect(inOrder([note({ id: 'a', re: 'b' }), note({ id: 'b', re: 'a' })], () => 0)).toHaveLength(2) })
+  it('asks everyone the same questions, a different one each time', () => { expect(questionNo('room', 3, 12)).toBe(questionNo('room', 3, 12)); expect(new Set(Array.from({ length: 12 }, (_, n) => questionNo('room', n, 12))).size).toBe(12) })
+  it('waits for the ones who haven’t answered', () => { const r = room({ notes: [note({ ask: 0 })] }); expect(askNow(r, [])).toMatchObject({ n: 0, mine: false, waiting: [] }); expect(askNow({ ...r, asked: 1 }, [0]).waiting).toHaveLength(1) })
+  it('names people', () => { expect(named(['Maya'])).toBe('Maya'); expect(named(['Maya', 'Sam'])).toBe('Maya and Sam'); expect(named(['Maya', 'Sam', 'Jo', 'Al'])).toBe('Maya, Sam and 2 more') })
+  it('keeps a colour for someone who left', () => { const r = room({ people: [person('me-000001', 1), person('maya-0001', 2, { left: true }), person('sam-00001', 3)] }); expect(tintOf(r, 'maya-0001')).toBe(TINTS[0]); expect(tintOf(r, 'sam-00001')).toBe(TINTS[1]) })
+  it('takes the newest plan', () => { const p = (set: number, label: string) => ({ p: 0.5, label, day: '2027-01-03', set, by: 'x' }); expect(planOf(room({ plans: [p(5, 'new'), p(2, 'old')] }))?.label).toBe('new') })
+  it('says when', () => { const now = +new Date(2026, 11, 30, 23, 50); expect(dayText('2026-12-30', now)).toBe('today'); expect(dayText('2026-12-31', now)).toBe('tomorrow'); expect(dayText('2027-01-03', now)).toBe('Sunday'); expect(dayText('2027-01-20', now)).toBe('20 January') })
+  it('finds a place again', () => { const s = [100, 0, 50, 200]; for (const at of [0, 99, 100, 149, 150, 349]) expect(placeOf(s, splitPlace(s, at))).toBe(at); expect(splitPlace(s, 9999)).toEqual({ section: 3, start: 199 }) })
+})
+describe('what arrives from another device', () => {
+  const good = { m: { kind: 'voice', section: 1, start: 5, end: 9, at: 7, quote: 'a', before: 'b', after: 'c', text: 'hi', state: 'done', seconds: 3, levels: [0.5, 9] }, o: 0.3, c: [10, 2] }
+  it('is read when it’s right', () => { expect(readNote('note-0001', 'maya-0001', good)).toMatchObject({ kind: 'voice', section: 1, start: 5, levels: [0.5, 1], from: { o: 0.3, c: [10, 2] } }) })
+  it('is left out when it isn’t', () => { for (const x of [null, {}, { m: null }, { ...good, m: { ...good.m, kind: 'script' } }, { ...good, m: { ...good.m, start: 'x' } }]) expect(readNote('note-0001', 'maya-0001', x)).toBeNull(); expect(readNote('../../etc', 'maya-0001', good)).toBeNull(); expect(readFeel('feel-0001', 'm', { to: 'note-0001', as: 'Rude' })).toBeNull() })
+  it('can’t be endless or out of bounds', () => { const n = readNote('note-0001', 'maya-0001', { ...good, m: { ...good.m, text: 'x'.repeat(99999), end: -4 }, o: 7 })!; expect(n.text).toHaveLength(12000); expect(n.end).toBe(6); expect(n.from.o).toBe(1); expect(readHere({ p: -3, f: 'x', r: 'yes', tz: 1e9 }, 5)).toEqual({ p: 0, f: 0, r: false, at: 5, tz: 900 }) })
+  it('has names on one plain line', () => { expect(cleanName('  Ma\nya\u202e  R ')).toBe('Ma ya R'); expect(cleanName('x'.repeat(90))).toHaveLength(24); expect(cleanName(7)).toBe('') })
+})
+it('sentences still work', () => { expect(sentenceAt('One. Two.', 5)).toEqual([5, 9]) })

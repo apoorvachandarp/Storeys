@@ -3,7 +3,8 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { S, T, bars, canFull, closeGuide, desk, openGuide } from '../app'
 import { CAN_LINK, DEVICE, KEPT, TAP, TOUCH, isPhone } from '../store'
-import { CHARMS, PLAY, THEMES } from '../theme'
+import { PLAY, THEMES, TIMES } from '../theme'
+import { CAN, charmList } from '../together'
 import { CharmArt, Glyph, Head, I, P, charmOf } from './bits'
 
 const tap = TAP.toLowerCase()
@@ -44,10 +45,16 @@ function Dress() {
   const [k, to] = useState(0), [big, size] = useState(0), [name, bg, ink] = THEMES[k]!
   return <Scene foot={<>{(S.W < 380 ? [0, 4, 3] : [0, 2, 4, 3, 5]).map((i) => <button aria-label={`${THEMES[i]![0]} page`} aria-pressed={i === k} onClick={() => to(i)} style={`flex:none;width:44px;height:44px;border-radius:50%;background:${THEMES[i]![1]};border:4px solid ${i === k ? '#FF5470' : 'rgba(255,255,255,.35)'}`} />)}<button class="chip" onClick={() => size((big + 1) % 3)}>Bigger text</button></>}><div style={`position:absolute;left:50%;top:16px;bottom:0;width:min(300px,calc(100% - 28px));transform:translateX(-50%);padding:18px 20px 0;border-radius:10px 10px 0 0;background:${bg};color:${ink};overflow:hidden;transition:background .3s,color .3s`}><p style="font:700 15px/1.2 Gabarito,sans-serif">{name}</p><p style={`margin-top:8px;font:400 ${[17, 21, 26][big]}px/1.5 'Gentium Book Plus',serif`}>Simplicity, simplicity, simplicity! Let your affairs be as two or three, and not a hundred or a thousand.</p></div></Scene>
 }
+function Two() {
+  const [n, to] = useState(3), t = T(), other = TIMES[(S.time + 2) % 4]!, open = n >= 8, done = n >= 11
+  return <Scene foot={<button class="mid" onClick={() => to(done ? 3 : n + 1)}>{done ? 'Read it again' : 'Read on'}</button>}><div aria-hidden="true" style={`position:absolute;left:50%;right:0;top:0;bottom:0;background:linear-gradient(to top,${other.low},${other.sky} 34%)`} />
+    {([[t, n, 'dog', '25%', 'You'], [other, 11, 'cat', '75%', 'Maya']] as const).map(([k, on, id, x, name]) => <div style={stand(x, 'width:120px;margin-left:-60px;text-align:center')}><div style={`margin-bottom:6px;font-weight:700;color:${k.ink}`}>{name}</div><CharmArt id={id} size={34} style="margin:0 auto -2px" /><div style="display:flex;justify-content:center"><Tower rows={5} on={on} pink={id === 'cat' || open ? 7 : -1} color={k.b[1]!} z={0.72} /></div></div>)}
+    <div role="status" class={open ? 'tied over' : ''} style={`position:absolute;left:50%;bottom:14px;width:168px;margin-left:-84px;padding:11px 13px;border-radius:12px;text-align:center;font:600 14px/1.35 Gabarito,sans-serif;${open ? 'background:#8FE3C8;color:#200E2B' : 'background:rgba(20,8,30,.72);color:#fff'}`}>{open ? '“Did you see that coming?”' : 'Maya left a note further on'}</div></Scene>
+}
 /** The charms say what you did. Here they say what to do. */
 const todo = (how: string) => how.replace(/^You (added|lit|spent|finished|read)/, (_, did: string) => ({ added: 'Add', lit: 'Light', spent: 'Spend', finished: 'Finish', read: 'Read' })[did]!)
 function Friends() {
-  const [k, to] = useState(0), c = CHARMS[k]!
+  const [k, to] = useState(0), CHARMS = charmList(), c = CHARMS[k]!
   return <Scene foot={<><button class="chip" onClick={() => to((k + CHARMS.length - 1) % CHARMS.length)}>Previous</button><span style="width:92px;text-align:center;font-weight:600;font-size:15px">{k + 1} of {CHARMS.length}</span><button class="chip" onClick={() => to((k + 1) % CHARMS.length)}>Next charm</button></>}><div style={stand('50%', 'margin-left:-118px')}><Tower rows={4} on={9} pink={4} color={T().b[3]!} z={1.05} /></div><div key={k} style={stand('50%', 'bottom:107px;margin-left:-108px;animation:pop .3s ease-out')}><CharmArt id={c.id} size={62} /></div><div role="status" style="position:absolute;left:calc(50% - 10px);top:50px;width:150px"><p style="font:700 22px/1.1 Gabarito,sans-serif">{c.name}</p><p style="margin-top:6px;line-height:1.35">{todo(c.how)}</p></div></Scene>
 }
 function Home() {
@@ -76,6 +83,14 @@ const floors = (): Floor[] => { const big = desk(), where = big ? 'above the pag
     ['Come back to it', `${TAP} the pink button in the text to hear or read it beside its line.`],
     ['Do more with a line', 'Highlight it, copy it, look up a word, or share it as a picture of your street.'],
     ['Not sure what to say?', `Storeys asks you a question about your book, ${big ? 'in the Library' : 'in Moments'}, until you’ve kept a few.`] ] },
+  ...(CAN ? [{ name: 'Read together', title: 'Read a book with someone', lead: 'A note waits, closed, until the other one gets to its page.', Try: Two, rows: [
+    ['Invite someone', `Choose ${big ? 'Read together in the Library' : 'Together'}, then Invite someone. One link is for one person, or for up to seven friends.`],
+    ['Share it or keep it', 'You decide with every note, and you can change your mind later.'],
+    ['Answer on the line', 'Reply with your voice or in writing, or with a word like “Love this”.'],
+    ['See where they are', 'Their charm walks along your progress bar. You can hide yours.'],
+    ['Something for you both', 'A question to answer, a place in the book to meet, and each other’s last words at the end.'],
+    ['Your other devices', 'Choose My devices to keep your place, notes and bookmarks in step.'],
+    ['Only for you', 'Shared notes are locked before they leave. Only the people you read with can open them. The book itself is never sent.'] ] as Row[] }] : []),
   { name: 'Comics and PDFs', title: 'Read a comic panel by panel', lead: 'Pictures stay whole, and you choose how close you get.', Try: Comic, rows: [
     ['Panel by panel', `Double-${tap} a panel to fill the screen with it, then ${TOUCH ? 'swipe' : 'press the right arrow'} for the next one.`],
     ['Speech bubbles', `${TAP} a bubble to enlarge it.`],
@@ -93,15 +108,16 @@ const floors = (): Floor[] => { const big = desk(), where = big ? 'above the pag
     ['Layout', 'Margins, alignment, and pages that slide, fold like paper or change at once.'],
     canFull && ['Full screen', TOUCH ? 'The buttons fade while you read. Tap the middle of the page to bring them back.' : 'The buttons fade until you move the mouse, so only the page is left.'] ] },
   { name: 'Look back', title: 'Watch your reading add up', lead: 'No adverts, and no warnings about missed days.', Try: Friends, rows: [
-    ['Charms', `Fifteen companions to unlock by reading. ${TAP} the one on your roof to see them all.`],
+    ['Charms', `${CAN ? 'Sixteen' : 'Fifteen'} companions to unlock by reading. ${TAP} the one on your roof to see them all.`],
     ['Journey', 'Your week as buildings. Each window is five minutes of reading.'],
     ['Old moments', 'Journey brings back something you said a while ago.'],
     ['The last page', 'When you finish a book, morning comes. Go through your moments, then leave one last thought.'] ] },
   { name: 'Keep it safe', title: 'Everything stays with you', lead: `Your books, notes and voice are kept ${KEPT}.`, Try: Home, rows: [
-    ['Private', 'There’s no account, and nothing you add is uploaded.'],
+    ['Private', CAN ? 'There’s no account, and your books are never uploaded. Notes only leave when you share them.' : 'There’s no account, and nothing you add is uploaded.'],
     ['No internet needed', isPhone || KEPT.startsWith('on') ? 'Your books, notes and search all work offline.' : 'After your first visit, your street and books open offline too.'],
     ['Back up', 'At the bottom of Journey, Back up everything makes one file with your books, notes, recordings and progress.'],
     ['Move to another device', 'Open that file there with Restore a backup.'],
+    CAN && TOUCH && ['On your Home Screen', 'Storeys fills the whole screen there and opens like an app. The steps are at the bottom of Together.'],
     ['Take your notes along', 'Share notes as text gives you a copy you can read anywhere.'] ] },
   ...(TOUCH ? [] : [{ name: 'Shortcuts', title: 'Everything from the keyboard', lead: 'For when your hands are already there.', rows: [
     ['Turn the page', <Keys of={['←', '→', 'Space']} />], ['Search', <Keys of={['/', 'Ctrl F']} />], canFull && ['Full screen', <Keys of={['F']} />], ['Choose a book on the street', <Keys of={['←', '→']} />], ['Open it', <Keys of={['Enter']} />], ['Go back or close', <Keys of={['Esc']} />], ['Open this guide', <Keys of={['?']} />] ] as Row[] }]) ] }

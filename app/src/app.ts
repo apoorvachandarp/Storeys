@@ -8,27 +8,32 @@ import { fromPdf, fromPictures, isPdf, printOf } from './convert'
 import { merge, notesText, pack, sendBackup, sendNotes, unpack } from './backup'
 import { CHARMS, THEMES, TIMES, isDark, CLASSICS, LINES, QUESTIONS } from './theme'
 import { audioName, define, speechToFetch, stayAwake, voice } from './voice'
-import { CAN_LINK, DEVICE, LinkError, TOUCH, isAndroid, isIOS, isPhone, links, openedFile, shell, store, type Edges, type Handle } from './store'
+import { APPLE, CAN_LINK, DEVICE, HOMESCREEN, LinkError, TOUCH, isAndroid, isIOS, isPhone, links, openedFile, shell, store, type Edges, type Handle } from './store'
 import { meaning, type Meaning } from './dict'
 import { around } from './around'
+import * as together from './together'
+import type { Inviting, Joining } from './together'
+import { inOrder, type Room, type Theirs } from './circle'
 
 export interface Type { size: number; font: string; bold: boolean; align: Align; lead: number; margin: number; para: 'book' | 'indent' | 'space'; hyphens: boolean; spacing: number; openings: boolean; turn: 'slide' | 'fold' | 'instant' }
 export const PLAIN: Type = { size: 21, font: 'gentium', bold: false, align: 'justify', lead: 2, margin: 1, para: 'book', hyphens: true, spacing: 0, openings: true, turn: 'slide' }
 export const LEADS = [1.25, 1.38, 1.55, 1.75, 2]
-export interface Settings extends Type { theme: number; frame: boolean; /** has been told how comics work */ comics: boolean; /** show notes on the page */ notes: boolean; /** say where you are with page numbers instead of a percentage */ pages: boolean; /** ask for a thought after reading */ prompt: boolean; /** open new books from their own files instead of keeping copies */ link: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; returned: boolean; seen: string[]; street: string[] }
-interface Draft { id: string; book: string; passage: Pick<Moment, 'section' | 'start' | 'end' | 'quote' | 'before' | 'after' | 'spot'> }
+export interface Settings extends Type { theme: number; frame: boolean; /** has been told how comics work */ comics: boolean; /** show notes on the page */ notes: boolean; /** say where you are with page numbers instead of a percentage */ pages: boolean; /** ask for a thought after reading */ prompt: boolean; /** open new books from their own files instead of keeping copies */ link: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; returned: boolean; seen: string[]; street: string[]; /** what friends see when reading together */ name: string }
+interface Draft extends Pick<Moment, 're' | 'ask' | 'last'> { id: string; book: string; passage: Pick<Moment, 'section' | 'start' | 'end' | 'quote' | 'before' | 'after' | 'spot'> }
 export const S = {
   ready: false, books: [] as Book[], moments: [] as Moment[], sessions: [] as Session[], draft: null as Draft | null,
-  set: { ...PLAIN, theme: -1, frame: true, comics: false, notes: true, pages: false, prompt: true, link: false, ask: '', open: '', charm: 'dog', returned: false, seen: ['dog'], street: [] } as Settings,
+  set: { ...PLAIN, theme: -1, frame: true, comics: false, notes: true, pages: false, prompt: true, link: false, ask: '', open: '', charm: 'dog', returned: false, seen: ['dog'], street: [], name: '' } as Settings,
   time: skyAt(Date.now()), W: innerWidth, H: innerHeight, T: 0, B: 0,
-  tab: 'library' as 'library' | 'moments' | 'journey' | 'reader' | 'welcome' | 'choose' | 'built' | 'finish' | 'replay' | 'words',
+  /** books shared with other people, or with the reader's own devices */ rooms: [] as Room[], /** the one on the Together page */ rsel: '', joining: null as Joining | null, inviting: null as Inviting | null,
+  /** what's open on top of the Together page */ sheet: '' as '' | 'settings' | 'leave' | 'plan' | 'paste' | 'answer' | 'install' | 'away', paste: '', plan: { p: 0, label: '', day: '' }, /** the note being answered in writing */ replying: '',
+  tab: 'library' as 'library' | 'moments' | 'journey' | 'together' | 'reader' | 'welcome' | 'choose' | 'built' | 'finish' | 'replay' | 'words',
   sel: '', all: false, finding: false, find: '', q: '', charms: false, charmView: 'dog', months: false, jsel: 6, busy: '', toast: '', justLit: null as null | { id: string; from: number },
   /** the floor of the guide that's open, -1 for the whole building */ guide: null as number | null, /** the floors that were visited */ floors: [] as number[],
-  /** a moment's own buttons are showing */ more: false, edit: '', name: '', by: '', removing: false,
+  /** a moment's own buttons are showing, or the two ways to answer it */ more: false as boolean | 'reply', edit: '', name: '', by: '', removing: false,
   /** a linked book whose file can't be used */ lost: null as { id: string; why: 'gone' | 'changed' } | null, /** linked books the last search couldn't look inside */ shut: 0,
   tabLook: 0, tabList: 0, word: '', fixing: '', visit: 0, look: '', found: [] as Found[], looking: false,
   book: '', panel: 'quiet' as 'quiet' | 'controls' | 'list' | 'search' | 'pick' | 'look' | 'rec' | 'write' | 'moment' | 'share' | 'define', meaning: null as Meaning | null, page: null as Page | null, pick: null as Span | null, back: null as number | null, win: null as number | null,
-  m: '', text: '', secs: 0, levels: [] as number[], playing: false, prog: 0, card: 2, ri: 0, recWhy: '' as '' | 'page' | 'words', editing: false,
+  m: '', text: '', secs: 0, levels: [] as number[], playing: false, prog: 0, card: 2, ri: 0, recWhy: '' as '' | 'page' | 'words' | 'ask', editing: false,
   full: false, dropping: false, scrub: null as number | null, hit: -1, inside: [] as { book: string; found: Found[] }[], diving: false, row: 0,
   /** the question being answered */ asked: '', /** how many others were asked for */ others: 0, line: null as Line | null, lines: 0, /** how tall the part above the keyboard is */ V: innerHeight,
 }
@@ -60,10 +65,17 @@ export const lit = (b: Book) => fills(b).map((f) => f >= 1)
 export const baseOf = (b: Book, section: number) => b.sections.slice(0, section).reduce((a, n) => a + n, 0)
 export const offsetOf = (m: Moment) => { const b = bookOf(m.book); return b ? baseOf(b, m.section) + m.start : 0 }
 export const winOfMoment = (m: Moment) => { const b = bookOf(m.book)!; return windowOf(offsetOf(m), b.chars, count(b)) }
-export const momentsOf = (id: string) => S.moments.filter((m) => m.book === id).sort((a, b) => offsetOf(a) - offsetOf(b) || a.at - b.at)
+/** Answers to a question aren't about a page, so they're not among these. */
+export const momentsOf = (id: string) => S.moments.filter((m) => m.book === id && m.ask === undefined).sort((a, b) => offsetOf(a) - offsetOf(b) || a.at - b.at)
 /** Moments with something said or written. Highlights don't turn a window pink. */
 export const notesOf = (id: string) => momentsOf(id).filter((m) => m.kind !== 'mark')
-const onPaper = (id: string) => (S.set.notes ? momentsOf(id) : [])
+/** Everything to show on the page. In a conversation, everyone gets one mark: the first thing they said. */
+const onPaper = (id: string) => {
+  if (!S.set.notes) return []; const mine = momentsOf(id), others = together.onPage(id); if (!others.length) return mine.filter((m) => !m.re)
+  const all = inOrder([...mine, ...others], offsetOf), at = new Map<string, string>(), said = new Set<string>()
+  return all.filter((m) => { const root = (m.re && at.get(m.re)) || m.id, who = `${root} ${(m as unknown as Theirs).by ?? ''}`; at.set(m.id, root); if (said.has(who)) return false; said.add(who); return true })
+}
+export const refresh = () => reader?.setMoments(onPaper(S.book))
 export const pct = (b: Book, o = b.pos) => Math.min(100, Math.round((100 * o) / b.chars))
 /** The five books in front, in their fixed places. */
 export const street = () => frontRow(S.set.street, shelf()).map((id) => bookOf(id)!)
@@ -75,16 +87,25 @@ const seat = (id = '') => {
 }
 const latest = () => street().sort((a, b) => lastUsed(b) - lastUsed(a))[0]?.id ?? ''
 export const T = () => TIMES[S.time]!
-export const charmState = () => charmProgress(S.books, S.moments, S.sessions, S.set.returned)
+export const charmState = () => charmProgress(S.books, S.moments, S.sessions, S.set.returned, together.pairs())
+export const charmIds = CHARMS.map((c) => c.id)
 
 let saving = 0, dirty = false, chain = Promise.resolve()
+// Storeys open twice: only the one being used may save, or the other would put its older library back. It loads again when it's next looked at.
+let stale = false
+const tabs = !isPhone && 'BroadcastChannel' in window ? new BroadcastChannel('storeys') : null
+if (tabs) {
+  tabs.onmessage = () => { if (stale || (document.hasFocus() && !document.hidden) || S.recWhy) return; stale = true; together.rest() }
+  const fresh = () => { if (stale && !document.hidden) location.reload() }
+  addEventListener('focus', fresh); addEventListener('pointerdown', fresh, true); document.addEventListener('visibilitychange', fresh)
+}
 const flush = () => {
-  clearTimeout(saving); saving = 0; if (!dirty) return chain; dirty = false
-  const json = JSON.stringify({ v: 3, books: S.books, moments: S.moments, sessions: S.sessions, set: S.set, draft: S.draft })
+  clearTimeout(saving); saving = 0; if (!dirty || stale) return chain; dirty = false; tabs?.postMessage('saved')
+  const json = JSON.stringify({ v: 3, books: S.books, moments: S.moments, sessions: S.sessions, set: S.set, draft: S.draft, rooms: S.rooms })
   return (chain = chain.then(() => store.save(json)).catch((e) => { console.error(e); dirty = true; say('Couldn’t save just now. Check that your ' + DEVICE + ' has free space.') }))
 }
 export const save = (now = false) => { dirty = true; if (now) return flush(); if (!saving) saving = window.setTimeout(() => void flush(), 800); return chain }
-const update = (id: string, x: Partial<Book>) => { S.books = S.books.map((b) => (b.id === id ? { ...b, ...x } : b)) }
+export const update = (id: string, x: Partial<Book>) => { S.books = S.books.map((b) => (b.id === id ? { ...b, ...x } : b)) }
 let toastT = 0
 export function say(toast: string, ms = 3400) { clearTimeout(toastT); set({ toast }); toastT = window.setTimeout(() => set({ toast: '' }), ms); if (ms > 5000) addEventListener('pointerdown', () => { if (S.toast === toast) set({ toast: '' }) }, { once: true, capture: true }) }
 const buzz = () => { if (isPhone) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}) }
@@ -95,13 +116,15 @@ export async function start() {
   const under = (t: number) => (t && innerWidth >= 700 ? Math.max(t, 34) : t)
   const fit = () => { document.documentElement.classList.toggle('wide', innerWidth >= WIDE); const c = getComputedStyle(probe)
     // The keyboard makes an Android window shorter. On a tablet that mustn't change the page behind what's being typed, so the app keeps its height and the keyboard covers its lower part.
-    const held = desk() && innerWidth === S.W && innerHeight < S.H && (S.editing || !!document.activeElement?.matches('input,textarea')); document.getElementById('app')!.style.height = held ? `${S.H}px` : ''; set({ W: innerWidth, H: held ? S.H : innerHeight, V: Math.min(innerHeight, visualViewport?.height ?? innerHeight), T: under(parseFloat(c.paddingTop) || 0), B: held ? S.B : parseFloat(c.paddingBottom) || 0 }); if (desk() && S.panel === 'controls') set({ panel: 'quiet', win: null }) }
+    // From an iPhone's Home Screen the window can be measured without the part under the clock, which would leave an empty strip at the bottom
+    const short = screen.height - innerHeight, all = APPLE && HOMESCREEN && innerWidth === screen.width && short > 0 && short <= 70 ? screen.height : innerHeight
+    const held = desk() && innerWidth === S.W && all < S.H && (S.editing || !!document.activeElement?.matches('input,textarea')); document.getElementById('app')!.style.height = held ? `${S.H}px` : all !== innerHeight ? `${all}px` : ''; set({ W: innerWidth, H: held ? S.H : all, V: Math.min(all, visualViewport?.height ?? all), T: under(parseFloat(c.paddingTop) || 0), B: held ? S.B : parseFloat(c.paddingBottom) || 0 }); if (desk() && S.panel === 'controls') set({ panel: 'quiet', win: null }) }
   if (isAndroid) { const put = (e: Edges) => { const s = document.documentElement.style; s.setProperty('--edge-t', `${e.top}px`); s.setProperty('--edge-b', `${e.bottom}px`) }; void shell.addListener('edges', put); void shell.edges().then(put) }
   // The phone reports its safe edges a moment after the page loads, so watch the probe itself
   addEventListener('resize', fit); visualViewport?.addEventListener('resize', fit); new ResizeObserver(fit).observe(probe, { box: 'border-box' }); fit()
   let json: string | null = null
   try { json = await store.load() } catch (e) { console.error(e) }
-  if (json) { const d = JSON.parse(json); Object.assign(S, { books: d.books, moments: d.moments, sessions: d.sessions, draft: d.draft ?? null, set: { ...S.set, ...d.set } }) }
+  if (json) { const d = JSON.parse(json); Object.assign(S, { books: d.books, moments: d.moments, sessions: d.sessions, draft: d.draft ?? null, set: { ...S.set, ...d.set }, rooms: d.rooms ?? [] }); for (const r of S.rooms) for (const p of r.people) p.on = false }
   // The cat used to be the starting charm, so older saves have it without anyone choosing it
   const v = json ? JSON.parse(json).v : 3
   // Type settings were simpler before
@@ -111,8 +134,8 @@ export async function start() {
   seat()
   set({ ready: true, tab: shelf().length ? 'library' : 'welcome', sel: latest() })
   const o = bookOf(S.set.open); if (o && !o.gone && Date.now() - o.openedAt < 12 * 36e5 && (!o.link || (await links.allowed(nameIn(o.id))))) openBook(o.id)
-  around()
-  await voice.listen({ level: (l, s) => { if (S.panel === 'rec' || S.recWhy === 'words') { S.levels.push(l); if (S.levels.length > 600) S.levels = S.levels.filter((_, i) => i % 2); set({ secs: s }) } }, interrupted: (x) => { void keepVoice(x, true) } })
+  around(); together.awake()
+  await voice.listen({ level: (l, s) => { if (S.panel === 'rec' || (S.recWhy && S.recWhy !== 'page')) { S.levels.push(l); if (S.levels.length > 600) S.levels = S.levels.filter((_, i) => i % 2); set({ secs: s }) } }, interrupted: (x) => { void keepVoice(x, true) } })
   void recover()
   setInterval(tick, 15000)
   addEventListener('pointerdown', () => { active = Date.now() }, true)
@@ -140,6 +163,7 @@ async function bookFile(b: Book, ask = false): Promise<Blob> {
   }
   return f
 }
+export const fileOf = bookFile
 /** Keeps a copy of the book, or only remembers where its file is. */
 async function putBook(id: string, file: Blob, h?: Handle): Promise<Book['link']> {
   if (!h) { await store.putFile(nameIn(id), file); return undefined }
@@ -188,11 +212,11 @@ export async function addBook(file: Blob, from?: { title: string; author: string
     const same = S.books.find((b) => sameBook(b, { ...m, print }) && (print || b.title === title || !m.title))
     // A PDF or a comic has just been turned into something else, so that has to be kept
     const own = h && S.set.link && !print ? h : undefined; if (h && S.set.link && print) say('PDFs and comics are turned into a book first, so Storeys keeps its own version of this one.')
-    if (same?.gone) { update(same.id, { link: await putBook(same.id, file, own), gone: undefined, addedAt: Date.now() }); seat(same.id); set({ busy: '', sel: same.id }); await save(true); return bookOf(same.id)! }
+    if (same?.gone) { update(same.id, { link: await putBook(same.id, file, own), gone: undefined, addedAt: Date.now() }); seat(same.id); set({ busy: '', sel: same.id }); await save(true); together.added(bookOf(same.id)!); return bookOf(same.id)! }
     if (same) { set({ busy: '', sel: same.id }); say(`${same.title} is already on your street.`); return null }
     const link = await putBook(id, file, own)
     const b: Book = { id, title, author: from?.author ?? m.author, words: m.words, chars: m.chars, sections: m.sections, chapters: m.chapters, lang: m.lang, start: m.start, pos: m.begin, color: S.books.length % 5, status: 'want', addedAt: Date.now(), openedAt: 0, spans: m.begin ? [[0, m.begin]] : [], far: m.begin, ...(print && { print }), ...(link && { link }) }
-    S.books = [...S.books, b]; seat(id); set({ busy: '', sel: id }); await save(true); if (!isPhone) void navigator.storage?.persist?.().catch(() => {}); return b
+    S.books = [...S.books, b]; seat(id); set({ busy: '', sel: id }); await save(true); if (!isPhone) void navigator.storage?.persist?.().catch(() => {}); together.added(b); return b
   } catch (e) {
     console.error(e); set({ busy: '' }); say(e instanceof BookError ? e.message : 'That book couldn’t be added. Check that your ' + DEVICE + ' has free space.'); return null
   } finally { if (S.tab !== 'reader') void stayAwake(false).catch(() => {}) }
@@ -209,7 +233,8 @@ export function startAgain(id: string) {
 }
 /** Takes a book off the shelf. Its notes and progress stay unless `all` is asked for. */
 export async function removeBook(id: string, all: boolean) {
-  const b = bookOf(id), ms = momentsOf(id); if (!b) return
+  const b = bookOf(id), ms = S.moments.filter((m) => m.book === id); if (!b) return
+  if (all) together.bookGone(id)
   if (all) { S.books = S.books.filter((x) => x.id !== id); S.moments = S.moments.filter((m) => m.book !== id); S.sessions = S.sessions.filter((x) => x.book !== id); if (!S.books.length && S.set.charm === 'cat') S.set.charm = 'dog' } else update(id, { gone: true })
   if (S.set.ask === id) S.set.ask = ''
   seat(); set({ edit: '', editing: false, removing: false, tab: shelf().length ? 'library' : 'welcome', all: S.all && shelf().length > 0, sel: latest() }); bars()
@@ -234,7 +259,7 @@ export async function addFile(f: File, h?: Handle | null) {
 export async function backUp() {
   if (S.busy) return
   await unlock(); set({ busy: 'Packing your library…' })
-  try { const { file, missing } = await pack({ books: S.books, moments: S.moments, sessions: S.sessions, set: S.set }, (f) => set({ busy: `Packing your library, ${Math.round(f * 100)}%` }), bookFile); set({ busy: '' }); if (missing) say(`${missing} ${missing === 1 ? 'file' : 'files'} couldn’t be read, so the backup is without ${missing === 1 ? 'it' : 'them'}.`); await sendBackup(file) } catch (e) { set({ busy: '' }); if (!/cancel/i.test(String(e))) { console.error(e); say('The backup couldn’t be made. Check that your ' + DEVICE + ' has free space.') } }
+  try { const { file, missing } = await pack({ books: S.books, moments: S.moments, sessions: S.sessions, set: S.set, rooms: S.rooms }, (f) => set({ busy: `Packing your library, ${Math.round(f * 100)}%` }), bookFile); set({ busy: '' }); if (missing) say(`${missing} ${missing === 1 ? 'file' : 'files'} couldn’t be read, so the backup is without ${missing === 1 ? 'it' : 'them'}.`); await sendBackup(file) } catch (e) { set({ busy: '' }); if (!/cancel/i.test(String(e))) { console.error(e); say('The backup couldn’t be made. Check that your ' + DEVICE + ' has free space.') } }
 }
 export async function restore(file: Blob) {
   if (S.busy) return
@@ -248,7 +273,8 @@ export async function restore(file: Blob) {
       if (f && here !== b) m.books = m.books.map((x) => (x.id === here.id ? { ...x, gone: undefined, link: undefined } : x))
     }
     for (const x of m.newMoments) if (x.kind === 'voice') { const f = await read(audioName(x.id)); if (f) await store.putFile(audioName(x.id), f); else lost++ }
-    Object.assign(S, { books: m.books, moments: m.moments, sessions: m.sessions }); seat(); await save(true)
+    for (const r of m.newRooms) for (const n of r.notes) if (n.kind === 'voice' && n.sound === 'here') { const f = await read(audioName(n.id)); if (f) await store.putFile(audioName(n.id), f); else { delete n.sound; r.want.push(n.id) } }
+    Object.assign(S, { books: m.books, moments: m.moments, sessions: m.sessions, rooms: [...S.rooms, ...m.newRooms] }); if (!S.set.name && kept.name) S.set.name = kept.name; seat(); await save(true); together.tune()
     const n = m.newBooks.length, k = m.newMoments.length
     set({ busy: '', tab: shelf().length ? 'library' : 'welcome', all: false, sel: latest() }); bars()
     say(!n && !k ? 'Everything in that backup is already here.' : `Brought back ${n} ${n === 1 ? 'book' : 'books'} and ${k} ${k === 1 ? 'note' : 'notes'}.${lost ? ` ${lost} files were missing from it.` : ''}`)
@@ -293,7 +319,7 @@ export function openBook(id: string, at?: number, moment = '', then: '' | 'speak
   litBefore = lit(b).filter(Boolean).length
   seat(id); update(id, { openedAt: Date.now(), status: b.status === 'want' ? 'reading' : b.status, startedAt: b.startedAt ?? Date.now() })
   wanted = { at: at ?? b.pos, moment, then, show }; active = mark = Date.now()
-  set({ visit: S.visit + 1, book: id, sel: id, tab: 'reader', panel: 'quiet', page: null, pick: null, win: null, back: at !== undefined && at !== b.pos && b.pos > b.start ? b.pos : null, all: false, finding: false, charms: false, justLit: null }); bars(); void save()
+  set({ toast: '', visit: S.visit + 1, book: id, sel: id, tab: 'reader', panel: 'quiet', page: null, pick: null, win: null, back: at !== undefined && at !== b.pos && b.pos > b.start ? b.pos : null, all: false, finding: false, charms: false, justLit: null }); bars(); void save()
 }
 /** `from` is the page being taken away, which may already have been replaced. */
 export async function mountReader(el: HTMLElement | null, from: HTMLElement | null = null) {
@@ -319,7 +345,7 @@ function onPage(p: Page) {
   // After a jump your own place is kept until you choose to read on from here, or have clearly done so
   if (S.back !== null) { if (read) strayed++; if (strayed >= 8 || (S.back >= p.start && S.back < p.end)) S.back = null }
   if (S.back === null) { strayed = 0; update(b.id, { pos: p.start, far: Math.max(bookOf(b.id)!.far, p.start) }) }
-  set({ page: p }); void save()
+  set({ page: p }); void save(); together.turned(b, p, S.back === null)
   if (!S.set.comics && reader?.isPicture([p.start, 0])) { S.set.comics = true; say(TOUCH ? 'Double-tap a panel to go panel by panel. Tap a speech bubble to enlarge it. Hold anywhere to leave a note.' : 'Double-click a panel to go panel by panel. Click a speech bubble to enlarge it. Hold the button down anywhere to leave a note.', 9000) }
 }
 /** Whether the page showing is a picture, and whether it's being read panel by panel. */
@@ -327,7 +353,7 @@ export const comicPage = () => !!S.page && !!reader?.isPicture([S.page.start, 0]
 export const closer = (by: number, x: number, y: number) => reader?.closer(by, x, y)
 export const panelByPanel = () => { const on = reader?.guided; hush(); if (on) reader!.stopGuide(); else if (!reader?.startGuide()) say(`No separate panels on this page. ${TOUCH ? 'Pinch' : 'Pinch, or hold Ctrl and scroll,'} to look closer.`) }
 /** Makes the page you jumped to your place in the book. */
-export function stay() { const b = cur(), p = S.page; if (!p) return; strayed = 0; update(b.id, { pos: p.start, far: Math.max(b.far, p.start) }); set({ back: null }); void save(true) }
+export function stay() { const b = cur(), p = S.page; if (!p) return; strayed = 0; update(b.id, { pos: p.start, far: Math.max(b.far, p.start) }); set({ back: null }); together.turned(b, p, true); void save(true) }
 // ---- pulling the charm along the bar
 let seek: number | null = null, seeking = false
 /** The pages follow the charm as fast as they can be drawn. Nothing counts as read, and there's a way back. */
@@ -430,7 +456,7 @@ function stretch(s: Span) {
   const p: Span = [Math.min(S.pick[0], s[0]), Math.max(S.pick[1], s[1])], same = p[0] === S.pick[0] && p[1] === S.pick[1]
   const next = same ? s : p; reader?.setPick(next); set({ pick: next }); return true
 }
-export const hush = () => { stopSound(); reader?.setPick(null); set({ panel: 'quiet', pick: null, win: null, text: '', fixing: '', editing: false, asked: '' }) }
+export const hush = () => { stopSound(); reader?.setPick(null); set({ panel: 'quiet', pick: null, win: null, text: '', fixing: '', replying: '', editing: false, asked: '' }) }
 // ---- finding words, marking pages, looking things up
 let hunt = 0
 export async function searchBook(look: string) {
@@ -445,7 +471,7 @@ export const marked = () => { const b = cur(), p = S.page; return p ? (b.marks ?
 export function toggleMark() {
   const b = cur(), p = S.page, on = marked(); if (!p || !reader) return
   const text = squash(reader.passage(reader.firstSentence())?.quote ?? '').slice(0, 140)
-  update(b.id, { marks: on.length ? b.marks!.filter((m) => !on.includes(m)) : [...(b.marks ?? []), { at: p.start, text, made: Date.now() }].sort((x, y) => x.at - y.at) }); buzz(); redraw(); void save(true)
+  update(b.id, { marks: on.length ? b.marks!.filter((m) => !on.includes(m)) : [...(b.marks ?? []), { at: p.start, text, made: Date.now() }].sort((x, y) => x.at - y.at) }); together.marksChanged(b.id); buzz(); redraw(); void save(true)
 }
 export const lookUp = async () => {
   const w = S.word; if (!w) return
@@ -458,8 +484,10 @@ export async function copyPick() {
 }
 export function highlight() {
   const p = passageNow(); if (!p || p.spot) return
-  S.moments = [...S.moments, { id: crypto.randomUUID(), book: S.book, ...p, kind: 'mark', text: '', state: 'done', at: Date.now(), relived: 0 }]; notesOn(); buzz(); hush(); void save(true)
+  keepNew({ id: crypto.randomUUID(), book: S.book, ...p, kind: 'mark', text: '', state: 'done', at: Date.now(), relived: 0 }); notesOn(); buzz(); hush(); void save(true)
 }
+/** Every new note goes through here, so it's shared if it should be. */
+const keepNew = (m: Moment) => { const t = together.tag(m); S.moments = [...S.moments, t]; together.changed(t); return t }
 const notesOn = () => { S.set.notes = true; reader?.setMoments(onPaper(S.book)) }
 export const setNotes = (on: boolean) => { S.set.notes = on; reader?.setMoments(onPaper(S.book)); redraw(); void save() }
 export function jump(o: number, show: Span | null = null) {
@@ -474,7 +502,7 @@ export function leave(to: State['tab'] = 'library') {
   const b = cur()
   if (b && S.set.prompt && b.status !== 'finished' && sat > ASK_AFTER && !(S.moments.some((m) => m.book === b.id && Date.now() - m.at < sat))) S.set.ask = b.id; else S.set.ask = ''
   if (b) { const n = lit(b).filter(Boolean).length - litBefore; if (n > 0) { S.justLit = { id: b.id, from: litBefore }; say(n === 1 ? `A new window is lit in ${b.title}.` : `${n} new windows are lit in ${b.title}.`) } }
-  set({ tab: to, panel: 'quiet', page: null, pick: null, back: null, all: false }); bars(); celebrate(); void save(true)
+  set({ tab: to, panel: 'quiet', page: null, pick: null, back: null, all: false }); if (b) { const r = together.roomOf(b.id); if (r) together.tellPlace(r, true) } bars(); celebrate(); void save(true)
 }
 export function setLook(x: Partial<Settings>) { S.set = { ...S.set, ...x }; redraw(); reader?.setLook(look()); bars(); void save() }
 /** After this much reading, the street asks if you have a thought to keep. */
@@ -490,12 +518,15 @@ export function celebrate() {
   if (S.tab === 'reader') return // never over the page; leaving the book checks again
   const p = charmState(), fresh = CHARMS.filter((c) => p[c.id]![0] >= p[c.id]![1] && !S.set.seen.includes(c.id)); if (!fresh.length) return
   S.set.seen = [...S.set.seen, ...fresh.map((c) => c.id)]; void save()
-  if (S.tab !== 'built' && S.tab !== 'finish') setTimeout(() => say(`You unlocked the ${fresh[0]!.name.toLowerCase()}. Tap your charm to see it.`), S.toast ? 3500 : 0)
+  news = `You unlocked the ${fresh[0]!.name.toLowerCase()}. Tap your charm to see it.`; tellNews()
 }
+/** A new charm is told on the street, where the charm is. Anywhere else the news waits. */
+let news = ''
+const tellNews = () => { if (news) setTimeout(() => { if (!news || S.tab !== 'library' || S.sheet || S.inviting || S.joining) return; if (S.toast) return tellNews(); say(news); news = '' }, S.toast ? 3500 : 0) }
 export function finishBook() {
   S.set.ask = ''; S.set.open = ''; void stayAwake(false).catch(() => {})
   const b = cur(); credit(); stopSound()
-  const p = S.page; update(b.id, { status: 'finished', finishedAt: Date.now(), pos: b.start, far: b.chars, spans: p ? addSpan(b.spans, [p.start, b.chars]) : b.spans })
+  const p = S.page; update(b.id, { status: 'finished', finishedAt: Date.now(), pos: b.start, far: b.chars, spans: p ? addSpan(b.spans, [p.start, b.chars]) : b.spans }); together.finished(b.id)
   set({ tab: 'finish', panel: 'quiet', pick: null, back: null, ri: 0 }); bars(); celebrate(); void save(true)
 }
 
@@ -508,11 +539,21 @@ export async function record() {
   const p = passageNow(); if (!p) return
   await begin({ id: crypto.randomUUID(), book: S.book, passage: p }, 'page')
 }
+const spotOf = ({ section, start, end, quote, before, after, spot }: Moment): Draft['passage'] => ({ section, start, end, quote, before, after, ...(spot && { spot }) })
+/** Answers a note where it was left, whoever wrote it. */
+export function reply(m: Moment, how: 'speak' | 'write') {
+  if (how === 'speak') return void begin({ id: crypto.randomUUID(), book: m.book, passage: spotOf(m), re: m.id }, 'page')
+  stopSound(); set({ panel: 'write', text: '', fixing: '', replying: m.id, editing: true })
+}
+/** Answers the question everyone in a room is asked. It belongs to the book, not to a page. */
+const askSpot = (b: Book, quote: string): Draft['passage'] => ({ section: Math.max(0, b.sections.findIndex((n) => n > 0)), start: 0, end: 1, quote, before: '', after: '' })
+export const answerAll = (b: Book, ask: number, q: string) => begin({ id: crypto.randomUUID(), book: b.id, passage: askSpot(b, q), ask }, 'ask')
+export function writeAll(b: Book, ask: number, q: string) { const t = S.text.trim(); if (!t) return; keepNew({ id: crypto.randomUUID(), book: b.id, ...askSpot(b, q), kind: 'text', text: t, state: 'done', at: Date.now(), relived: 0, ask }); set({ text: '', editing: false, sheet: '' }); celebrate(); void save(true) }
 export async function recordWords() {
   const b = bookOf(S.book)!, last = b.sections.findLastIndex((n) => n > 0), base = baseOf(b, last), end = Math.max(1, Math.min(b.sections[last]!, b.chars - base))
-  await begin({ id: crypto.randomUUID(), book: b.id, passage: { section: last, start: end - 1, end, quote: '', before: '', after: '' } }, 'words')
+  await begin({ id: crypto.randomUUID(), book: b.id, passage: { section: last, start: end - 1, end, quote: '', before: '', after: '' }, last: true }, 'words')
 }
-async function begin(d: Draft, why: 'page' | 'words') {
+async function begin(d: Draft, why: 'page' | 'words' | 'ask') {
   stopSound(); S.levels = []
   try { await voice.start(d.id) } catch (e) { console.error(e); S.asked = ''; return say(isPhone ? 'The microphone is off for this app. You can turn it on in Settings.' : 'The microphone is off for Storeys. Allow it, then try again.') }
   S.draft = d; set({ secs: 0, recWhy: why, panel: why === 'page' ? 'rec' : S.panel }); void save(true)
@@ -522,20 +563,19 @@ const squeeze = (l: number[], n = 44) => { const max = Math.max(0.05, ...l); ret
 export const keep = async () => { try { await keepVoice(await voice.stop(), false) } catch (e) { console.error(e); say('That recording couldn’t be saved.') } }
 async function keepVoice(x: { id: string; seconds: number }, cutShort: boolean) {
   const d = S.draft, why = S.recWhy; if (!d || d.id !== x.id) return
-  const m: Moment = { id: d.id, book: d.book, ...d.passage, kind: 'voice', text: '', state: 'waiting', seconds: x.seconds, levels: squeeze(S.levels), at: Date.now(), relived: 0 }
-  S.moments = [...S.moments, m]; S.draft = null; S.recWhy = ''; S.levels = []; S.asked = ''
+  const m = keepNew({ id: d.id, book: d.book, ...d.passage, kind: 'voice', text: '', state: 'waiting', seconds: x.seconds, levels: squeeze(S.levels), at: Date.now(), relived: 0, ...(d.re && { re: d.re }), ...(d.ask !== undefined && { ask: d.ask }), ...(d.last && { last: true }) }); S.draft = null; S.recWhy = ''; S.levels = []; S.asked = ''
   await save(true); void transcribe(m.id)
-  if (S.tab === 'reader') { notesOn(); if (why === 'page') showMoment(m.id, true) } else if (why === 'words') home()
+  if (S.tab === 'reader') { notesOn(); if (why === 'page') showMoment(m.id, true) } else if (why === 'words') home(); else if (why === 'ask') set({ sheet: '' })
   if (cutShort) say('Your recording stopped, and what you said is saved.')
   else celebrate()
 }
 /** Changes the words of a note, for when the phone heard them wrong, or adds words to a highlight. */
 export const fix = (m: Moment) => { stopSound(); set({ panel: 'write', fixing: m.id, text: m.text, editing: true }) }
 export function keepText() {
-  if (S.fixing) { const id = S.fixing, t = S.text.trim(), m = S.moments.find((x) => x.id === id); if (!t || !m) return; patch(id, { text: t, state: 'done', kind: m.kind === 'mark' ? 'text' : m.kind }); notesOn(); set({ fixing: '', text: '', editing: false }); showMoment(id, true); return void save(true) }
-  const t = S.text.trim(), p = passageNow(); if (!t || !p) return
-  const m: Moment = { id: crypto.randomUUID(), book: S.book, ...p, kind: 'text', text: t, state: 'done', at: Date.now(), relived: 0 }
-  S.moments = [...S.moments, m]; notesOn(); set({ text: '', editing: false, asked: '' }); showMoment(m.id, true); celebrate(); void save(true)
+  if (S.fixing) { const id = S.fixing, t = S.text.trim(), m = S.moments.find((x) => x.id === id); if (!t || !m) return; patch(id, { text: t, state: 'done', kind: m.kind === 'mark' ? 'text' : m.kind }); together.changed(m); notesOn(); set({ fixing: '', text: '', editing: false }); showMoment(id, true); return void save(true) }
+  const t = S.text.trim(), to = S.replying ? anyNote(S.replying) : undefined, p = to ? spotOf(to) : passageNow(); if (!t || !p) return
+  const m = keepNew({ id: crypto.randomUUID(), book: S.book, ...p, kind: 'text', text: t, state: 'done', at: Date.now(), relived: 0, ...(to && { re: to.id }) })
+  notesOn(); set({ text: '', editing: false, asked: '', replying: '' }); showMoment(m.id, true); celebrate(); void save(true)
 }
 const patch = (id: string, x: Partial<Moment>) => { S.moments = S.moments.map((m) => (m.id === id ? { ...m, ...x } : m)); redraw() }
 async function transcribe(id: string) {
@@ -545,6 +585,7 @@ async function transcribe(id: string) {
   // Names from the passage help the phone hear them correctly
   const names = [...new Set<string>([...(m.quote.match(/(?<=[\p{Ll},;’'] )\p{Lu}[\p{L}’'-]+/gu) ?? []), b.title, ...b.author.split(' '), ...(S.book === b.id && reader ? reader.names() : [])].filter(Boolean))].slice(0, 90)
   try { const t = squash(await voice.transcribe(id, names)); patch(id, { text: t, state: t ? 'done' : 'failed' }) } catch (e) { console.warn('transcribe', e); patch(id, { state: 'failed' }) }
+  together.changed(m)
   void save()
 }
 export const pictureOf = async (m: Moment) => { try { return await pictureAt(await bookFile(bookOf(m.book)!), m.section, m.start) } catch (e) { console.warn(e); return null } }
@@ -556,20 +597,26 @@ async function recover() {
   if (S.draft) { S.draft = null; void save() }
   for (const m of S.moments) if (m.kind === 'voice' && m.state === 'waiting') await transcribe(m.id)
 }
-export const moment = () => S.moments.find((m) => m.id === S.m)
+/** A note by its id, the reader's own or one somebody shared. */
+export const anyNote = (id: string): Moment | undefined => S.moments.find((m) => m.id === id) ?? together.theirNote(id)
+export const moment = () => anyNote(S.m)
 export function showMoment(id: string, fresh = false) {
-  const m = S.moments.find((x) => x.id === id); if (!m) return
+  const m = anyNote(id); if (!m) return
+  const by = 'by' in m ? (m as Theirs) : null, r = by && together.roomBy(by); if (by) by.open ??= Date.now()
   stopSound(); const a = offsetOf(m), s: Span = [a, a + m.end - m.start]
-  const go = () => { reader?.setPick(m.quote ? s : null, true); set({ m: id, pick: s, panel: 'moment', win: null, more: false }) }
-  if (!fresh && Date.now() - m.at > 864e5) patch(id, { relived: m.relived + 1 })
+  const go = () => { const at = by?.rough ? reader?.near(m) ?? s : s; reader?.setPick(m.quote ? at : null, r ? together.tintOf(r, by!.by).pen : true); set({ m: id, pick: at, panel: 'moment', win: null, more: false }) }
+  if (!by && !fresh && Date.now() - m.at > 864e5) patch(id, { relived: m.relived + 1 })
   // A sentence that began on the page before is already in view
   if (S.page && (Math.max(s[1], a + 1) <= S.page.start || a >= S.page.end)) { if (S.back === null) { S.back = S.page.start; strayed = 0 } void reader?.goTo(a).then(go) } else go()
 }
-export const visit = (id: string) => { const m = S.moments.find((x) => x.id === id); if (m) openBook(m.book, offsetOf(m), id) }
+export const visit = (id: string) => { const m = anyNote(id); if (m) openBook(m.book, offsetOf(m), id) }
 export function removeMoment(id: string) {
-  const m = S.moments.find((x) => x.id === id); if (!m || !confirm('Delete this moment? Its recording goes too.')) return
-  S.moments = S.moments.filter((x) => x.id !== id); hush(); reader?.setMoments(onPaper(S.book)); void save(true).then(() => (m.kind === 'voice' ? store.delFile(audioName(id)) : undefined))
+  const m = S.moments.find((x) => x.id === id); if (!m || !confirm(m.room && together.roomBy(m) ? 'Delete this moment? It goes from everyone’s copy, with its recording.' : 'Delete this moment? Its recording goes too.')) return
+  S.moments = S.moments.filter((x) => x.id !== id); together.changed(m); hush(); refresh(); void save(true).then(() => (m.kind === 'voice' ? store.delFile(audioName(id)) : undefined))
 }
+export const dropAudio = (id: string) => void store.delFile(audioName(id)).catch(console.warn)
+/** Takes a note away without asking, because it was already deleted on another device. */
+export function removeQuietly(id: string) { const m = S.moments.find((x) => x.id === id); if (!m) return; S.moments = S.moments.filter((x) => x.id !== id); if (S.m === id && S.panel === 'moment') hush(); refresh(); if (m.kind === 'voice') dropAudio(id) }
 let sound: HTMLAudioElement | null = null, soundOf = ''
 /** The recording that is playing or paused. */
 export const heard = () => soundOf
@@ -577,7 +624,7 @@ export function stopSound() { if (sound) { sound.pause(); URL.revokeObjectURL(so
 export async function play(id: string) {
   if (sound && soundOf === id) { if (sound.paused) { void sound.play(); set({ playing: true }) } else { sound.pause(); set({ playing: false }) } return }
   stopSound(); soundOf = id
-  const a = (sound = new Audio()), m = S.moments.find((x) => x.id === id)
+  const a = (sound = new Audio()), m = anyNote(id)
   try {
     const src = URL.createObjectURL(await store.getFile(audioName(id))); if (sound !== a) return URL.revokeObjectURL(src)
     a.src = src; a.onended = () => { if (sound === a) { stopSound(); redraw() } }
@@ -636,11 +683,13 @@ export async function openLine(l: Line) {
   const [f] = await findIn(b, () => bookFile(b), l.text, () => true, 1).catch(() => []); openBook(b.id, f?.at, '', '', f ? [f.at, f.at + f.length] : null)
 }
 // ---- getting around
-export const go = (tab: State['tab']) => { stopSound(); set({ tab, all: false, finding: false, charms: false, justLit: null, sel: street().some((b) => b.id === S.sel) ? S.sel : latest() }); bars() }
+export const go = (tab: State['tab']) => { stopSound(); if (tab === 'together') S.toast = ''; set({ tab, all: false, sheet: '', finding: false, charms: false, justLit: null, sel: street().some((b) => b.id === S.sel) ? S.sel : latest() }); bars(); tellNews() }
 /** One step back. False when there is nowhere left to go. */
 export function back(): boolean {
   if (S.busy) return true
   if (S.lost) { set({ lost: null }); return true }
+  if (S.recWhy === 'ask') { void keep(); return true }
+  if (S.inviting || S.joining || S.sheet) { set(S.inviting ? { inviting: null } : S.joining ? { joining: null } : { sheet: '', editing: false }); return true }
   if (S.guide !== null) { if (S.guide >= 0 && !(desk() && S.W >= 860)) openGuide(-1); else closeGuide(); return true }
   if (S.edit) { closeEdit(); return true }
   if (S.finding) { closeSearch(); return true }
@@ -659,4 +708,4 @@ export function back(): boolean {
 export const home = () => { S.sel = S.book || S.sel; go('library'); const b = bookOf(S.book); if (b) say(`${b.title} is finished. It stays on your street.`) }
 const current = () => reader
 export { current as reader }
-if (import.meta.env.DEV) Object.assign(window, { S, reader: current })
+if (import.meta.env.DEV) Object.assign(window, { S, reader: current, together })

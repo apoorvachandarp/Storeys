@@ -1,0 +1,17 @@
+{
+  "name": "storeys-relay",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8799 --var ALLOW:local",
+    "check": "tsc --noEmit",
+    "test": "node test/relay.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4",
+    "typescript": "^5",
+    "wrangler": "^4"
+  }
+}

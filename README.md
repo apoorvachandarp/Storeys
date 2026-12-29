@@ -6,7 +6,9 @@
 
 **[Open Storeys in your browser](https://apoorvachandarp.github.io/Storeys/)**
 
-> **Status:** early development. The website is ready to use. The apps aren't in any app store yet, so for now you build those yourself. All four versions share the same code, features and design.
+> **New in version 2.0:** [read a book together](#8-read-together). See [what's new](CHANGELOG.md).
+>
+> **Status:** early development. The website is ready to use and is at version 2.0. The iPhone, Android and Windows apps are at 1.2, so they don't have reading together yet. They aren't in any app store, so for now you build them yourself. All four share the same code and design.
 
 **Contents:** [Why Storeys](#why-storeys) · [Screenshots](#screenshots) · [How to use it](#how-to-use-it) · [Charms](#charms) · [Privacy](#privacy) · [Install](#install) · [Limits](#limits) · [For developers](#for-developers) · [Credits](#credits) · [Licence](#licence)
 
@@ -16,19 +18,24 @@
 - **Keep what you thought, not just what you highlighted.** Speak or type a thought about any passage. The app calls this a *moment*.
 - **Get back to the exact words.** A moment is tied to the text, not a page number, so it stays put when you change the font or text size.
 - **Find a book by something you said.** Recordings are turned into words on your own device, and you can search them.
-- **Play without pressure.** Reading unlocks 15 small companions. There are no adverts, no purchases and no warnings about missed days.
+- **Read with someone.** Leave each other notes and recordings on the lines they're about. A note stays closed until the other one gets there.
+- **Play without pressure.** Reading unlocks 16 small companions. There are no adverts, no purchases and no warnings about missed days.
 - **Read in peace.** Statistics have their own tab and never appear on the page.
-- **Keep it all to yourself.** There is no account, and your books, notes and recordings aren't uploaded.
+- **Keep it to yourself.** There is no account, and your books are never uploaded. Notes only leave your device if you share them, and then only the people you read with can open them.
 
 ## Screenshots
 
-These use the four included classics and made-up example notes.
+These show the website, with the four included classics and made-up example notes.
 
 | Your street | Reading | A moment |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/library.png" width="240" alt="Four books as buildings, with lit and pink windows"> | <img src="docs/screenshots/reading.png" width="240" alt="A page of Walden with an underlined moment and the dog on the progress bar"> | <img src="docs/screenshots/moment.png" width="240" alt="A recorded thought hanging from its line, with the rest of the page softened"> |
 | **Windows** | **Journey** | **Charms** |
 | <img src="docs/screenshots/windows.png" width="240" alt="All the windows of a book, with one selected and its two notes listed"> | <img src="docs/screenshots/journey.png" width="240" alt="A week of reading shown as seven buildings"> | <img src="docs/screenshots/charms.png" width="240" alt="The collection of charms, some still locked"> |
+
+Reading together, in the evening for one and at night for the other:
+
+<img src="docs/screenshots/together.png" width="200" alt="The Together page: two towers under two skies, with a question for both"> <img src="docs/screenshots/together-note.png" width="200" alt="Maya's note hanging from its line, and Maya's cat further along the progress bar"> <img src="docs/screenshots/computer-together.png" width="410" alt="The Together page on a computer">
 
 On a computer or tablet, your street, moments and week share one screen, and the controls are around the page:
 
@@ -152,6 +159,29 @@ Open the controls, then **Appearance** (on a computer or tablet, it's above the 
 - **Type:** ten choices, including Atkinson Hyperlegible and OpenDyslexic, plus size, spacing and bold.
 - **Layout:** alignment, margins, paragraphs, hyphens and how pages turn (slide, paper fold or instant).
 
+### 8. Read together
+
+This is on the website only, for now.
+
+1. Open **Together**. On a computer or tablet, it's **Read together** at the top of the Library.
+2. Choose **Invite someone** and pick a book. Then send the link to **Someone** or to **Friends** (up to seven).
+3. They open the link and type their name. A free classic is added by itself. For any other book, they need their own copy.
+
+| To do this | Do this |
+|---|---|
+| Share a note, or keep it private | Choose **Share with …** or **Just for me** when you make it. You can change it later under **More**. |
+| Answer a note | Tap it on its line, then **Reply** or **React** |
+| See new notes on pages you've passed | **Together**, then **New notes on pages you've read** |
+| Give a book as a gift | Turn on **Make it a gift** when you invite someone. Your notes wait along the way. |
+| Agree on a place to meet | **Together**, then **Meet somewhere in the book** |
+| Read the same book on your phone and computer | Invite **My devices**, or choose **Read this on my other device too** under **Sharing** |
+| Hide their notes, hide your place, pause or stop | **Together**, then **Sharing** |
+| Keep everything after the last page | **Together**, then **Keep it as a file** |
+
+A note further on in the book stays closed, so nothing is given away. You only see that it's waiting. Once you've both finished, you hear each other's last words.
+
+**On an iPhone or iPad,** add Storeys to your Home Screen first. An invite opens in the browser, so copy it there, then open Storeys from the Home Screen and choose **I have an invite**.
+
 ## Charms
 
 A charm sits on your building and walks along the progress bar as you read. Tap it on the street to see the collection.
@@ -171,18 +201,20 @@ A charm sits on your building and walks along the progress bar as you read. Tap 
 | Hedgehog | Read on 100 different days |
 | Ghost | Go back to a book after a month away |
 | Robot | Relive 10 old moments |
+| Lovebirds | Finish a book with someone (website only for now) |
 | Balloon | Read for 200 hours |
 | Whale | Light 1,000 windows |
 
 ## Privacy
 
 - Books, notes, recordings and progress are stored on your own device. On the website, that means inside your browser. If you link to a book instead of copying it, Storeys only reads your file and never changes or deletes it.
-- There is no account and no tracking, and nothing you add is uploaded.
+- There is no account and no tracking, and your books are never uploaded.
+- **Reading together:** notes you share, your name and your place in the book are locked on your device and pass through a small relay. Only the people you read with have the key, which is part of the invite link. The relay sees random names, sizes and times, and internet addresses, as every website does. It keeps no logs, and deletes a shared book after 120 days without use. Notes you keep for yourself never leave your device, unless you connect your own devices, and then only they can open them.
 - Speech is turned into words on your device, and the dictionary works offline too.
 - **iPhone and iPad:** Apple's own speech recognition does the listening, and may download its own language files the first time.
 - **Android:** the app doesn't have permission to use the internet at all. Your books are also left out of Google's cloud backup.
 - **Windows:** the app blocks every internet address.
-- **Website:** the pages, speech files and dictionary come from the website itself, and nothing goes back.
+- **Website:** the pages, speech files and dictionary come from the website itself. Apart from what you share when reading together, nothing goes back.
 - Books can contain scripts. The app is set up to stop them from running or reaching the internet.
 - **You are in charge of backups.** At the bottom of **Journey**, use **Back up everything** to save your books, notes, recordings and progress as one file, and **Restore a backup** to bring them back. **Share notes as text** gives you a readable copy of your notes.
 
@@ -247,13 +279,15 @@ npm run web
 
 This puts a complete website in `app/dist`, which works on any static web host over HTTPS. Once opened, it works offline and can be installed from the browser's menu. It needs Chrome or Edge 123, or Safari 18, or later. Firefox 128 or later should work too, but hasn't been tested yet.
 
+**Reading together** needs a relay, a small free service on Cloudflare. [`relay/README.md`](relay/README.md) explains how to set one up. Without it, `npm run web` makes the same website without the Together tab.
+
 On the website, your library lives in that one browser, and clearing the browser's data deletes it. Make a backup now and then.
 
 **In Safari, or any browser on an iPhone or iPad,** add Storeys to your Home Screen (**Share**, then **Add to Home Screen**) or to the Dock (**File**, then **Add to Dock**) before you add books. These browsers can clear a website you haven't opened for a week. The Home Screen copy has its own library, so books you already added in the browser need a backup and restore.
 
 ### Moving between devices
 
-Use **Back up everything** at the bottom of **Journey**, send the file to the other device, and choose **Restore a backup** there. Backups work across all four versions.
+Use **Back up everything** at the bottom of **Journey**, send the file to the other device, and choose **Restore a backup** there. Backups work across all four versions. On the website, you can also keep a single book in step on several devices, with [My devices](#8-read-together).
 
 ## Limits
 
@@ -261,7 +295,9 @@ Use **Back up everything** at the bottom of **Journey**, send the file to the ot
 - **PDFs are converted once, when you add them.** Tables and formulas can lose their layout, and a scan is only as readable as the text stored in it. PDFs with a password can't be opened.
 - **No copy-protected books,** such as most bought from Kindle or Apple Books.
 - **Comics open left to right,** including manga.
-- **No sync** between devices. You can move your library with a backup file.
+- **Sync is for one book at a time,** and only on the website. You can move your whole library with a backup file.
+- **Reading together has room for about 700 shared books at a time** on the free plan, across everyone who uses the same relay. If it's full or offline, you can still read and write, and shared notes wait on your device.
+- **No notifications** when someone leaves you a note. You see it when you open Storeys.
 - **Speech to text is good, not perfect,** especially with names. On Android, Windows and the web it uses a small Whisper model, which follows your device's language.
 - **The dictionary is English only** on Android, Windows and the web. The iPhone and iPad use their own.
 - **The Windows installer isn't signed,** and none of the versions update themselves.
@@ -295,6 +331,13 @@ Where things are:
 | `app/src/convert.ts`, `pdftext.ts` | Turns PDFs and comics into EPUBs when they are added |
 | `app/src/panels.ts` | Finds the panels and speech bubbles on a comic page |
 | `app/src/ui/` | The screens |
+| `app/src/circle.ts` | The rules of reading together: when a note opens, whose colour it has. No browser code, so all of it can be tested. |
+| `app/src/together.ts` | Everything reading together can do |
+| `app/src/lock.ts`, `wire.ts` | Locking what is shared, and the live connection to the relay |
+| `app/src/keepsake.ts` | Makes the file with all notes and voices |
+| `app/relay.json` | The relay's address |
+| `relay/` | The relay, for Cloudflare |
+| `docs/design/` | How reading together works, and why |
 | `app/src/store.ts`, `backup.ts` | Saving, backing up and restoring |
 | `app/src/voice.ts`, `speech.ts`, `dict.ts` | Recording, speech to text and the dictionary |
 | `app/src/around.ts` | Keyboard, mouse wheel, back button and dropped files |
@@ -314,6 +357,7 @@ Progress is measured in characters of text, not pages. That's why changing the t
 - [Whisper](https://github.com/openai/whisper) by OpenAI turns speech into words (Apache 2.0), run by [Transformers.js](https://github.com/huggingface/transformers.js) (Apache 2.0) and [ONNX Runtime](https://onnxruntime.ai) (MIT).
 - The dictionary is [WordNet](https://wordnet.princeton.edu) 3.1, © Princeton University, under the WordNet licence.
 - [Capacitor](https://capacitorjs.com) and [Electron](https://www.electronjs.org) wrap the app (MIT).
+- [Cloudflare Workers](https://workers.cloudflare.com) runs the relay for reading together.
 - The included classics are in the public domain and were prepared from [Project Gutenberg](https://www.gutenberg.org) editions. This project isn't connected with Project Gutenberg.
 - The bundled typefaces come from [Fontsource](https://fontsource.org), under the SIL Open Font License.
 

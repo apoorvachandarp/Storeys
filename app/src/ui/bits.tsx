@@ -29,7 +29,7 @@ export function Sun({ down = 0, w = S.W }) {
   const t = T(), z = w / 390, big = w >= 560, night = S.time === 3, y = big ? Math.min(t.y, S.H * 0.16) : t.y * z
   return <div aria-hidden="true" class={night ? 'sky' : 'sky sun'} style={`position:absolute;left:${t.x * z}px;top:${y + S.T / 2 + down}px;width:${t.d}px;height:${t.d}px;border-radius:50%;background:${night ? 'none' : t.sun};${night ? 'box-shadow:inset 24px -8px 0 0 #FFF0BF' : ''}`} />
 }
-export const said = (m: Moment) => m.text || (m.kind === 'mark' ? `“${m.quote.replace(/\s+/g, ' ').trim()}”` : '') || (m.state === 'waiting' ? 'Writing down what you said…' : 'Your recording. The words couldn’t be made out.')
+export const said = (m: Moment) => m.text || (m.kind === 'mark' ? `“${m.quote.replace(/\s+/g, ' ').trim()}”` : '') || ('by' in m ? 'A voice note' : m.state === 'waiting' ? 'Writing down what you said…' : 'Your recording. The words couldn’t be made out.')
 export const Wave = ({ m, h, thin = false }: { m: Moment; h: number; thin?: boolean }) => <div class="wave" aria-hidden="true" style={`height:${h}px;${thin ? 'gap:2px' : ''}`}>{(m.levels ?? []).map((l, i) => <i class={S.playing && i / 44 < S.prog ? 'on' : ''} style={`height:${l * 100}%`} />)}</div>
 export const Play = ({ m, w, size = 24 }: { m: Moment; w: number; size?: number }) => <button class="red" aria-label={S.playing ? 'Pause' : 'Play'} style={`flex:none;width:${w}px;display:flex;align-items:center;justify-content:center`} onClick={() => play(m.id)}><Glyph size={size} d={S.playing ? PAUSE : PLAY} /></button>
 export function when(t: number) {

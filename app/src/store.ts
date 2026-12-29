@@ -106,7 +106,11 @@ export const TAP = TOUCH ? 'Tap' : 'Click'
 export const KEPT = isPhone || isDesk ? `on this ${DEVICE}` : 'in this browser'
 /** Whether the website can open a book from where it already is, instead of keeping a copy. */
 export const CAN_LINK = !isPhone && !isDesk && !TOUCH && 'showOpenFilePicker' in window
+/** An iPhone or iPad, where a website and its copy on the Home Screen keep their books apart. */
+export const APPLE = !isPhone && (/iPhone|iPad/.test(about) || (/Macintosh/.test(about) && navigator.maxTouchPoints > 1))
+/** Opened from the Home Screen or the Dock, with the whole screen to itself. */
+export const HOMESCREEN = !isPhone && !isDesk && (matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true)
 /** Safari, and every browser on an iPhone or iPad, clears a website that hasn't been opened for a week of browsing. One on the Home Screen or in the Dock is left alone, but starts with its own empty library. */
-export const FRAGILE = !isPhone && !isDesk && /AppleWebKit/.test(about) && !/Chrome|Chromium|Android/.test(about) && !matchMedia('(display-mode: standalone)').matches
+export const FRAGILE = !isPhone && !isDesk && /AppleWebKit/.test(about) && !/Chrome|Chromium|Android/.test(about) && !HOMESCREEN
 export const KEEPER = TOUCH ? 'tap Share, then Add to Home Screen' : 'choose File, then Add to Dock'
 export const store = isPhone ? phone : web

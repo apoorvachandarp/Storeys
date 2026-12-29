@@ -15,6 +15,7 @@ export interface Moment {
   id: string; book: string; section: number; start: number; end: number; quote: string; before: string; after: string
   /** a `mark` is highlighted words without a note */ kind: 'voice' | 'text' | 'mark'; text: string; state: 'waiting' | 'done' | 'failed'; seconds?: number; levels?: number[]; at: number; relived: number
   /** where on a picture the moment is pinned, 0 to 1 across and down */ spot?: Spot
+  /** shared with the people in this room. Without it, a note is only for its reader. */ room?: string; /** the note it answers */ re?: string; /** which question for everyone it answers */ ask?: number; /** said at the very end, for whoever finishes too */ last?: boolean
 }
 /** A page that is a picture stands in the text as a block of blank characters, one for each small part of it.
  * Positions, windows and progress then work the same for pictures and words. */
@@ -114,7 +115,7 @@ export function addTime(sessions: Session[], book: string, now: number, ms: numb
 }
 
 /** Progress towards each charm, as [have, need]. */
-export function charmProgress(books: Book[], moments: Moment[], sessions: Session[], returned: boolean): Record<string, [number, number]> {
+export function charmProgress(books: Book[], moments: Moment[], sessions: Session[], returned: boolean, /** books finished with someone */ pairs = 0): Record<string, [number, number]> {
   const lit = books.reduce((s, b) => s + (b.status === 'finished' ? windowCount(b.words) : windowFill(b.far, b.chars, windowCount(b.words)).filter((f) => f >= 1).length), 0)
   const done = books.filter((b) => b.status === 'finished')
   const days = [...new Set(sessions.filter((s) => s.ms >= 60000).map((s) => dayKey(s.start)))].map((k) => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y!, m! - 1, d!) / 864e5 })
@@ -126,6 +127,7 @@ export function charmProgress(books: Book[], moments: Moment[], sessions: Sessio
     dog: [1, 1], cat: [Math.min(1, books.length), 1], pigeon: [lit, 10], snail: [Math.floor(hour), 1], rabbit: [done.some((b) => per(b).length === 1) ? 1 : 0, 1],
     teapot: [week, 5], owl: [night ? 1 : 0, 1], tortoise: [done.some((b) => b.words > 100000) ? 1 : 0, 1], lantern: [moments.filter((m) => m.kind !== 'mark').length, 12], fox: [done.length, 25],
     hedgehog: [days.length, 100], ghost: [returned ? 1 : 0, 1], robot: [moments.filter((m) => m.relived > 0).length, 10],
+    lovebirds: [Math.min(1, pairs), 1],
     balloon: [Math.floor(sessions.reduce((s, x) => s + x.ms, 0) / 36e5), 200], whale: [lit, 1000],
   }
 }
