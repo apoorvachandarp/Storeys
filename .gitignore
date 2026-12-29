@@ -9,6 +9,7 @@ app/public/pdf/
 app/extras/
 app/desktop/app/
 app/desktop/out/
+builds/
 
 # Android
 app/android/.gradle/

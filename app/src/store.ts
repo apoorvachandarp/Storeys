@@ -67,8 +67,9 @@ const kv = async <T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequ
 const web: Store = {
   load: async () => (await kv<string>('readonly', (s) => s.get('state'))) ?? null,
   save: async (j) => { await kv('readwrite', (s) => s.put(j, 'state')) },
-  putFile: async (n, b) => { await kv('readwrite', (s) => s.put(b, 'file:' + n)) },
-  getFile: async (n) => { const b = await kv<Blob>('readonly', (s) => s.get('file:' + n)); if (!b) throw new Error('Missing file ' + n); return b },
+  // Kept as plain bytes, because Safari can't keep a Blob in a private window
+  putFile: async (n, b) => { const data = await b.arrayBuffer(); await kv('readwrite', (s) => s.put({ type: b.type, data }, 'file:' + n)) },
+  getFile: async (n) => { const b = await kv<Blob | { type: string; data: ArrayBuffer } | undefined>('readonly', (s) => s.get('file:' + n)); if (!b) throw new Error('Missing file ' + n); return b instanceof Blob ? b : new Blob([b.data], { type: b.type }) },
   delFile: async (n) => { await kv('readwrite', (s) => s.delete('file:' + n)) },
 }
 /** Inside the iPhone or Android app, with its own folder for files. */

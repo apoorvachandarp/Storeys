@@ -217,7 +217,7 @@ The installer is `app/desktop/out/Storeys-Setup-1.0.0.exe`. It isn't signed yet,
 npm run web
 ```
 
-This puts a complete website in `app/dist`, which works on any static web host over HTTPS. Once opened, it works offline and can be installed from the browser's menu. It needs Chrome or Edge 123, Firefox 128 or Safari 18, or later.
+This puts a complete website in `app/dist`, which works on any static web host over HTTPS. Once opened, it works offline and can be installed from the browser's menu. It needs Chrome or Edge 123, or Safari 18, or later. Firefox 128 or later should work too, but hasn't been tested yet.
 
 On the website, your library lives in that one browser, and clearing the browser's data deletes it. Make a backup now and then.
 
