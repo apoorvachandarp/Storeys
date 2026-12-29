@@ -26,7 +26,7 @@ These use the four included classics and made-up example notes.
 
 | Your street | Reading | A moment |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/library.png" width="240" alt="Four books as buildings, with lit and pink windows"> | <img src="docs/screenshots/reading.png" width="240" alt="A page of Walden with an underlined moment and the dog on the progress bar"> | <img src="docs/screenshots/moment.png" width="240" alt="A recorded thought with its waveform and words"> |
+| <img src="docs/screenshots/library.png" width="240" alt="Four books as buildings, with lit and pink windows"> | <img src="docs/screenshots/reading.png" width="240" alt="A page of Walden with an underlined moment and the dog on the progress bar"> | <img src="docs/screenshots/moment.png" width="240" alt="A recorded thought hanging from its line, with the rest of the page softened"> |
 | **Windows** | **Journey** | **Charms** |
 | <img src="docs/screenshots/windows.png" width="240" alt="All the windows of a book, with one selected and its two notes listed"> | <img src="docs/screenshots/journey.png" width="240" alt="A week of reading shown as seven buildings"> | <img src="docs/screenshots/charms.png" width="240" alt="The collection of charms, some still locked"> |
 
@@ -43,6 +43,8 @@ Tablets work both ways up:
 ## How to use it
 
 **There's a guide inside Storeys too.** Choose **How to use** at the top of the Library, or press **?** on a keyboard. It's a building: each floor explains one part of the app, has something to try, and lights up when you visit it.
+
+<img src="docs/screenshots/computer-guide.png" width="560" alt="The guide on a computer: a building with a floor for each part, next to a comic you can go through panel by panel"> <img src="docs/screenshots/guide.png" width="200" alt="The guide on a phone, showing how a moment works">
 
 ### 1. Add a book
 
@@ -85,6 +87,7 @@ On a computer or tablet, everything has a labelled button above or below the pag
 | Read in full screen | **Full screen** or **F**. The buttons fade away until you move the mouse. On a tablet, tap the middle of the page to bring them back. |
 | Look closer at a comic | Hold Ctrl and scroll, or double-click a panel |
 | Go back or close a panel | Esc |
+| Open the guide | **?** |
 
 In a small window, you get the phone layout instead.
 
@@ -234,7 +237,7 @@ npm run desktop
 cd desktop && npm install && npm run windows
 ```
 
-The installer is `app/desktop/out/Storeys-Setup-1.1.0.exe`. It isn't signed yet, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
+The installer is `app/desktop/out/Storeys-Setup-1.2.0.exe`. It isn't signed yet, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
 
 ### Website
 

@@ -1,7 +1,7 @@
 {
   "name": "minimal-reader",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "files": "node scripts/pdf-files.mjs",
