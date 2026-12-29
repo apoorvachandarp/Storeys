@@ -23,7 +23,8 @@ export const S = {
   time: skyAt(Date.now()), W: innerWidth, H: innerHeight, T: 0, B: 0,
   tab: 'library' as 'library' | 'moments' | 'journey' | 'reader' | 'welcome' | 'choose' | 'built' | 'finish' | 'replay' | 'words',
   sel: '', all: false, finding: false, find: '', q: '', charms: false, charmView: 'dog', months: false, jsel: 6, busy: '', toast: '', justLit: null as null | { id: string; from: number },
-  edit: '', name: '', by: '', removing: false,
+  /** the floor of the guide that's open, -1 for the whole building */ guide: null as number | null, /** the floors that were visited */ floors: [] as number[],
+  /** a moment's own buttons are showing */ more: false, edit: '', name: '', by: '', removing: false,
   /** a linked book whose file can't be used */ lost: null as { id: string; why: 'gone' | 'changed' } | null, /** linked books the last search couldn't look inside */ shut: 0,
   tabLook: 0, tabList: 0, word: '', fixing: '', visit: 0, look: '', found: [] as Found[], looking: false,
   book: '', panel: 'quiet' as 'quiet' | 'controls' | 'list' | 'search' | 'pick' | 'look' | 'rec' | 'write' | 'moment' | 'share' | 'define', meaning: null as Meaning | null, page: null as Page | null, pick: null as Span | null, back: null as number | null, win: null as number | null,
@@ -121,7 +122,7 @@ export async function start() {
 }
 export function bars() {
   if (!isPhone) return
-  const light = S.finding || S.charms ? true : S.tab === 'reader' ? S.set.frame || isDark(themeOf()) : S.tab === 'moments' || S.tab === 'finish' ? false : S.tab === 'choose' ? true : S.time === 3
+  const light = S.guide !== null ? S.guide >= 0 || S.time === 3 : S.finding || S.charms ? true : S.tab === 'reader' ? S.set.frame || isDark(themeOf()) : S.tab === 'moments' || S.tab === 'finish' ? false : S.tab === 'choose' ? true : S.time === 3
   void SystemBars.setStyle({ style: light ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
 }
 
@@ -559,7 +560,7 @@ export const moment = () => S.moments.find((m) => m.id === S.m)
 export function showMoment(id: string, fresh = false) {
   const m = S.moments.find((x) => x.id === id); if (!m) return
   stopSound(); const a = offsetOf(m), s: Span = [a, a + m.end - m.start]
-  const go = () => { reader?.setPick(m.quote ? s : null); set({ m: id, pick: s, panel: 'moment', win: null }) }
+  const go = () => { reader?.setPick(m.quote ? s : null, true); set({ m: id, pick: s, panel: 'moment', win: null, more: false }) }
   if (!fresh && Date.now() - m.at > 864e5) patch(id, { relived: m.relived + 1 })
   // A sentence that began on the page before is already in view
   if (S.page && (Math.max(s[1], a + 1) <= S.page.start || a >= S.page.end)) { if (S.back === null) { S.back = S.page.start; strayed = 0 } void reader?.goTo(a).then(go) } else go()
@@ -599,6 +600,10 @@ export async function searchAll(find: string) {
   }
   if (go()) set({ diving: false, shut })
 }
+// ---- how to use it
+/** Without a floor: the whole building on a phone, the ground floor where both fit. */
+export const openGuide = (at?: number) => { stopSound(); const i = at ?? (desk() && S.W >= 860 ? 0 : -1); set({ guide: i, floors: i < 0 || S.floors.includes(i) ? S.floors : [...S.floors, i] }); bars() }
+export const closeGuide = () => { set({ guide: null }); bars() }
 /** Opens a book with its own search already filled in. */
 export const searchInside = (id: string) => { S.look = squash(S.find); S.tabList = 0; openBook(id, undefined, '', 'find') }
 // ---- full screen
@@ -636,6 +641,7 @@ export const go = (tab: State['tab']) => { stopSound(); set({ tab, all: false, f
 export function back(): boolean {
   if (S.busy) return true
   if (S.lost) { set({ lost: null }); return true }
+  if (S.guide !== null) { if (S.guide >= 0 && !(desk() && S.W >= 860)) openGuide(-1); else closeGuide(); return true }
   if (S.edit) { closeEdit(); return true }
   if (S.finding) { closeSearch(); return true }
   if (S.charms) { set({ charms: false }); bars(); return true }

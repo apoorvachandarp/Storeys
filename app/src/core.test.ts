@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { stems } from './dict'
-import { distinct, CELLS, cellAt, sameBook, addSpan, addTime, charmProgress, findAll, findQuote, linesIn, pickOf, frontRow, namesIn, chapterName, sentenceAt, windowCount, windowFill, windowOf, windowStart, type Book } from './core'
+import { distinct, CELLS, cellAt, sameBook, addSpan, addTime, charmProgress, findAll, findQuote, linesIn, pickOf, frontRow, namesIn, chapterName, sentenceAt, windowCount, windowFill, windowOf, windowStart, type Book, signName } from './core'
 import { bubbleAt, panelsOf } from './panels'
 describe('windows', () => {
   it('counts match the design', () => { expect(windowCount(70000)).toBe(36); expect(windowCount(210000)).toBe(48); expect(windowCount(560000)).toBe(48); expect(windowCount(500)).toBe(12); for (let w = 0; w < 5e5; w += 7000) expect(windowCount(w) % 6).toBe(0) })
@@ -91,4 +91,11 @@ describe('lines worth meeting again', () => {
   it('leaves out headings, halves of conversations and sentences cut at a title', () => { expect(l.join(' ')).not.toMatch(/CHAPTER|Harrow|old bridge|Short one/) })
   it('gives places that match the text', () => { for (const x of linesIn(t)) expect(t.slice(x.at, x.at + x.length).trim()).toBe(x.text) })
   it('stays the same all day', () => { expect(pickOf('2026-1-2')).toBe(pickOf('2026-1-2')); expect(pickOf('2026-1-2')).not.toBe(pickOf('2026-1-3')) })
+})
+
+it('a sign leaves out the author when the file name repeats it', () => {
+  expect(signName('Ex Machina Issue 21 Smoke Smoke Chapter One - Brian K Vaughan', 'Brian K Vaughan')).toBe('Ex Machina Issue 21 Smoke Smoke Chapter One')
+  expect(signName('Agatha Christie: The Murder at the Vicarage', 'agatha christie')).toBe('The Murder at the Vicarage')
+  expect(signName('Walden by Henry David Thoreau', 'Henry David Thoreau')).toBe('Walden')
+  for (const [t, a] of [['Steve Jobs', 'Steve Jobs'], ['The Diary of Anne Frank', 'Anne Frank'], ['Walden', ''], ['Standby Me', 'Me']] as const) expect(signName(t, a)).toBe(t)
 })

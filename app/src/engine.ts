@@ -278,16 +278,26 @@ export class Reader {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(this.look.bg.slice(i, i + 2), 16)) as [number, number, number]
     o.element.style.mixBlendMode = r + g + b < 380 ? 'lighten' : 'multiply'
     o.remove('pick'); if (!p) return
-    o.add('pick', map.range(...p), () => this.pen(map, p))
+    const dark = r + g + b < 380; o.add('pick', map.range(...p), () => this.pen(map, p, this.own ? (dark ? '#54407F' : '#DDD0FF') : undefined))
   }
-  private pen(map: TextMap, p: Span) {
-    const box = document.createElementNS('http://www.w3.org/2000/svg', 'g'), size = this.look.size; box.setAttribute('fill', this.look.hi)
-    for (const q of map.rects(...p)) { const h = Math.max(size * 1.42, q.height > size * 2.1 ? q.height * 0.8 : 0), e = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); for (const [k, v] of Object.entries({ x: q.left - 1, y: (q.top + q.bottom) / 2 - h / 2, width: q.width + 2, height: h })) e.setAttribute(k, String(v)); box.append(e) }
+  private pen(map: TextMap, p: Span, color = this.look.hi) {
+    const box = document.createElementNS('http://www.w3.org/2000/svg', 'g'); box.setAttribute('fill', color)
+    for (const q of map.rects(...p)) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); for (const [k, v] of Object.entries(this.stroke(q))) e.setAttribute(k, String(v)); box.append(e) }
     return box
+  }
+  /** How much of the page the pen covers for one line of words. */
+  private stroke(q: DOMRect) { const size = this.look.size, h = Math.max(size * 1.42, q.height > size * 2.1 ? q.height * 0.8 : 0); return { x: q.left - 1, y: (q.top + q.bottom) / 2 - h / 2, width: q.width + 2, height: h } }
+  /** The highlighted lines of some words, as they are on the screen, and the page around them. Nothing for a picture. */
+  lit(p: Span | null): { page: DOMRect; cols: number; bg: string; lines: { x: number; y: number; width: number; height: number }[] } | null {
+    const l = p && this.local(p), f = this.frame(), page = this.host.getBoundingClientRect(); if (!p || !l || !f || !this.map || this.isPicture(p)) return null
+    const lines = this.map.rects(...l).map((q) => { const s = this.stroke(q); return { ...s, x: s.x + f.left, y: s.y + f.top } }).filter((q) => q.x > page.left + 3 && q.x < page.right - 3)
+    return lines.length ? { page, cols: this.cols, bg: this.look.bg, lines } : null
   }
   private local([a, b]: Span): Span | null { const o = this.base[this.index] ?? 0, n = this.sizes[this.index] ?? 0; return a < o + n && b > o ? [Math.max(0, a - o), Math.min(n, b - o)] : null }
   private spot: Spot | null = null
-  setPick(p: Span | null) { this.pick = p; if (!p) this.spot = null; this.showPick() }
+  private own = false
+  /** `own` marks the line a moment belongs to, in the colour of the moment. */
+  setPick(p: Span | null, own = false) { this.pick = p; this.own = own; if (!p) this.spot = null; this.showPick() }
   /** Whether these characters stand for a picture. */
   isPicture([a]: Span) { const p = this.local([a, a + 1]); return !!p && !!this.map && this.map.text(p[0], p[0] + 1) === CELL }
   /** The place on a picture under a finger, as a position in the book. */

@@ -42,6 +42,8 @@ Tablets work both ways up:
 
 ## How to use it
 
+**There's a guide inside Storeys too.** Choose **How to use** at the top of the Library, or press **?** on a keyboard. It's a building: each floor explains one part of the app, has something to try, and lights up when you visit it.
+
 ### 1. Add a book
 
 <img src="docs/screenshots/welcome.png" width="200" alt="The first screen"> <img src="docs/screenshots/new-building.png" width="200" alt="Walden has become a building with 48 windows">
@@ -102,7 +104,7 @@ Jumping around never lights a window or loses your place. After a jump, you can 
 2. Tap **Speak** or **Write**. You can also **Highlight**, **Copy** or **Share** the passage, or look up the word you held.
 3. If you're speaking, tap **Keep this moment** when you're done.
 
-The passage gets a pink underline with a small button at the end. Tap it to hear or read your thought again. If a word was heard wrongly, tap **Edit**.
+The passage gets a pink underline with a small button at the end. Tap it to hear or read your thought again. The line stays in view, the rest of the page softens, and your thought hangs from the line it belongs to. Tap **More** to edit, share or delete it, or tap the page to read on.
 
 **Not sure what to say?** While you have few moments, the Library on a computer or tablet asks a question about your book, which you can answer by speaking or writing. It also shows a line from pages you've already read, or from a free classic if you haven't started a book. On a phone, both are in **Moments** until you keep your first one.
 

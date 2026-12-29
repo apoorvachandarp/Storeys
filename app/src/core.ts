@@ -23,6 +23,12 @@ export interface Spot { x: number; y: number }
 export const cellAt = ({ x, y }: Spot) => Math.min(ROWS - 1, Math.max(0, Math.floor(y * ROWS))) * COLS + Math.min(COLS - 1, Math.max(0, Math.floor(x * COLS)))
 /** Whether two copies are the same book. Pictures have no words to compare, so those carry a `print` of their file. */
 export const sameBook = (a: Pick<Book, 'chars' | 'words' | 'print'>, b: Pick<Book, 'chars' | 'words' | 'print'>) => a.chars === b.chars && a.words === b.words && (a.print ?? '') === (b.print ?? '')
+/** A title the way it reads best on a sign. Files are often named "Title - Author", and the author is shown on its own anyway. */
+export function signName(title: string, author: string): string {
+  const t = title.trim(), a = author.trim().toLowerCase(), low = t.toLowerCase(); if (!a) return t
+  const end = low.endsWith(a) ? t.slice(0, -a.length).match(/^(.*\S)\s*(?:[-–—:|]|\bby)\s*$/i)?.[1] : undefined, start = low.startsWith(a) ? t.slice(a.length).match(/^\s*[-–—:|]\s*(\S.*)$/)?.[1] : undefined
+  return end ?? start ?? t
+}
 export interface Session { book: string; start: number; ms: number }
 
 export const PITCH = 20

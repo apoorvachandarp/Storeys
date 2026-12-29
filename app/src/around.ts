@@ -1,7 +1,8 @@
 // Everything around the app that a computer or an Android phone has and an iPhone doesn't: keys, a back button, dropped files.
 import { App as Phone } from '@capacitor/app'
-import { S, addFile, back, canFull, closer, desk, fullScreen, hush, openBook, openSearch, save, set, street, turn } from './app'
+import { S, addFile, back, canFull, closer, desk, fullScreen, hush, openBook, openGuide, openSearch, save, set, street, turn } from './app'
 import { isAndroid, isDesk, isPhone, type Handle } from './store'
+import { floorCount } from './ui/guide'
 
 interface Desk { onOpen(f: (x: { name: string; data: Uint8Array<ArrayBuffer> }) => void): void }
 declare global { interface Window { desk?: Desk; launchQueue?: { setConsumer(f: (x: { files: Handle[] }) => void): void } } }
@@ -40,6 +41,8 @@ const typing = (e: Event) => !!(e.target as Element).closest?.('input,textarea')
 function keys(e: KeyboardEvent) {
   if (e.key === 'Escape') { if (back()) e.preventDefault(); return }
   if (typing(e) || S.busy || e.altKey) return
+  if (S.guide !== null) { if (e.ctrlKey || e.metaKey || S.guide < 0) return; const up = ['ArrowRight', 'ArrowUp'].includes(e.key), down = ['ArrowLeft', 'ArrowDown'].includes(e.key); if (up || down) { e.preventDefault(); openGuide(Math.max(0, Math.min(floorCount() - 1, S.guide + (up ? 1 : -1)))) } return }
+  if (e.key === '?' && !S.finding && !S.edit && !S.charms && (S.tab !== 'reader' || S.panel === 'quiet')) { e.preventDefault(); return openGuide() }
   const find = ((e.ctrlKey || e.metaKey) && ['f', 'k'].includes(e.key.toLowerCase())) || (e.key === '/' && !e.ctrlKey && !e.metaKey)
   if (find) { e.preventDefault(); if (S.tab === 'reader') { hush(); set({ panel: 'search', editing: true }) } else if (['library', 'moments', 'journey'].includes(S.tab) && !S.finding) openSearch(); return }
   if (e.ctrlKey || e.metaKey) return
@@ -59,7 +62,7 @@ let rolled = 0, sum = 0
 /** The wheel turns one page at a time, however far it's rolled. */
 function wheel(e: WheelEvent) {
   if (e.ctrlKey) { e.preventDefault(); if (S.tab === 'reader' && S.panel === 'quiet') closer(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) / 160), e.clientX, e.clientY); return } // also a pinch on a trackpad
-  if (S.tab !== 'reader' || S.panel !== 'quiet') return
+  if (S.tab !== 'reader' || S.panel !== 'quiet' || S.guide !== null) return
   if (e.timeStamp - rolled > 260) sum = 0
   const was = sum; sum += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX; rolled = e.timeStamp
   if (Math.abs(was) < 40 && Math.abs(sum) >= 40) void turn(sum > 0 ? 1 : -1)
