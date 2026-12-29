@@ -137,7 +137,7 @@ export interface Handlers {
   drag(dir: 1 | -1): Drag | null
   hold(s: Span, word: string): void
   sentence(s: Span): boolean
-  moment(id: string): void
+  /** `words` when the passage was tapped, not its mark */ moment(id: string, words?: boolean): void
   link(offset: number): void
   web(url: string): void
 }
@@ -560,7 +560,7 @@ export class Reader {
       }
       const s = near(e.clientX, e.clientY), o = this.base[this.index] ?? 0
       if (s && this.on.sentence([o + s[0], o + s[1]])) return
-      const m = s && this.momentAt(s[0]); if (m) return this.on.moment(m.id)
+      const m = s && this.momentAt(s[0]); if (m) return this.on.moment(m.id, true)
       const h = this.host.getBoundingClientRect(), x = e.clientX - h.left
       if (e.pointerType === 'mouse' && e.timeStamp - tapAt < 400 && Math.hypot(e.clientX - tx, e.clientY - ty) < 8) { tapAt = 0; id = e.pointerId; again(); id = null; return }
       tapAt = e.timeStamp; tx = e.clientX; ty = e.clientY; this.on.tap(x, h.width)

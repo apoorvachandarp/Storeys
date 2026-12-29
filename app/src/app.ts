@@ -325,7 +325,7 @@ export function openBook(id: string, at?: number, moment = '', then: '' | 'speak
 export async function mountReader(el: HTMLElement | null, from: HTMLElement | null = null) {
   if (el === host || (!el && from !== host)) return
   host = el; reader?.close(); reader = null; if (!el) return
-  const b = cur(), r = (reader = new Reader(el, { page: onPage, tap: onTap, drag: pull, swipe: (d) => { if (S.panel === 'quiet') void turn(d) }, hold: (s, word) => { if (['quiet', 'controls', 'pick', 'moment'].includes(S.panel)) { buzz(); stopSound(); reader?.setPick(s); set({ panel: 'pick', pick: s, word }) } }, sentence: stretch, moment: showMoment, link: (o) => jump(o), web: (u) => { if (confirm(`This link opens the web:\n${u}`)) window.open(u, '_blank') } }))
+  const b = cur(), r = (reader = new Reader(el, { page: onPage, tap: onTap, drag: pull, swipe: (d) => { if (S.panel === 'quiet') void turn(d) }, hold: (s, word) => { if (['quiet', 'controls', 'pick', 'moment'].includes(S.panel)) { buzz(); stopSound(); reader?.setPick(s); set({ panel: 'pick', pick: s, word }) } }, sentence: stretch, moment: tapNote, link: (o) => jump(o), web: (u) => { if (confirm(`This link opens the web:\n${u}`)) window.open(u, '_blank') } }))
   try {
     await r.open(await bookFile(b, true), b, look(), onPaper(b.id), wanted.at)
     if (wanted.moment && reader === r) { const m = wanted.moment; wanted.moment = ''; showMoment(m) }
@@ -448,6 +448,11 @@ function onTap(x: number, w: number) {
   // A finger needs more room at the edges than a mouse
   const big = desk(), edge = big ? (TOUCH ? 0.2 : 0.1) : 0.24
   if (x > w * (1 - edge - (big ? 0 : 0.04))) void turn(1); else if (x < w * edge) void turn(-1); else if (!big) set({ panel: 'controls', win: null }); else if (S.full) dispatchEvent(new CustomEvent('stir', { detail: 'tap' }))
+}
+/** Tapping a note opens it, and tapping it again closes it. A long passage can fill the page, so there may be nowhere else to tap. */
+function tapNote(id: string, words = false) {
+  const n = anyNote(id), a = n ? offsetOf(n) : 0, p = S.pick
+  if (S.panel === 'moment' && (S.m === id || (words && n && p && a < p[1] && a + n.end - n.start > p[0]))) hush(); else showMoment(id)
 }
 /** While choosing, tapping another sentence stretches the choice to it. */
 function stretch(s: Span) {

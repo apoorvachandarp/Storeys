@@ -54,6 +54,7 @@
 
 ### Changed
 
+- Tapping a note's passage again closes the note. Before, a passage that filled the page left nowhere to tap.
 - The website may now connect to one more address, the relay that passes on shared notes. It is only used once you read with someone or open an invite.
 
 ### For developers
