@@ -1,10 +1,10 @@
 # Storeys
 
-**A book reader for iPhone where every book becomes a building.** As you read, its windows light up. Say what you're thinking about a passage, and a window turns pink and keeps your voice.
+**A book reader where every book becomes a building, for iPhone, Android, Windows and the web.** As you read, its windows light up. Say what you're thinking about a passage, and a window turns pink and keeps your voice.
 
 ![The same street in the morning, afternoon, evening and at night](docs/screenshots/four-skies.png)
 
-> **Status:** early development, version 0.1. It isn't on the App Store, so for now you build it yourself with Xcode.
+> **Status:** early development. It isn't in any app store yet, so for now you build it yourself. All four versions share the same code, features and design.
 
 **Contents:** [Why Storeys](#why-storeys) · [Screenshots](#screenshots) · [How to use it](#how-to-use-it) · [Charms](#charms) · [Privacy](#privacy) · [Install](#install) · [Limits](#limits) · [For developers](#for-developers) · [Credits](#credits) · [Licence](#licence)
 
@@ -13,7 +13,7 @@
 - **See your reading add up.** Each book is a building, and longer books are taller. Your library grows into a street.
 - **Keep what you thought, not just what you highlighted.** Speak or type a thought about any passage. The app calls this a *moment*.
 - **Get back to the exact words.** A moment is tied to the text, not a page number, so it stays put when you change the font or text size.
-- **Find a book by something you said.** Recordings are turned into words on the phone, and you can search them.
+- **Find a book by something you said.** Recordings are turned into words on your own device, and you can search them.
 - **Play without pressure.** Reading unlocks 15 small companions. There are no adverts, no purchases and no warnings about missed days.
 - **Read in peace.** Statistics have their own tab and never appear on the page.
 - **Keep it all to yourself.** There is no account, and your books, notes and recordings aren't uploaded.
@@ -28,13 +28,17 @@ These use the four included classics and made-up example notes.
 | **Windows** | **Journey** | **Charms** |
 | <img src="docs/screenshots/windows.png" width="240" alt="All the windows of a book, with one selected and its two notes listed"> | <img src="docs/screenshots/journey.png" width="240" alt="A week of reading shown as seven buildings"> | <img src="docs/screenshots/charms.png" width="240" alt="The collection of charms, some still locked"> |
 
+On a computer or tablet, books open as two pages side by side:
+
+<img src="docs/screenshots/computer-street.png" width="410" alt="The street in the evening on a computer"> <img src="docs/screenshots/computer-reading.png" width="410" alt="Two pages of Walden on a computer, with a sentence chosen">
+
 ## How to use it
 
 ### 1. Add a book
 
 <img src="docs/screenshots/welcome.png" width="200" alt="The first screen"> <img src="docs/screenshots/new-building.png" width="200" alt="Walden has become a building with 48 windows">
 
-Tap **Add your first book**, then open an EPUB, PDF or comic from your phone or start with one of the free classics: *Walden*, *The Time Machine*, *Frankenstein* or *Alice in Wonderland*. Later, tap **+** in the Library. You can also send a book to the app from Files or Mail.
+Tap **Add your first book**, then open an EPUB, PDF or comic from your device or start with one of the free classics: *Walden*, *The Time Machine*, *Frankenstein* or *Alice in Wonderland*. Later, tap **+** in the Library. You can also send a book to the app from Files, Mail or another app. On a computer, drop the file anywhere in the window.
 
 The book becomes a building with 12 to 48 windows, depending on its length.
 
@@ -48,6 +52,18 @@ The book becomes a building with 12 to 48 windows, depending on its length.
 | See chapters, bookmarks and notes | Controls, then **Contents** |
 | Search in the book | Controls, then the magnifying glass |
 | Bookmark the page | Controls, then the ribbon |
+
+On a computer:
+
+| To do this | Press |
+|---|---|
+| Turn the page | Arrow keys, Space, or the scroll wheel |
+| Open the controls | Enter, or click the middle of the page |
+| Go back or close a panel | Esc |
+| Search | Ctrl+F |
+| Choose a sentence | Hold the mouse button on it |
+| Look closer at a comic | Hold Ctrl and scroll, or double-click a panel |
+| Full screen (Windows app) | F11 |
 
 What the windows mean:
 
@@ -65,7 +81,7 @@ Jumping around never lights a window or loses your place. After a jump, a bar at
 2. Tap **Speak** or **Write**. You can also **Highlight**, **Copy** or **Share** the passage, or look up the word you held.
 3. If you're speaking, tap **Keep this moment** when you're done.
 
-The passage gets a pink underline with a small button at the end. Tap it to hear or read your thought again. If the phone hears a word wrongly, tap **Edit**.
+The passage gets a pink underline with a small button at the end. Tap it to hear or read your thought again. If a word was heard wrongly, tap **Edit**.
 
 In a hurry? Open the controls and tap the red microphone. The thought is attached to the page you're on.
 
@@ -81,7 +97,7 @@ In a hurry? Open the controls and tap the red microphone. The thought is attache
 
 <img src="docs/screenshots/moments.png" width="200" alt="The Moments tab"> <img src="docs/screenshots/all-books.png" width="200" alt="All books, grouped into Reading now and Finished">
 
-- **Moments** lists everything you said or wrote, newest first. Search for a word you remember, then tap a moment to go to its passage.
+- **Moments** lists everything you said or wrote, newest first. Search for a word you remember, then tap **See book** to go to its passage, or **Play** to hear it.
 - **Search** in the Library covers titles, authors and what you said.
 - **All books** groups your books into Reading now, Finished and Want to read.
 - **Hold a building** to rename or remove the book. You can remove a book and keep its notes.
@@ -132,20 +148,33 @@ A charm sits on your building and walks along the progress bar as you read. Tap 
 
 ## Privacy
 
-- Books, notes, recordings and progress are stored in the app's own folder on your phone.
-- There is no account, tracking or server.
-- Speech is turned into words on the phone. The first time, iOS may download its own language files.
+- Books, notes, recordings and progress are stored on your own device. On the website, that means inside your browser.
+- There is no account and no tracking, and nothing you add is uploaded.
+- Speech is turned into words on your device, and the dictionary works offline too.
+- **iPhone:** iOS does the listening, and may download its own language files the first time.
+- **Android:** the app doesn't have permission to use the internet at all. Your books are also left out of Google's cloud backup.
+- **Windows:** the app blocks every internet address.
+- **Website:** the pages, speech files and dictionary come from the website itself, and nothing goes back.
 - Books can contain scripts. The app is set up to stop them from running or reaching the internet.
 - **You are in charge of backups.** At the bottom of **Journey**, use **Back up everything** to save your books, notes, recordings and progress as one file, and **Restore a backup** to bring them back. **Share notes as text** gives you a readable copy of your notes.
 
 ## Install
 
-You need a Mac with a recent Xcode (tested with 27.2), [Node.js](https://nodejs.org) 24 or later, and an iPhone with iOS 26 or later.
+You need [Node.js](https://nodejs.org) 24 or later. Start with:
 
 ```sh
 git clone https://github.com/apoorvachandarp/Storeys.git
 cd Storeys/app
 npm install
+```
+
+The website, Android and Windows builds then download the speech files once, about 77 MB.
+
+### iPhone
+
+You need a Mac with a recent Xcode (tested with 27.2) and an iPhone with iOS 26 or later.
+
+```sh
 npm run ios
 open ios/App/App.xcodeproj
 ```
@@ -158,28 +187,73 @@ Then, in Xcode:
 
 With a free Apple account, the app stops opening after 7 days. Run it from Xcode again to renew it. Installing over the old copy keeps your books and notes, but deleting the app deletes them.
 
+### Android
+
+You need Android 8 or later on the phone, with its WebView up to date (version 123 or later). To build the app you need Java 21 and the Android SDK.
+
+```sh
+npm run android
+cd android && ./gradlew assembleRelease
+```
+
+The app is at `app/android/app/build/outputs/apk/release/app-release.apk`. Copy it to the phone and open it. Android asks you to allow installing from that source first.
+
+Without a signing key of your own, the build uses a test key. An update only installs over an app signed with the same key, so before you rely on it, create a `keys` folder next to `app` with a keystore called `storeys.jks` (alias `storeys`) and a file called `android.properties` containing `password=…`. Git ignores that folder.
+
+### Windows
+
+You need Windows 10 or 11 (64-bit) to use it. You can build the installer on Windows or a Mac.
+
+```sh
+npm run desktop
+cd desktop && npm install && npm run windows
+```
+
+The installer is `app/desktop/out/Storeys-Setup-1.0.0.exe`. It isn't signed yet, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
+
+### Website
+
+```sh
+npm run web
+```
+
+This puts a complete website in `app/dist`, which works on any static web host over HTTPS. Once opened, it works offline and can be installed from the browser's menu. It needs Chrome or Edge 123, Firefox 128 or Safari 18, or later.
+
+On the website, your library lives in that one browser, and clearing the browser's data deletes it. Make a backup now and then.
+
+### Moving between devices
+
+Use **Back up everything** at the bottom of **Journey**, send the file to the other device, and choose **Restore a backup** there. Backups work across all four versions.
+
 ## Limits
 
 - **EPUB and PDF only.** MOBI doesn't work yet.
 - **PDFs are converted once, when you add them.** Tables and formulas can lose their layout, and a scan is only as readable as the text stored in it. PDFs with a password can't be opened.
 - **No copy-protected books,** such as most bought from Kindle or Apple Books.
 - **Comics open left to right,** including manga.
-- **iPhone only,** upright. There is no iPad layout or Android app yet.
-- **No sync** between devices.
+- **No sync** between devices. You can move your library with a backup file.
+- **Speech to text is good, not perfect,** especially with names. On Android, Windows and the web it uses a small Whisper model, which follows your device's language.
+- **The dictionary is English only** on Android, Windows and the web. The iPhone uses its own.
+- **The Windows installer isn't signed,** and none of the versions update themselves.
 
 ## For developers
 
-The app is written in TypeScript with [Preact](https://preactjs.com) and [Vite](https://vite.dev), and wrapped for iPhone with [Capacitor](https://capacitorjs.com). A small Swift plugin handles recording, speech and the dictionary.
+The app is written in TypeScript with [Preact](https://preactjs.com) and [Vite](https://vite.dev), and runs as it is on the web. [Capacitor](https://capacitorjs.com) wraps it for iPhone and Android, and [Electron](https://www.electronjs.org) for Windows. Only recording, speech and the dictionary differ: the iPhone uses a small Swift plugin, and the others use the browser's recorder, Whisper and WordNet.
 
 Run these from `app/`:
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Runs the app in a browser, for development. Speech to text and the dictionary need the iPhone app. |
+| `npm run dev` | Runs the app in a browser, for development |
 | `npm test` | Tests the rules |
 | `npm run build` | Checks the types and builds the web files |
+| `npm run web` | Builds the website, with offline use |
+| `npm run android` | Builds, then copies the result into the Android project |
+| `npm run desktop` | Builds, then copies the result into the Windows app |
 | `npm run ios` | Builds, then copies the result into the Xcode project |
 | `npm run selftest` | Makes a build that tests itself on a simulator. **It clears reading history, so never use it on a phone with real books.** |
+
+`node desktop/check.mjs <the app> <a book>` opens the finished Windows app, reads, and checks that everything is still there after a restart.
 
 Where things are:
 
@@ -192,7 +266,12 @@ Where things are:
 | `app/src/panels.ts` | Finds the panels and speech bubbles on a comic page |
 | `app/src/ui/` | The screens |
 | `app/src/store.ts`, `backup.ts` | Saving, backing up and restoring |
-| `app/ios/App/App/VoicePlugin.swift` | Recording and speech to text |
+| `app/src/voice.ts`, `speech.ts`, `dict.ts` | Recording, speech to text and the dictionary |
+| `app/src/around.ts` | Keyboard, mouse wheel, back button and dropped files |
+| `app/ios/App/App/VoicePlugin.swift` | Recording and speech to text on the iPhone |
+| `app/android/` | The Android app |
+| `app/desktop/` | The Windows app |
+| `app/scripts/extras.mjs` | Fetches the speech model, checks it, and prepares the dictionary |
 | `app/vendor/foliate-js/` | The reading engine, with small changes listed in `PATCHES.md` |
 | `Refresh Reader.command` | Double-click to test, rebuild and reinstall on your own iPhone. Put the phone's identifier in a file called `.phone-id` next to it first. If you changed the bundle identifier, change it in this script too. |
 
@@ -202,6 +281,9 @@ Progress is measured in characters of text, not pages. That's why changing the t
 
 - [foliate-js](https://github.com/johnfactotum/foliate-js) by John Factotum displays the books (MIT).
 - [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla reads PDFs (Apache 2.0).
+- [Whisper](https://github.com/openai/whisper) by OpenAI turns speech into words (Apache 2.0), run by [Transformers.js](https://github.com/huggingface/transformers.js) (Apache 2.0) and [ONNX Runtime](https://onnxruntime.ai) (MIT).
+- The dictionary is [WordNet](https://wordnet.princeton.edu) 3.1, © Princeton University, under the WordNet licence.
+- [Capacitor](https://capacitorjs.com) and [Electron](https://www.electronjs.org) wrap the app (MIT).
 - The included classics are in the public domain and were prepared from [Project Gutenberg](https://www.gutenberg.org) editions. This project isn't connected with Project Gutenberg.
 - The bundled typefaces come from [Fontsource](https://fontsource.org), under the SIL Open Font License.
 

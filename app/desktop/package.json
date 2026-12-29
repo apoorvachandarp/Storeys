@@ -1,0 +1,32 @@
+{
+  "name": "storeys",
+  "productName": "Storeys",
+  "version": "1.0.0",
+  "description": "A calm book reader. Every book is a building, and its windows light up as you read.",
+  "author": "Storeys",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "windows": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "dev.eveningstreet.reader",
+    "productName": "Storeys",
+    "directories": { "output": "out" },
+    "files": ["main.cjs", "preload.cjs", "icon.png", "app/**/*"],
+    "asar": true,
+    "electronLanguages": ["en-US"],
+    "electronFuses": { "runAsNode": false, "enableNodeOptionsEnvironmentVariable": false, "enableNodeCliInspectArguments": false, "onlyLoadAppFromAsar": true, "enableCookieEncryption": true },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "icon.png", "artifactName": "Storeys-Setup-${version}.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Storeys", "deleteAppDataOnUninstall": false },
+    "fileAssociations": [
+      { "ext": "epub", "name": "EPUB book", "role": "Viewer" },
+      { "ext": "pdf", "name": "PDF document", "role": "Viewer" }
+    ]
+  }
+}

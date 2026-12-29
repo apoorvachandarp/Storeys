@@ -1,6 +1,6 @@
 *{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#200E2B;-webkit-text-size-adjust:none}
-body{font:500 16px/1.35 Gabarito,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+body{font:500 16px/1.35 Gabarito,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--t:max(env(safe-area-inset-top,0px),var(--edge-t,0px));--b:max(env(safe-area-inset-bottom,0px),var(--edge-b,0px))}
 #app,.fill{position:absolute;inset:0;overflow:hidden}
 button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;text-align:center}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #FF5470;outline-offset:-3px}
@@ -8,6 +8,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
 h1,h2,p{margin:0}h1{font-weight:800;font-size:36px;line-height:1.04}h2{font-weight:700;font-size:21px;line-height:1.2}
 .row{display:flex;align-items:center}.grow{flex:1;min-width:0}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scroll{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+/* Wide screens: --side keeps text in a middle column, --slim keeps buttons to a sensible width */
+:root{--side:22px;--slim:24px}.wide{--side:max(22px,calc(50vw - 380px));--slim:max(24px,calc(50vw - 230px))}
+.wide .sheet{left:50%;right:auto;width:600px;margin-left:-300px;border-radius:18px 18px 0 0;overflow:hidden}
+.wide .card{width:540px;margin:9vh auto 0;border-radius:18px;overflow:hidden}
+.wide .toast{left:50%;right:auto;width:max-content;max-width:440px;transform:translateX(-50%);animation:none}
+.edge{display:none}
+@media (hover:hover){button:hover{filter:brightness(1.08)}.wide .edge{display:flex;position:absolute;top:50%;width:52px;height:88px;margin-top:-60px;align-items:center;justify-content:center;border-radius:10px;opacity:.4}.wide .edge:hover{opacity:1;background:rgba(128,110,150,.16)}}
 .icon{width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none}
 .big{display:block;width:100%;height:56px;border-radius:10px;background:#FFE79A;color:#200E2B;font-weight:700;font-size:18px}
 .mid{flex:none;height:50px;padding:0 18px;border-radius:10px;background:#FFE79A;color:#200E2B;font-weight:700;font-size:16px}

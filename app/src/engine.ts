@@ -312,6 +312,8 @@ export class Reader {
   }
   /** Changes the size while the place under the finger stays put. */
   private zoomAt(z: number, x: number, y: number, smooth = false) { const h = this.host.getBoundingClientRect(), k = Math.min(5, Math.max(1, z)), u = x - h.left, v = y - h.top; this.zoom(k, u - ((u - this.zx) / this.z) * k, v - ((v - this.zy) / this.z) * k, smooth) }
+  /** The same with a mouse wheel or a trackpad. */
+  closer(by: number, x: number, y: number) { if (!this.turning && this.isPicture([this.now.start, 0])) { this.unguide(); this.drop(); this.zoomAt(this.z * by, x, y) } }
   private flat() { this.unguide(); this.drop(); if (this.z > 1) this.zoom(1, 0, 0) }
   // ---- panel by panel, and speech bubbles
   private known = new Map<string, { panels?: Box[]; pixels?: Pixels }>()

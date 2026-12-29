@@ -6,6 +6,18 @@ phone-backup/
 node_modules/
 dist/
 app/public/pdf/
+app/extras/
+app/desktop/app/
+app/desktop/out/
+
+# Android
+app/android/.gradle/
+app/android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+keys/
 build/
 DerivedData/
 *.log

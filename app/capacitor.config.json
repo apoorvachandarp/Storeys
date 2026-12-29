@@ -2,6 +2,25 @@
   "appId": "dev.eveningstreet.reader",
   "appName": "Storeys",
   "webDir": "dist",
-  "ios": { "contentInset": "never", "backgroundColor": "#200E2B", "scrollEnabled": false },
-  "experimental": { "ios": { "spm": { "swiftToolsVersion": "6.2" } } }
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#200E2B",
+    "scrollEnabled": false
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "swiftToolsVersion": "6.2"
+      }
+    }
+  },
+  "android": {
+    "backgroundColor": "#200E2B",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  }
 }

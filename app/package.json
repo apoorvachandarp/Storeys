@@ -5,13 +5,19 @@
   "type": "module",
   "scripts": {
     "files": "node scripts/pdf-files.mjs",
-    "dev": "npm run files && vite",
+    "dev": "npm run files && npm run extras && vite",
     "build": "npm run files && tsc --noEmit && vite build",
     "test": "vitest run",
     "ios": "npm run build && cap sync ios",
-    "selftest": "npm run files && tsc --noEmit && vite build --mode selftest --outDir dist && cap sync ios"
+    "selftest": "npm run files && tsc --noEmit && vite build --mode selftest --outDir dist && cap sync ios",
+    "extras": "node scripts/extras.mjs",
+    "web": "npm run build && node scripts/extras.mjs dist && node scripts/web.mjs",
+    "android": "npm run build && node scripts/extras.mjs dist && cap sync android",
+    "desktop": "npm run build && node scripts/extras.mjs dist && node scripts/desktop.mjs",
+    "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.1",
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
@@ -32,8 +38,10 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",
+    "@huggingface/transformers": "^4.4.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wordnet-db": "^3.1.14"
   }
 }

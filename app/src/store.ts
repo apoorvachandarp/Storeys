@@ -1,5 +1,5 @@
 // Where everything is kept: the app's own folder on a phone, the browser's database on the web.
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 
 export interface Store {
@@ -22,10 +22,15 @@ async function write(path: string, blob: Blob, directory: Directory) {
 }
 /** A file made to be shared. The phone clears these away by itself. */
 export async function tempFile(path: string, blob: Blob) { await write(path, blob, Directory.Cache); return (await Filesystem.getUri({ path, directory: Directory.Cache })).uri }
+/** On Android a shared file has an address without a name, so the phone is asked for it. */
+export const shell = registerPlugin<{ name(o: { url: string }): Promise<{ name: string }>; awake(o: { on: boolean }): Promise<void>; edges(): Promise<Edges>; addListener(e: 'edges', f: (x: Edges) => void): Promise<unknown> }>('Shell')
+/** How far the clock and the bar at the bottom reach into the screen. */
+export interface Edges { top: number; bottom: number }
+const nameOf = async (url: string) => (url.startsWith('content:') ? (await shell.name({ url }).catch(() => ({ name: '' }))).name : '')
 /** A file another app handed over. */
 export async function openedFile(url: string) {
   const b = await (await fetch(Capacitor.convertFileSrc(url))).blob(); if (!b.size) throw new Error('Nothing in ' + url)
-  return new File([b], decodeURIComponent(url.split('/').pop() ?? ''))
+  return new File([b], (await nameOf(url)) || decodeURIComponent(url.split('/').pop() ?? ''))
 }
 const phone: Store = {
   async load() {
@@ -66,5 +71,12 @@ const web: Store = {
   getFile: async (n) => { const b = await kv<Blob>('readonly', (s) => s.get('file:' + n)); if (!b) throw new Error('Missing file ' + n); return b },
   delFile: async (n) => { await kv('readwrite', (s) => s.delete('file:' + n)) },
 }
+/** Inside the iPhone or Android app, with its own folder for files. */
 export const isPhone = Capacitor.isNativePlatform()
+export const isIOS = Capacitor.getPlatform() === 'ios', isAndroid = Capacitor.getPlatform() === 'android'
+/** Inside the Windows app. */
+export const isDesk = location.protocol === 'app:'
+export const DEVICE = isPhone || /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 'phone' : 'computer'
+/** Where books and notes are kept, as said to the reader. */
+export const KEPT = isPhone || isDesk ? `on this ${DEVICE}` : 'in this browser'
 export const store = isPhone ? phone : web

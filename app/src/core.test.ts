@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { stems } from './dict'
 import { distinct, CELLS, cellAt, sameBook, addSpan, addTime, charmProgress, findAll, findQuote, frontRow, namesIn, chapterName, sentenceAt, windowCount, windowFill, windowOf, windowStart, type Book } from './core'
 import { bubbleAt, panelsOf } from './panels'
 describe('windows', () => {
@@ -72,4 +73,13 @@ describe('comic pages', () => {
     const b = bubbleAt(p, 160 / 420, 142 / 640)!; expect(b.x * 420).toBeGreaterThan(90); expect(b.w * 420).toBeLessThan(140)
     expect(bubbleAt(p, 160 / 420, 330 / 640)).toBeNull(); expect(bubbleAt(p, 0.9, 0.9)).toBeNull()
   })
+})
+
+describe('dictionary', () => {
+  it('finds the listed form of a word', () => {
+    const has = (w: string, x: string) => expect(stems(w), w).toContain(x)
+    for (const [w, x] of [['doors', 'door'], ['Alice’s', 'alice'], ['“ran', 'run'], ['stopped', 'stop'], ['making', 'make'], ['cities', 'city'], ['wolves', 'wolf'], ['happiest', 'happy'], ['quickly', 'quick'], ['lying', 'lie'], ['bigger', 'big'], ['children', 'child'], ['calling', 'call'], ['nicer', 'nice'], ['couldn’t', 'could']] as const) has(w, x)
+  })
+  it('tries the word as written first', () => expect(stems('Glasses')[0]).toBe('glasses'))
+  it('has nothing for marks and numbers', () => expect(stems('—1865,')).toEqual([]))
 })
