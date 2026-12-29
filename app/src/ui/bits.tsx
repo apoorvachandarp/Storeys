@@ -4,8 +4,10 @@ import { PITCH, hoursText, leftText, type Book, type Moment } from '../core'
 import { CHARMS, PAUSE, PLAY, pane } from '../theme'
 
 export const P = ({ d, size = 26, w = 3 }: { d: string; size?: number; w?: number }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width={w} stroke-linecap="round" stroke-linejoin="round"><path d={d} /></svg>
-export const I = { search: 'M12 4.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 0 0 0-15zM18 18l6 6', add: 'M14 5v18M5 14h18', back: 'M17 6l-8 8 8 8', close: 'M6 6l16 16M22 6L6 22', next: 'M10 5l9 9-9 9', mark: 'M7 4h14v20l-7-6-7 6z', edit: 'M5 23l1-5L19 5l4 4L10 22z' }
+export const I = { search: 'M12 4.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 0 0 0-15zM18 18l6 6', add: 'M14 5v18M5 14h18', back: 'M17 6l-8 8 8 8', close: 'M6 6l16 16M22 6L6 22', next: 'M10 5l9 9-9 9', mark: 'M7 4h14v20l-7-6-7 6z', edit: 'M5 23l1-5L19 5l4 4L10 22z', list: 'M4 7h20M4 14h20M4 21h12', full: 'M4 10V4h6M18 4h6v6M24 18v6h-6M10 24H4v-6', small: 'M10 4v6H4M24 10h-6V4M18 24v-6h6M4 18h6v6', type: 'M3 22l6-16 6 16M5.200 16.500h7.600M20.500 14.500a3.800 3.800 0 1 0 0 7.600a3.800 3.800 0 0 0 0-7.600M24.300 14v8.500' }
 export const Icon = ({ label, d, on }: { label: string; d: string; on: () => void }) => <button class="icon" aria-label={label} onClick={on}><P d={d} /></button>
+/** A button that says what it does, for wide windows. */
+export const Tool = ({ label, d, on, cls = '', style, pressed, open, keys }: { label: string; d?: string; on: () => void; cls?: string; style?: string; pressed?: boolean; open?: boolean; keys?: string }) => <button class={`tool ${cls}`} style={style} aria-pressed={pressed} aria-expanded={open} aria-keyshortcuts={keys} onClick={on}>{d && <P d={d} size={19} />}<span>{label}</span></button>
 export const Mic = ({ size = 32 }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
 export const Glyph = ({ d, size = 24 }: { d: string; size?: number }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d={d} /></svg>
 export const charmOf = (id = S.set.charm) => CHARMS.find((c) => c.id === id)!
@@ -23,8 +25,8 @@ export function shape(b: Book): Shape {
 export const Panes = ({ s }: { s: Shape }) => <g stroke-width="2" stroke-linejoin="round"><path d={s.dark} fill="#fff" stroke="#fff" opacity=".16" />{s.part && <path d={s.part} fill="#FFE79A" />}<path d={s.lit} fill="#FFE79A" stroke="#FFE79A" /><path d={s.pink} fill="#FF5470" stroke="#FF5470" />{s.fresh && <path d={s.fresh} fill="#FFE79A" stroke="#FFE79A" style="animation:lit 1.6s ease-out" />}</g>
 export const note = (b: Book) => { const s = shape(b); return b.status === 'want' ? `${s.n} windows, ${hoursText(b.words)}` : s.done === s.n ? `All ${s.n} windows lit` : `${pct(b)}% read, ${leftText(((b.chars - b.pos) * b.words) / b.chars).replace('Under', 'under')} left` }
 export const readName = (b: Book) => (b.status === 'want' ? 'Start' : b.status === 'finished' ? 'Read again' : 'Keep reading')
-export function Sun({ down = 0 }) {
-  const t = T(), z = S.W / 390, big = S.W >= 700, night = S.time === 3, y = big ? Math.min(t.y, S.H * 0.16) : t.y * z
+export function Sun({ down = 0, w = S.W }) {
+  const t = T(), z = w / 390, big = w >= 560, night = S.time === 3, y = big ? Math.min(t.y, S.H * 0.16) : t.y * z
   return <div aria-hidden="true" class={night ? 'sky' : 'sky sun'} style={`position:absolute;left:${t.x * z}px;top:${y + S.T / 2 + down}px;width:${t.d}px;height:${t.d}px;border-radius:50%;background:${night ? 'none' : t.sun};${night ? 'box-shadow:inset 24px -8px 0 0 #FFF0BF' : ''}`} />
 }
 export const said = (m: Moment) => m.text || (m.kind === 'mark' ? `“${m.quote.replace(/\s+/g, ' ').trim()}”` : '') || (m.state === 'waiting' ? 'Writing down what you said…' : 'Your recording. The words couldn’t be made out.')

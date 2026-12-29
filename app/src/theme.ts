@@ -15,4 +15,15 @@ export const CLASSICS = [
   { file: 'walden', title: 'Walden', author: 'Henry David Thoreau', words: 116000 }, { file: 'time-machine', title: 'The Time Machine', author: 'H. G. Wells', words: 32500 },
   { file: 'frankenstein', title: 'Frankenstein', author: 'Mary Shelley', words: 75000 }, { file: 'alice', title: 'Alice in Wonderland', author: 'Lewis Carroll', words: 26500 },
 ]
+/** Lines from the free classics, word for word as in the included files. For a street where nothing has been read yet. */
+export const LINES: [classic: number, line: string][] = [
+  [0, 'The mass of men lead lives of quiet desperation.'], [1, 'There is no intelligence where there is no change and no need of change.'], [2, 'Nothing is so painful to the human mind as a great and sudden change.'], [3, 'it’s no use going back to yesterday, because I was a different person then.'],
+  [0, 'I had three chairs in my house; one for solitude, two for friendship, three for society.'], [1, 'We are always getting away from the present moment.'], [2, 'Life, although it may only be an accumulation of anguish, is dear to me, and I will defend it.'], [0, 'Time is but the stream I go a-fishing in.'], [0, 'Only that day dawns to which we are awake.'],
+]
+/** Something to talk about, for any kind of book. {t} is its title and {a} its author. */
+export const QUESTIONS = {
+  want: ['What made you pick {t}?', 'What do you expect from {t}?', 'Who told you about {t}?', 'What would you like {t} to teach you?'],
+  reading: ['What has surprised you so far?', 'Which line would you read out to a friend?', 'What would you ask {a}?', 'Who do you know that should read this?', 'What does this remind you of?', 'What do you think comes next?', 'What don’t you agree with?', 'If this book were a place, where would it be?', 'What are you still wondering about?', 'What do you want to remember from today?', 'Which one word fits this book so far?', 'What would you tell someone who is about to start it?'],
+  finished: ['What has stayed with you?', 'Who would you give this book to?', 'What would you ask {a} now?', 'Which moment would you read again?', 'Did it change your mind about anything?', 'How would you describe it in one breath?'],
+}
 export const pane = (w: number, rows: number, cols = 3, x0 = 12) => `M${x0 + (w % cols) * PITCH + 1} ${(rows - 1 - Math.floor(w / cols)) * PITCH + 1}h12v12h-12z`

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { stems } from './dict'
-import { distinct, CELLS, cellAt, sameBook, addSpan, addTime, charmProgress, findAll, findQuote, frontRow, namesIn, chapterName, sentenceAt, windowCount, windowFill, windowOf, windowStart, type Book } from './core'
+import { distinct, CELLS, cellAt, sameBook, addSpan, addTime, charmProgress, findAll, findQuote, linesIn, pickOf, frontRow, namesIn, chapterName, sentenceAt, windowCount, windowFill, windowOf, windowStart, type Book } from './core'
 import { bubbleAt, panelsOf } from './panels'
 describe('windows', () => {
   it('counts match the design', () => { expect(windowCount(70000)).toBe(36); expect(windowCount(210000)).toBe(48); expect(windowCount(560000)).toBe(48); expect(windowCount(500)).toBe(12); for (let w = 0; w < 5e5; w += 7000) expect(windowCount(w) % 6).toBe(0) })
@@ -47,6 +47,7 @@ describe('the five in front', () => {
 describe('finding words', () => {
   const t = 'The  Café was\nshut. “Don’t go,” said Poirot. The cafe owner knew Poirot well, and Marple’s name.'
   it('ignores accents, capitals, line endings and quote marks', () => { expect(findAll(t, 'cafe', 9)).toHaveLength(2); expect(findAll(t, 'the cafe was shut', 9)[0]!.at).toBe(0); expect(findAll(t, "don't go", 9)[0]!.hit).toBe('Don’t go'); expect(findAll(t, '(', 9)).toEqual([]); expect(findAll(t, '.*', 9)).toEqual([]) })
+  it('starts at the beginning of a word, except in languages without spaces', () => { const s = 'Ponds near the mill-pond made him despond over his correspondence. 彼は池のほとりに立った。Über-pond, 2pond.'; expect(findAll(s, 'pond', 9).map((f) => s.slice(f.at, f.at + 5))).toEqual(['Ponds', 'pond ', 'pond,']); expect(findAll(s, 'ほとり', 9)).toHaveLength(1); expect(findAll(s, 'uber', 9)).toHaveLength(1); expect(findAll(s, '-pond', 9)).toHaveLength(2) })
   it('positions match the text', () => { for (const f of findAll(t, 'poirot', 9)) expect(t.slice(f.at, f.at + f.length)).toBe('Poirot') })
   it('collects names', () => expect(namesIn(t)).toEqual(['Poirot', 'Marple']))
 })
@@ -82,4 +83,12 @@ describe('dictionary', () => {
   })
   it('tries the word as written first', () => expect(stems('Glasses')[0]).toBe('glasses'))
   it('has nothing for marks and numbers', () => expect(stems('—1865,')).toEqual([]))
+})
+describe('lines worth meeting again', () => {
+  const t = 'It rained. Time and love are the two things nobody in this world can buy. He looked at the door and then he sat down again on the bench. “We never learned to love the winter,” said Anna, and she closed the heavy door. Nobody saw Mr. Harrow come down the long hill that evening with his dog. CHAPTER II. The Letter Everything she had hoped for was in it that morning. “I will wait for you at the old bridge until the lamps go out, and. Short one. '
+  const l = linesIn(t).map((x) => x.text)
+  it('puts the ones that say something first', () => expect(l[0]).toBe('Time and love are the two things nobody in this world can buy.'))
+  it('leaves out headings, halves of conversations and sentences cut at a title', () => { expect(l.join(' ')).not.toMatch(/CHAPTER|Harrow|old bridge|Short one/) })
+  it('gives places that match the text', () => { for (const x of linesIn(t)) expect(t.slice(x.at, x.at + x.length).trim()).toBe(x.text) })
+  it('stays the same all day', () => { expect(pickOf('2026-1-2')).toBe(pickOf('2026-1-2')); expect(pickOf('2026-1-2')).not.toBe(pickOf('2026-1-3')) })
 })

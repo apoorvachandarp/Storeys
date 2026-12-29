@@ -1,7 +1,7 @@
 // Recording and turning speech into words. The device does both itself; no recording is ever sent anywhere.
 // The iPhone app has its own recorder and Apple's speech to text. Everywhere else the browser records and Whisper listens.
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
-import { DEVICE, isAndroid, isDesk, isIOS, isPhone, shell, store } from './store'
+import { TOUCH, isAndroid, isDesk, isIOS, isPhone, shell, store } from './store'
 
 interface VoicePlugin {
   start(o: { id: string }): Promise<void>
@@ -68,7 +68,7 @@ export const voice = {
     on = f
     if (isIOS) { await native.addListener('level', (x) => on.level(x.level, x.seconds)); await native.addListener('interrupted', (x) => on.interrupted(x)); return }
     // A phone silences the microphone when the app is put away. A computer goes on listening in another window.
-    if (DEVICE === 'phone') document.addEventListener('visibilitychange', () => { if (document.hidden) cutShort() })
+    if (TOUCH) document.addEventListener('visibilitychange', () => { if (document.hidden) cutShort() })
     addEventListener('pagehide', () => { if (web) { web.rec.requestData(); void keepSoFar(web) } })
   },
   async start(id: string) {

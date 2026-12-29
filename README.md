@@ -1,6 +1,6 @@
 # Storeys
 
-**A book reader where every book becomes a building, for iPhone, Android, Windows and the web.** As you read, its windows light up. Say what you're thinking about a passage, and a window turns pink and keeps your voice.
+**A book reader where every book becomes a building, for iPhone, iPad, Android, Windows and the web.** As you read, its windows light up. Say what you're thinking about a passage, and a window turns pink and keeps your voice.
 
 ![The same street in the morning, afternoon, evening and at night](docs/screenshots/four-skies.png)
 
@@ -28,9 +28,15 @@ These use the four included classics and made-up example notes.
 | **Windows** | **Journey** | **Charms** |
 | <img src="docs/screenshots/windows.png" width="240" alt="All the windows of a book, with one selected and its two notes listed"> | <img src="docs/screenshots/journey.png" width="240" alt="A week of reading shown as seven buildings"> | <img src="docs/screenshots/charms.png" width="240" alt="The collection of charms, some still locked"> |
 
-On a computer or tablet, books open as two pages side by side:
+On a computer or tablet, your street, moments and week share one screen, and the controls are around the page:
 
-<img src="docs/screenshots/computer-street.png" width="410" alt="The street in the evening on a computer"> <img src="docs/screenshots/computer-reading.png" width="410" alt="Two pages of Walden on a computer, with a sentence chosen">
+<img src="docs/screenshots/computer-street.png" width="410" alt="The Library on a computer, with Moments and Journey beside the street"> <img src="docs/screenshots/computer-reading.png" width="410" alt="Two pages of Walden on a computer, with a sentence chosen and a small menu beside it">
+
+<img src="docs/screenshots/computer-search.png" width="410" alt="Searching for pond, with matches from inside Walden"> <img src="docs/screenshots/computer-appearance.png" width="410" alt="Colour, Type and Layout next to each other in one panel">
+
+Tablets work both ways up:
+
+<img src="docs/screenshots/tablet-street.png" width="270" alt="The Library on an upright tablet, with Moments and Journey below the street"> <img src="docs/screenshots/tablet-reading.png" width="270" alt="A page of Walden on an upright tablet, with a sentence chosen"> <img src="docs/screenshots/tablet-questions.png" width="270" alt="The Moments page before anything has been said, with a question about Walden and a line from its pages">
 
 ## How to use it
 
@@ -38,7 +44,7 @@ On a computer or tablet, books open as two pages side by side:
 
 <img src="docs/screenshots/welcome.png" width="200" alt="The first screen"> <img src="docs/screenshots/new-building.png" width="200" alt="Walden has become a building with 48 windows">
 
-Tap **Add your first book**, then open an EPUB, PDF or comic from your device or start with one of the free classics: *Walden*, *The Time Machine*, *Frankenstein* or *Alice in Wonderland*. Later, tap **+** in the Library. You can also send a book to the app from Files, Mail or another app. On a computer, drop the file anywhere in the window.
+Tap **Add your first book**, then open an EPUB, PDF or comic from your device or start with one of the free classics: *Walden*, *The Time Machine*, *Frankenstein* or *Alice in Wonderland*. Later, tap **+** in the Library, or **Add a book** on a computer or tablet. You can also send a book to the app from Files, Mail or another app. On a computer, drop the file anywhere in the window.
 
 The book becomes a building with 12 to 48 windows, depending on its length.
 
@@ -49,21 +55,27 @@ The book becomes a building with 12 to 48 windows, depending on its length.
 | Turn the page | Tap the right or left edge, or swipe |
 | Open the controls | Tap the middle of the page |
 | Jump to another part | Open the controls, tap a window, then **Go here** |
+| Go through the pages quickly | Pull your charm along the bar at the bottom |
+| See page numbers | Tap the percentage in the bottom corner. Tap again to go back. |
 | See chapters, bookmarks and notes | Controls, then **Contents** |
 | Search in the book | Controls, then the magnifying glass |
 | Bookmark the page | Controls, then the ribbon |
 
-On a computer:
+On a computer or tablet, everything has a labelled button above or below the page. With a mouse and keyboard, you can also use these:
 
-| To do this | Press |
+| To do this | Do this |
 |---|---|
-| Turn the page | Arrow keys, Space, or the scroll wheel |
-| Open the controls | Enter, or click the middle of the page |
-| Go back or close a panel | Esc |
-| Search | Ctrl+F |
-| Choose a sentence | Hold the mouse button on it |
+| Turn the page | Arrow keys, Space, the scroll wheel, or click the left or right edge |
+| Go through the pages quickly | Drag your charm along the bar, or click anywhere on the bar |
+| See page numbers | Click the percentage. Click again to go back. |
+| Choose a sentence | Right-click or double-click it, or hold the mouse button on it |
+| Open a note | Click its pink window on the bar, or its button in the text |
+| Search | Ctrl+F (⌘F on a Mac) or **/** |
+| Read in full screen | **Full screen** or **F**. The buttons fade away until you move the mouse. On a tablet, tap the middle of the page to bring them back. |
 | Look closer at a comic | Hold Ctrl and scroll, or double-click a panel |
-| Full screen (Windows app) | F11 |
+| Go back or close a panel | Esc |
+
+In a small window, you get the phone layout instead.
 
 What the windows mean:
 
@@ -71,7 +83,7 @@ What the windows mean:
 - **Yellow:** read. The window you're in fills up gradually.
 - **Pink:** holds something you said or wrote
 
-Jumping around never lights a window or loses your place. After a jump, a bar at the top takes you back, or lets you read on from there.
+Jumping around never lights a window or loses your place. After a jump, you can go back to your place with one tap, or read on from there.
 
 ### 3. Keep a moment
 
@@ -82,6 +94,8 @@ Jumping around never lights a window or loses your place. After a jump, a bar at
 3. If you're speaking, tap **Keep this moment** when you're done.
 
 The passage gets a pink underline with a small button at the end. Tap it to hear or read your thought again. If a word was heard wrongly, tap **Edit**.
+
+**Not sure what to say?** While you have few moments, the Library on a computer or tablet asks a question about your book, which you can answer by speaking or writing. It also shows a line from pages you've already read, or from a free classic if you haven't started a book. On a phone, both are in **Moments** until you keep your first one.
 
 In a hurry? Open the controls and tap the red microphone. The thought is attached to the page you're on.
 
@@ -98,7 +112,7 @@ In a hurry? Open the controls and tap the red microphone. The thought is attache
 <img src="docs/screenshots/moments.png" width="200" alt="The Moments tab"> <img src="docs/screenshots/all-books.png" width="200" alt="All books, grouped into Reading now and Finished">
 
 - **Moments** lists everything you said or wrote, newest first. Search for a word you remember, then tap **See book** to go to its passage, or **Play** to hear it.
-- **Search** in the Library covers titles, authors and what you said.
+- **Search** in the Library covers titles, authors, what you said, and the words inside every book. Choose a result to open the book at that sentence.
 - **All books** groups your books into Reading now, Finished and Want to read.
 - **Hold a building** to rename or remove the book. You can remove a book and keep its notes.
 
@@ -118,7 +132,7 @@ To share a passage at any time, choose it and tap **Share**. It becomes a tall p
 
 <img src="docs/screenshots/appearance.png" width="200" alt="The Appearance panel with eight colour choices">
 
-Open the controls, then **Appearance**:
+Open the controls, then **Appearance** (on a computer or tablet, it's above the page):
 
 - **Colour:** seven page colours, or one that follows the time of day. You can also hide the window frame for a bare page.
 - **Type:** ten choices, including Atkinson Hyperlegible and OpenDyslexic, plus size, spacing and bold.
@@ -151,7 +165,7 @@ A charm sits on your building and walks along the progress bar as you read. Tap 
 - Books, notes, recordings and progress are stored on your own device. On the website, that means inside your browser.
 - There is no account and no tracking, and nothing you add is uploaded.
 - Speech is turned into words on your device, and the dictionary works offline too.
-- **iPhone:** iOS does the listening, and may download its own language files the first time.
+- **iPhone and iPad:** Apple's own speech recognition does the listening, and may download its own language files the first time.
 - **Android:** the app doesn't have permission to use the internet at all. Your books are also left out of Google's cloud backup.
 - **Windows:** the app blocks every internet address.
 - **Website:** the pages, speech files and dictionary come from the website itself, and nothing goes back.
@@ -170,9 +184,9 @@ npm install
 
 The website, Android and Windows builds then download the speech files once, about 77 MB.
 
-### iPhone
+### iPhone and iPad
 
-You need a Mac with a recent Xcode (tested with 27.2) and an iPhone with iOS 26 or later.
+You need a Mac with a recent Xcode (tested with 27.2) and an iPhone or iPad with version 26 or later.
 
 ```sh
 npm run ios
@@ -183,20 +197,20 @@ Then, in Xcode:
 
 1. Select the **App** target and open **Signing & Capabilities**.
 2. Choose your own team, and change the bundle identifier to something unique, such as `com.yourname.storeys`.
-3. Choose your iPhone or a simulator, then press **Run**.
+3. Choose your iPhone, iPad or a simulator, then press **Run**.
 
 With a free Apple account, the app stops opening after 7 days. Run it from Xcode again to renew it. Installing over the old copy keeps your books and notes, but deleting the app deletes them.
 
 ### Android
 
-You need Android 8 or later on the phone, with its WebView up to date (version 123 or later). To build the app you need Java 21 and the Android SDK.
+You need Android 8 or later on the phone or tablet, with its WebView up to date (version 123 or later). To build the app you need Java 21 and the Android SDK.
 
 ```sh
 npm run android
 cd android && ./gradlew assembleRelease
 ```
 
-The app is at `app/android/app/build/outputs/apk/release/app-release.apk`. Copy it to the phone and open it. Android asks you to allow installing from that source first.
+The app is at `app/android/app/build/outputs/apk/release/app-release.apk`. Copy it to the device and open it. Android asks you to allow installing from that source first.
 
 Without a signing key of your own, the build uses a test key. An update only installs over an app signed with the same key, so before you rely on it, create a `keys` folder next to `app` with a keystore called `storeys.jks` (alias `storeys`) and a file called `android.properties` containing `password=…`. Git ignores that folder.
 
@@ -209,7 +223,7 @@ npm run desktop
 cd desktop && npm install && npm run windows
 ```
 
-The installer is `app/desktop/out/Storeys-Setup-1.0.0.exe`. It isn't signed yet, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
+The installer is `app/desktop/out/Storeys-Setup-1.1.0.exe`. It isn't signed yet, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
 
 ### Website
 
@@ -233,7 +247,7 @@ Use **Back up everything** at the bottom of **Journey**, send the file to the ot
 - **Comics open left to right,** including manga.
 - **No sync** between devices. You can move your library with a backup file.
 - **Speech to text is good, not perfect,** especially with names. On Android, Windows and the web it uses a small Whisper model, which follows your device's language.
-- **The dictionary is English only** on Android, Windows and the web. The iPhone uses its own.
+- **The dictionary is English only** on Android, Windows and the web. The iPhone and iPad use their own.
 - **The Windows installer isn't signed,** and none of the versions update themselves.
 
 ## For developers
@@ -268,7 +282,7 @@ Where things are:
 | `app/src/store.ts`, `backup.ts` | Saving, backing up and restoring |
 | `app/src/voice.ts`, `speech.ts`, `dict.ts` | Recording, speech to text and the dictionary |
 | `app/src/around.ts` | Keyboard, mouse wheel, back button and dropped files |
-| `app/ios/App/App/VoicePlugin.swift` | Recording and speech to text on the iPhone |
+| `app/ios/App/App/VoicePlugin.swift` | Recording and speech to text on the iPhone and iPad |
 | `app/android/` | The Android app |
 | `app/desktop/` | The Windows app |
 | `app/scripts/extras.mjs` | Fetches the speech model, checks it, and prepares the dictionary |

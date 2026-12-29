@@ -12,7 +12,7 @@ h1,h2,p{margin:0}h1{font-weight:800;font-size:36px;line-height:1.04}h2{font-weig
 :root{--side:22px;--slim:24px}.wide{--side:max(22px,calc(50vw - 380px));--slim:max(24px,calc(50vw - 230px))}
 .wide .sheet{left:50%;right:auto;width:600px;margin-left:-300px;border-radius:18px 18px 0 0;overflow:hidden}
 .wide .card{width:540px;margin:9vh auto 0;border-radius:18px;overflow:hidden}
-.wide .toast{left:50%;right:auto;width:max-content;max-width:440px;transform:translateX(-50%);animation:none}
+.wide .toast{left:50%;right:auto;width:max-content;max-width:440px;transform:translateX(-50%);animation:none;background:#200E2B;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.2),0 8px 26px rgba(10,4,18,.35)}
 .edge{display:none}
 @media (hover:hover){button:hover{filter:brightness(1.08)}.wide .edge{display:flex;position:absolute;top:50%;width:52px;height:88px;margin-top:-60px;align-items:center;justify-content:center;border-radius:10px;opacity:.4}.wide .edge:hover{opacity:1;background:rgba(128,110,150,.16)}}
 .icon{width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none}
@@ -53,3 +53,20 @@ html[data-turn="1"]::view-transition-old(root),html[data-turn="-1"]::view-transi
 .lab{font:600 14px/1.2 Gabarito,sans-serif;color:#D9CDE6;margin-bottom:7px}
 .step{display:flex;align-items:center;background:#38234A;border-radius:6px}.step button{width:46px;height:44px;font-weight:700;font-size:20px}.step button:disabled{opacity:.3}.step span{flex:1;text-align:center;font-weight:600;font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Wide windows: buttons that say what they do */
+.tool{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;height:40px;padding:0 13px;border-radius:9px;font-weight:600;font-size:15px;line-height:1;white-space:nowrap;transition:background .15s}
+.tool:not(.red,.main,.seek):hover{background-color:color-mix(in srgb,currentColor 13%,transparent)}.tool[aria-pressed=true],.tool[aria-expanded=true]{background-color:color-mix(in srgb,currentColor 20%,transparent)}
+.seek{background:#fff;color:#200E2B;justify-content:flex-start;width:250px;font-weight:500}.seek span{flex:1;text-align:left}
+kbd{font:600 13px/1 Gabarito,sans-serif;padding:4px 8px;border-radius:5px;background:rgba(32,14,43,.1)}
+@media (pointer:coarse){.tool{height:44px}}
+[role=slider]:focus-visible{outline:3px solid #FF5470;border-radius:8px}
+.tip{position:absolute;transform:translateX(-50%);max-width:240px;padding:8px 14px 9px;border-radius:9px;background:#200E2B;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.16);font:600 15px/1.2 Gabarito,sans-serif;text-align:center;pointer-events:none;z-index:3}
+/* A small window beside the words it's about, and a list beside the page */
+.pop{position:absolute;z-index:4;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.14),0 10px 34px rgba(10,4,18,.42);animation:pop .16s ease-out}
+.drawer{position:absolute;z-index:4;display:flex;flex-direction:column;color:#fff;--side:20px;animation:fadein .16s ease-out;box-shadow:0 0 34px rgba(10,4,18,.32)}@keyframes fadein{from{opacity:0}}
+.wide .scroll{scrollbar-width:thin;scrollbar-color:rgba(128,110,150,.5) transparent}
+/* Full screen: when the mouse rests, only the street or the page is left */
+.fade{transition:opacity .4s}.still .fade:not(:focus-visible,:has(:focus-visible)){opacity:0;pointer-events:none}.still body,.still button,.still [role=slider]{cursor:none}
+.lift{transition:transform .22s cubic-bezier(.3,1.5,.5,1)}@media (hover:hover){button:hover>.lift{transform:translateY(-5px)}.line:hover{background:rgba(255,255,255,.09)}}
+mark{background:#FFE79A;color:#200E2B;padding:0 2px;border-radius:2px}
+.look .seg button,.look .step button{height:36px}.look .step span{line-height:36px}.look .row[role=switch]{min-height:38px!important}.look .lab{margin-bottom:5px}.look .swatch{height:46px}

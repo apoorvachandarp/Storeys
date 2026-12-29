@@ -1,6 +1,6 @@
 // Everything around the app that a computer or an Android phone has and an iPhone doesn't: keys, a back button, dropped files.
 import { App as Phone } from '@capacitor/app'
-import { S, addFile, back, closer, hush, openBook, save, set, street, turn } from './app'
+import { S, addFile, back, canFull, closer, desk, fullScreen, hush, openBook, openSearch, save, set, street, turn } from './app'
 import { isAndroid, isDesk, isPhone } from './store'
 
 interface Desk { onOpen(f: (x: { name: string; data: Uint8Array<ArrayBuffer> }) => void): void }
@@ -8,35 +8,48 @@ declare global { interface Window { desk?: Desk; launchQueue?: { setConsumer(f: 
 
 export function around() {
   if (isAndroid) void Phone.addListener('backButton', () => { if (!back()) void save(true).then(() => Phone.minimizeApp()) })
+  // A tablet can have a keyboard and a trackpad too
+  addEventListener('keydown', keys); addEventListener('wheel', wheel, { passive: false })
+  // Full screen: when the mouse rests, the buttons fade and only the street or the page is left. With a finger, turning pages keeps them away and a tap in the middle brings them back.
+  let rest = 0, finger = false; const still = document.documentElement.classList, wake = () => { still.remove('still'); clearTimeout(rest); if (S.full) rest = window.setTimeout(() => { if (S.full && S.panel === 'quiet') still.add('still') }, 2600) }
+  const moved = (e: Event) => { finger = (e as PointerEvent).pointerType === 'touch' && S.tab === 'reader' && !!(e.target as Element).closest?.('.page'); if (!finger) wake() }
+  for (const what of ['pointermove', 'pointerdown', 'focusin']) addEventListener(what, moved, { passive: true })
+  addEventListener('stir', (e) => { if (!S.full || still.contains('still') || !finger || (e as CustomEvent).detail !== 'tap') wake(); else if (S.panel === 'quiet') still.add('still') })
   if (isPhone) return
-  addEventListener('keydown', keys)
   // Dropping a book anywhere adds it
-  addEventListener('dragover', (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy' })
-  addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer?.files[0]; if (f) void addFile(f) })
-  addEventListener('wheel', wheel, { passive: false })
+  let gone = 0; const lift = () => { clearTimeout(gone); if (S.dropping) set({ dropping: false }) }
+  addEventListener('dragover', (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; clearTimeout(gone); gone = window.setTimeout(lift, 180); if (!S.dropping && e.dataTransfer?.types.includes('Files')) set({ dropping: true }) })
+  addEventListener('drop', (e) => { e.preventDefault(); lift(); const f = e.dataTransfer?.files[0]; if (f) void addFile(f) })
   // Holding is for choosing words, so the browser's own menu would only get in the way
   addEventListener('contextmenu', (e) => { if (!(e.target as Element).closest?.('input,textarea')) e.preventDefault() })
+  document.addEventListener('fullscreenchange', () => { set({ full: !!document.fullscreenElement }); wake() })
   window.desk?.onOpen((x) => void addFile(new File([x.data], x.name)))
   window.launchQueue?.setConsumer((x) => { void x.files[0]?.getFile().then(addFile) })
   if (!isDesk) {
     // The browser's back button goes back inside the app first
     history.pushState('in', ''); addEventListener('popstate', () => { if (back()) history.pushState('in', ''); else history.back() })
-    if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js').catch(console.warn)
+    if ('serviceWorker' in navigator && import.meta.env.PROD) {
+      // A new version is fetched while the old one is open. If the page was only just opened, it switches at once; otherwise it's there next time.
+      const had = navigator.serviceWorker.controller, born = Date.now(); let busy = false; addEventListener('pointerdown', () => { busy = true }, { once: true, capture: true })
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !busy && Date.now() - born < 12000 && !S.busy) location.reload() })
+      void navigator.serviceWorker.register('./sw.js').catch(console.warn)
+    }
   }
 }
 const typing = (e: Event) => !!(e.target as Element).closest?.('input,textarea')
 function keys(e: KeyboardEvent) {
   if (e.key === 'Escape') { if (back()) e.preventDefault(); return }
   if (typing(e) || S.busy || e.altKey) return
-  const find = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f'
-  if (find) { e.preventDefault(); if (S.tab === 'reader') { hush(); set({ panel: 'search', editing: true }) } else if (S.tab === 'library') set({ finding: true, find: '' }); return }
+  const find = ((e.ctrlKey || e.metaKey) && ['f', 'k'].includes(e.key.toLowerCase())) || (e.key === '/' && !e.ctrlKey && !e.metaKey)
+  if (find) { e.preventDefault(); if (S.tab === 'reader') { hush(); set({ panel: 'search', editing: true }) } else if (['library', 'moments', 'journey'].includes(S.tab) && !S.finding) openSearch(); return }
   if (e.ctrlKey || e.metaKey) return
+  if (e.key.toLowerCase() === 'f' && canFull) { e.preventDefault(); return fullScreen() }
   const on = e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible'), next = ['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key) && !(e.key === ' ' && e.shiftKey), prev = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey)
   if (on && (e.key === ' ' || e.key === 'Enter')) return // the button's own
   if (S.tab === 'reader') {
-    if (S.panel !== 'quiet' && S.panel !== 'controls') return
+    if (S.panel !== 'quiet' && S.panel !== 'controls' && !(desk() && ['search', 'look'].includes(S.panel))) return
     if (next || prev) { e.preventDefault(); if (S.panel === 'controls') hush(); void turn(next ? 1 : -1) }
-    else if (e.key === 'Enter') { e.preventDefault(); if (S.panel === 'controls') hush(); else set({ panel: 'controls', win: null }) }
+    else if (e.key === 'Enter' && !desk()) { e.preventDefault(); if (S.panel === 'controls') hush(); else set({ panel: 'controls', win: null }) }
   } else if (S.tab === 'library' && !S.all && !S.finding && !S.charms && !S.edit) {
     const row = street(), i = row.findIndex((b) => b.id === S.sel)
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); set({ sel: row[Math.max(0, Math.min(row.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)))]!.id }) } else if (e.key === 'Enter') { e.preventDefault(); openBook(S.sel) }

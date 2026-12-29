@@ -2,24 +2,24 @@
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { App as Phone } from '@capacitor/app'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
-import { distinct, addSpan, addTime, chapterAt, charmProgress, frontRow, lastUsed, sameBook, skyAt, squash, windowCount, windowFill, windowOf, windowStart, type Book, type Found, type Moment, type Session, type Span } from './core'
-import { BookError, PictureBook, Reader, measure, pictureAt, type Align, type Drag, type Look, type Page } from './engine'
+import { distinct, addSpan, addTime, chapterAt, charmProgress, frontRow, dayKey, lastUsed, pickOf, sameBook, skyAt, squash, windowCount, windowFill, windowOf, windowStart, type Book, type Found, type Moment, type Session, type Span } from './core'
+import { BookError, PictureBook, Reader, findIn, lineIn, measure, pictureAt, type Align, type Drag, type Look, type Page } from './engine'
 import { fromPdf, fromPictures, isPdf, printOf } from './convert'
 import { merge, notesText, pack, sendBackup, sendNotes, unpack } from './backup'
-import { CHARMS, THEMES, TIMES, isDark } from './theme'
+import { CHARMS, THEMES, TIMES, isDark, CLASSICS, LINES, QUESTIONS } from './theme'
 import { audioName, define, speechToFetch, stayAwake, voice } from './voice'
-import { DEVICE, isAndroid, isIOS, isPhone, openedFile, shell, store, type Edges } from './store'
+import { DEVICE, TOUCH, isAndroid, isIOS, isPhone, openedFile, shell, store, type Edges } from './store'
 import { meaning, type Meaning } from './dict'
 import { around } from './around'
 
 export interface Type { size: number; font: string; bold: boolean; align: Align; lead: number; margin: number; para: 'book' | 'indent' | 'space'; hyphens: boolean; spacing: number; openings: boolean; turn: 'slide' | 'fold' | 'instant' }
 export const PLAIN: Type = { size: 21, font: 'gentium', bold: false, align: 'justify', lead: 2, margin: 1, para: 'book', hyphens: true, spacing: 0, openings: true, turn: 'slide' }
 export const LEADS = [1.25, 1.38, 1.55, 1.75, 2]
-export interface Settings extends Type { theme: number; frame: boolean; /** has been told how comics work */ comics: boolean; /** show notes on the page */ notes: boolean; /** ask for a thought after reading */ prompt: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; returned: boolean; seen: string[]; street: string[] }
+export interface Settings extends Type { theme: number; frame: boolean; /** has been told how comics work */ comics: boolean; /** show notes on the page */ notes: boolean; /** say where you are with page numbers instead of a percentage */ pages: boolean; /** ask for a thought after reading */ prompt: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; returned: boolean; seen: string[]; street: string[] }
 interface Draft { id: string; book: string; passage: Pick<Moment, 'section' | 'start' | 'end' | 'quote' | 'before' | 'after' | 'spot'> }
 export const S = {
   ready: false, books: [] as Book[], moments: [] as Moment[], sessions: [] as Session[], draft: null as Draft | null,
-  set: { ...PLAIN, theme: -1, frame: true, comics: false, notes: true, prompt: true, ask: '', open: '', charm: 'dog', returned: false, seen: ['dog'], street: [] } as Settings,
+  set: { ...PLAIN, theme: -1, frame: true, comics: false, notes: true, pages: false, prompt: true, ask: '', open: '', charm: 'dog', returned: false, seen: ['dog'], street: [] } as Settings,
   time: skyAt(Date.now()), W: innerWidth, H: innerHeight, T: 0, B: 0,
   tab: 'library' as 'library' | 'moments' | 'journey' | 'reader' | 'welcome' | 'choose' | 'built' | 'finish' | 'replay' | 'words',
   sel: '', all: false, finding: false, find: '', q: '', charms: false, charmView: 'dog', months: false, jsel: 6, busy: '', toast: '', justLit: null as null | { id: string; from: number },
@@ -27,12 +27,20 @@ export const S = {
   tabLook: 0, tabList: 0, word: '', fixing: '', visit: 0, look: '', found: [] as Found[], looking: false,
   book: '', panel: 'quiet' as 'quiet' | 'controls' | 'list' | 'search' | 'pick' | 'look' | 'rec' | 'write' | 'moment' | 'share' | 'define', meaning: null as Meaning | null, page: null as Page | null, pick: null as Span | null, back: null as number | null, win: null as number | null,
   m: '', text: '', secs: 0, levels: [] as number[], playing: false, prog: 0, card: 2, ri: 0, recWhy: '' as '' | 'page' | 'words', editing: false,
+  full: false, dropping: false, scrub: null as number | null, hit: -1, inside: [] as { book: string; found: Found[] }[], diving: false, row: 0,
+  /** the question being answered */ asked: '', /** how many others were asked for */ others: 0, line: null as Line | null, lines: 0, /** how tall the part above the keyboard is */ V: innerHeight,
 }
 export type State = typeof S
+/** A line shown on the street. `classic` is its number when it comes from a free book. */
+export interface Line { text: string; book: string; classic: number; at: number; length: number }
 let redraw = () => {}
 /** From here on it's a computer or a tablet: things sit in the middle instead of stretching. */
 export const WIDE = 700
 export const wide = () => S.W >= WIDE
+/** Room for everything at once, on a computer or a tablet: bars along the top and bottom instead of sheets, and the whole street with its moments and week on one screen. */
+export const desk = () => (S.W >= 900 && S.H >= 540) || (S.W >= WIDE && S.H >= 900)
+/** A tablet held upright, or a tall window: the moments and the week go below the street instead of beside it. */
+export const upright = () => S.W < 900 || S.H > S.W * 1.1
 /** How wide the panels at the bottom are. */
 export const sheetW = () => (wide() ? 600 : S.W)
 export const onChange = (f: () => void) => { redraw = f }
@@ -81,10 +89,14 @@ const buzz = () => { if (isPhone) void Haptics.impact({ style: ImpactStyle.Light
 
 export async function start() {
   const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;padding:max(env(safe-area-inset-top,0px),var(--edge-t,0px)) 0 max(env(safe-area-inset-bottom,0px),var(--edge-b,0px))'; document.body.append(probe)
-  const fit = () => { document.documentElement.classList.toggle('wide', innerWidth >= WIDE); const c = getComputedStyle(probe); set({ W: innerWidth, H: Math.max(innerHeight, S.editing ? S.H : 0), T: parseFloat(c.paddingTop) || 0, B: parseFloat(c.paddingBottom) || 0 }) }
+  // A tablet's clock is on the left, right above the titles, so it gets a little more room
+  const under = (t: number) => (t && innerWidth >= 700 ? Math.max(t, 34) : t)
+  const fit = () => { document.documentElement.classList.toggle('wide', innerWidth >= WIDE); const c = getComputedStyle(probe)
+    // The keyboard makes an Android window shorter. On a tablet that mustn't change the page behind what's being typed, so the app keeps its height and the keyboard covers its lower part.
+    const held = desk() && innerWidth === S.W && innerHeight < S.H && (S.editing || !!document.activeElement?.matches('input,textarea')); document.getElementById('app')!.style.height = held ? `${S.H}px` : ''; set({ W: innerWidth, H: held ? S.H : innerHeight, V: Math.min(innerHeight, visualViewport?.height ?? innerHeight), T: under(parseFloat(c.paddingTop) || 0), B: held ? S.B : parseFloat(c.paddingBottom) || 0 }); if (desk() && S.panel === 'controls') set({ panel: 'quiet', win: null }) }
   if (isAndroid) { const put = (e: Edges) => { const s = document.documentElement.style; s.setProperty('--edge-t', `${e.top}px`); s.setProperty('--edge-b', `${e.bottom}px`) }; void shell.addListener('edges', put); void shell.edges().then(put) }
   // The phone reports its safe edges a moment after the page loads, so watch the probe itself
-  addEventListener('resize', fit); new ResizeObserver(fit).observe(probe, { box: 'border-box' }); fit()
+  addEventListener('resize', fit); visualViewport?.addEventListener('resize', fit); new ResizeObserver(fit).observe(probe, { box: 'border-box' }); fit()
   let json: string | null = null
   try { json = await store.load() } catch (e) { console.error(e) }
   if (json) { const d = JSON.parse(json); Object.assign(S, { books: d.books, moments: d.moments, sessions: d.sessions, draft: d.draft ?? null, set: { ...S.set, ...d.set } }) }
@@ -222,32 +234,35 @@ const openingArt = () => {
   const c = CHARMS.find((x) => x.id === S.set.charm)!, wall = T().b[cur()?.color ?? 0]!
   return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96"><path d="M0 0h120v96H0z" fill="${wall}"/><path d="M0 0h120v6H0z" fill="#fff" opacity=".22"/><path d="M8 18h26v28H8zM8 58h26v28H8zM86 18h26v28H86zM86 58h26v28H86z" fill="#fff" opacity=".16"/><path d="M42 18h36v68H42z" fill="#FFE79A"/><path d="M38 86h44v5H38z" fill="#fff" opacity=".4"/><g transform="translate(43.5 54) scale(.68)">${c.paths.map(([d, f]) => `<path d="${d}" fill="${f}"/>`).join('')}</g></svg>`).replace(/'/g, '%27')
 }
-let wanted = { at: 0, moment: '', then: '' as '' | 'speak' | 'write' }, sat = 0, strayed = 0
-export function openBook(id: string, at?: number, moment = '', then: '' | 'speak' | 'write' = '') {
+let wanted = { at: 0, moment: '', then: '' as '' | 'speak' | 'write' | 'find', show: null as Span | null }, sat = 0, strayed = 0
+export function openBook(id: string, at?: number, moment = '', then: '' | 'speak' | 'write' | 'find' = '', show: Span | null = null) {
   const b = bookOf(id); if (!b) return
   if (b.gone) return say(`Add ${b.title} again to open its pages. Your notes are still here.`)
   sat = 0; strayed = 0; S.set.ask = ''; S.set.open = id
   if (b.openedAt && Date.now() - b.openedAt > 30 * 864e5) S.set.returned = true
   litBefore = lit(b).filter(Boolean).length
   seat(id); update(id, { openedAt: Date.now(), status: b.status === 'want' ? 'reading' : b.status, startedAt: b.startedAt ?? Date.now() })
-  wanted = { at: at ?? b.pos, moment, then }; active = mark = Date.now()
+  wanted = { at: at ?? b.pos, moment, then, show }; active = mark = Date.now()
   set({ visit: S.visit + 1, book: id, sel: id, tab: 'reader', panel: 'quiet', page: null, pick: null, win: null, back: at !== undefined && at !== b.pos && b.pos > b.start ? b.pos : null, all: false, finding: false, charms: false, justLit: null }); bars(); void save()
 }
 /** `from` is the page being taken away, which may already have been replaced. */
 export async function mountReader(el: HTMLElement | null, from: HTMLElement | null = null) {
   if (el === host || (!el && from !== host)) return
   host = el; reader?.close(); reader = null; if (!el) return
-  const b = cur(), r = (reader = new Reader(el, { page: onPage, tap: onTap, drag: pull, swipe: (d) => { if (S.panel === 'quiet') void turn(d) }, hold: (s, word) => { if (S.panel === 'quiet' || S.panel === 'pick' || S.panel === 'moment') { buzz(); stopSound(); reader?.setPick(s); set({ panel: 'pick', pick: s, word }) } }, sentence: stretch, moment: showMoment, link: (o) => jump(o), web: (u) => { if (confirm(`This link opens the web:\n${u}`)) window.open(u, '_blank') } }))
+  const b = cur(), r = (reader = new Reader(el, { page: onPage, tap: onTap, drag: pull, swipe: (d) => { if (S.panel === 'quiet') void turn(d) }, hold: (s, word) => { if (['quiet', 'controls', 'pick', 'moment'].includes(S.panel)) { buzz(); stopSound(); reader?.setPick(s); set({ panel: 'pick', pick: s, word }) } }, sentence: stretch, moment: showMoment, link: (o) => jump(o), web: (u) => { if (confirm(`This link opens the web:\n${u}`)) window.open(u, '_blank') } }))
   try {
     await r.open(await store.getFile(`books/${b.id}.epub`), b, look(), onPaper(b.id), wanted.at)
     if (wanted.moment && reader === r) { const m = wanted.moment; wanted.moment = ''; showMoment(m) }
-    if (wanted.then && reader === r) { const t = wanted.then; wanted.then = ''; if (t === 'speak') void record(); else set({ panel: 'write', text: '', editing: true }) }
+    if (wanted.then && reader === r) { const t = wanted.then; wanted.then = ''; if (t === 'speak') void record(); else if (t === 'find') { set({ panel: 'search', editing: true }); void searchBook(S.look) } else set({ panel: 'write', text: '', editing: true }) }
+    if (wanted.show && reader === r) { r.setPick(wanted.show); wanted.show = null }
     awake()
   } catch (e) { console.error(e); if (reader === r) { leave(); say(e instanceof BookError ? e.message : 'This book couldn’t be opened.') } }
 }
 function onPage(p: Page) {
   if (putBack) return
   const old = S.page, b = cur(); if (!b) return
+  // While the charm is being pulled the pages only pass by
+  if (S.scrub !== null || seeking) { pageAt = Date.now(); return set({ page: p }) }
   const read = p.turned && !!old && p.start > old.start && Date.now() - pageAt > 1200
   if (read) update(b.id, { spans: addSpan(b.spans, [old.start, p.start]) })
   if (!old || p.start !== old.start) pageAt = Date.now()
@@ -255,14 +270,34 @@ function onPage(p: Page) {
   if (S.back !== null) { if (read) strayed++; if (strayed >= 8 || (S.back >= p.start && S.back < p.end)) S.back = null }
   if (S.back === null) { strayed = 0; update(b.id, { pos: p.start, far: Math.max(bookOf(b.id)!.far, p.start) }) }
   set({ page: p }); void save()
-  if (!S.set.comics && reader?.isPicture([p.start, 0])) { S.set.comics = true; say(DEVICE === 'phone' ? 'Double-tap a panel to go panel by panel. Tap a speech bubble to enlarge it. Hold anywhere to leave a note.' : 'Double-click a panel to go panel by panel. Click a speech bubble to enlarge it. Hold the button down anywhere to leave a note.', 9000) }
+  if (!S.set.comics && reader?.isPicture([p.start, 0])) { S.set.comics = true; say(TOUCH ? 'Double-tap a panel to go panel by panel. Tap a speech bubble to enlarge it. Hold anywhere to leave a note.' : 'Double-click a panel to go panel by panel. Click a speech bubble to enlarge it. Hold the button down anywhere to leave a note.', 9000) }
 }
 /** Whether the page showing is a picture, and whether it's being read panel by panel. */
 export const comicPage = () => !!S.page && !!reader?.isPicture([S.page.start, 0])
 export const closer = (by: number, x: number, y: number) => reader?.closer(by, x, y)
-export const panelByPanel = () => { const on = reader?.guided; hush(); if (on) reader!.stopGuide(); else if (!reader?.startGuide()) say('No separate panels on this page. Pinch to look closer.') }
+export const panelByPanel = () => { const on = reader?.guided; hush(); if (on) reader!.stopGuide(); else if (!reader?.startGuide()) say(`No separate panels on this page. ${TOUCH ? 'Pinch' : 'Pinch, or hold Ctrl and scroll,'} to look closer.`) }
 /** Makes the page you jumped to your place in the book. */
 export function stay() { const b = cur(), p = S.page; if (!p) return; strayed = 0; update(b.id, { pos: p.start, far: Math.max(b.far, p.start) }); set({ back: null }); void save(true) }
+// ---- pulling the charm along the bar
+let seek: number | null = null, seeking = false
+/** The pages follow the charm as fast as they can be drawn. Nothing counts as read, and there's a way back. */
+export function scrub(o: number) {
+  const b = cur(), p = S.page; if (!reader || !p) return
+  if (S.scrub === null) { stopSound(); reader.setPick(null); strayed = 0; set({ panel: 'quiet', pick: null, win: null, back: S.back ?? p.start }) }
+  active = Date.now(); seek = Math.round(Math.max(0, Math.min(b.chars - 1, o))); set({ scrub: seek }); if (!seeking) void follow()
+}
+async function follow() {
+  seeking = true
+  try { while (seek !== null && reader) { const r = reader, o: number = seek; seek = null; if (r.busy) await settled(r); if (reader === r) await r.goTo(o); await new Promise((ok) => setTimeout(ok, 16)) } } catch (e) { console.error(e) } finally { seeking = false }
+  if (S.scrub === null) landed()
+}
+export function scrubbed() { set({ scrub: null }); if (!seeking) landed() }
+/** Let go at the place you came from: there's nothing to go back to. */
+function landed() { const p = S.page; if (p && S.back !== null && S.back >= p.start && S.back < p.end) set({ back: null }) }
+/** A place in the book, as you like to see it: a percentage or a page. */
+export const placeText = (o: number) => (S.set.pages && reader ? `page ${reader.pageOf(o).toLocaleString('en')}` : `${pct(cur(), o)}%`)
+export const hereText = () => { const p = S.page; return S.set.pages && p ? `${p.to > p.no ? `Pages ${p.no.toLocaleString('en')}–${p.to.toLocaleString('en')}` : `Page ${p.no.toLocaleString('en')}`} of ${p.of.toLocaleString('en')}` : `${pct(cur(), p?.start ?? cur().pos)}%` }
+export const flipPages = () => { S.set.pages = !S.set.pages; redraw(); void save() }
 // ---- turning a page
 // The page folds over like paper. A picture of the page is cut at the fold, and its blank back lies over the rest.
 // `q` is how far the fold has come: 0 is a flat page, 1 is a page turned all the way.
@@ -319,21 +354,24 @@ export async function turn(dir: 1 | -1) {
   if (!reader || fold?.held) return
   active = Date.now()
   // A tap while the next chapter is still loading is remembered, not lost
-  if (reader.busy) { queued = dir; return }
+  if (reader.busy) { const late = !queued; queued = dir; if (late) void catchUp(reader); return }
   if (S.panel === 'quiet' && reader.step(dir)) return
   reader.setPick(null)
   if (dir > 0 && S.page?.last) { if (cur().status !== 'finished') return finishBook(); say('This is the last page.'); return }
   if (S.pick) { reader.setPick(null); set({ pick: null, panel: 'quiet' }) }
   const f = canTurn(dir) ? startFold(dir, false) : null
-  const r = reader; await Promise.race([f ? f.done : r.turn(dir, S.set.turn === 'slide' && !matchMedia('(prefers-reduced-motion: reduce)').matches), settled(r)])
-  if (queued && reader === r) { const d = queued; queued = 0; void turn(d) }
+  await (f ? f.done : reader.turn(dir, S.set.turn === 'slide' && !matchMedia('(prefers-reduced-motion: reduce)').matches))
 }
 let queued: 0 | 1 | -1 = 0
 const settled = async (r: Reader) => { await new Promise((ok) => setTimeout(ok, 30)); while (r.busy) await new Promise((ok) => setTimeout(ok, 16)) }
+/** Turns the page that was asked for while the last one was still moving. */
+async function catchUp(r: Reader) { while (r.busy) await new Promise((ok) => setTimeout(ok, 16)); const d = queued; queued = 0; if (d && reader === r) void turn(d) }
 function pull(dir: 1 | -1): Drag | null { active = Date.now(); reader?.setPick(null); return S.panel === 'quiet' && canTurn(dir) ? (S.set.turn === 'slide' ? reader!.slide(dir) : startFold(dir, true)) : null }
 function onTap(x: number, w: number) {
   if (S.panel !== 'quiet') return hush()
-  if (x > w * 0.72) void turn(1); else if (x < w * 0.24) void turn(-1); else set({ panel: 'controls', win: null })
+  // A finger needs more room at the edges than a mouse
+  const big = desk(), edge = big ? (TOUCH ? 0.2 : 0.1) : 0.24
+  if (x > w * (1 - edge - (big ? 0 : 0.04))) void turn(1); else if (x < w * edge) void turn(-1); else if (!big) set({ panel: 'controls', win: null }); else if (S.full) dispatchEvent(new CustomEvent('stir', { detail: 'tap' }))
 }
 /** While choosing, tapping another sentence stretches the choice to it. */
 function stretch(s: Span) {
@@ -342,16 +380,17 @@ function stretch(s: Span) {
   const p: Span = [Math.min(S.pick[0], s[0]), Math.max(S.pick[1], s[1])], same = p[0] === S.pick[0] && p[1] === S.pick[1]
   const next = same ? s : p; reader?.setPick(next); set({ pick: next }); return true
 }
-export const hush = () => { stopSound(); reader?.setPick(null); set({ panel: 'quiet', pick: null, win: null, text: '', fixing: '', editing: false }) }
+export const hush = () => { stopSound(); reader?.setPick(null); set({ panel: 'quiet', pick: null, win: null, text: '', fixing: '', editing: false, asked: '' }) }
 // ---- finding words, marking pages, looking things up
 let hunt = 0
 export async function searchBook(look: string) {
-  const mine = ++hunt; set({ look, found: [], looking: squash(look).length > 1 })
+  const mine = ++hunt; set({ look, found: [], hit: -1, looking: squash(look).length > 1 })
   await new Promise((ok) => setTimeout(ok, 220)); if (mine !== hunt || !S.looking) return
   await reader?.search(look, () => mine === hunt && S.panel === 'search', (f) => set({ found: [...S.found, ...f] }))
   if (mine === hunt) set({ looking: false })
 }
-export function showFound(f: Found) { set({ editing: false }); jump(f.at, [f.at, f.at + f.length]) }
+/** With room beside the page the list stays open, so you can go through the places one by one. */
+export function showFound(f: Found) { set({ editing: false }); jump(f.at, [f.at, f.at + f.length]); if (desk()) set({ panel: 'search', hit: f.at }) }
 export const marked = () => { const b = cur(), p = S.page; return p ? (b.marks ?? []).filter((m) => m.at >= p.start && m.at < p.end) : [] }
 export function toggleMark() {
   const b = cur(), p = S.page, on = marked(); if (!p || !reader) return
@@ -425,7 +464,7 @@ export async function recordWords() {
 }
 async function begin(d: Draft, why: 'page' | 'words') {
   stopSound(); S.levels = []
-  try { await voice.start(d.id) } catch (e) { console.error(e); return say(isPhone ? 'The microphone is off for this app. You can turn it on in Settings.' : 'The microphone is off for Storeys. Allow it, then try again.') }
+  try { await voice.start(d.id) } catch (e) { console.error(e); S.asked = ''; return say(isPhone ? 'The microphone is off for this app. You can turn it on in Settings.' : 'The microphone is off for Storeys. Allow it, then try again.') }
   S.draft = d; set({ secs: 0, recWhy: why, panel: why === 'page' ? 'rec' : S.panel }); void save(true)
 }
 export const discard = async () => { await voice.cancel().catch(() => {}); S.draft = null; set({ recWhy: '', levels: [] }); hush(); void save(true) }
@@ -434,7 +473,7 @@ export const keep = async () => { try { await keepVoice(await voice.stop(), fals
 async function keepVoice(x: { id: string; seconds: number }, cutShort: boolean) {
   const d = S.draft, why = S.recWhy; if (!d || d.id !== x.id) return
   const m: Moment = { id: d.id, book: d.book, ...d.passage, kind: 'voice', text: '', state: 'waiting', seconds: x.seconds, levels: squeeze(S.levels), at: Date.now(), relived: 0 }
-  S.moments = [...S.moments, m]; S.draft = null; S.recWhy = ''; S.levels = []
+  S.moments = [...S.moments, m]; S.draft = null; S.recWhy = ''; S.levels = []; S.asked = ''
   await save(true); void transcribe(m.id)
   if (S.tab === 'reader') { notesOn(); if (why === 'page') showMoment(m.id, true) } else if (why === 'words') home()
   if (cutShort) say('Your recording stopped, and what you said is saved.')
@@ -446,7 +485,7 @@ export function keepText() {
   if (S.fixing) { const id = S.fixing, t = S.text.trim(), m = S.moments.find((x) => x.id === id); if (!t || !m) return; patch(id, { text: t, state: 'done', kind: m.kind === 'mark' ? 'text' : m.kind }); notesOn(); set({ fixing: '', text: '', editing: false }); showMoment(id, true); return void save(true) }
   const t = S.text.trim(), p = passageNow(); if (!t || !p) return
   const m: Moment = { id: crypto.randomUUID(), book: S.book, ...p, kind: 'text', text: t, state: 'done', at: Date.now(), relived: 0 }
-  S.moments = [...S.moments, m]; notesOn(); set({ text: '', editing: false }); showMoment(m.id, true); celebrate(); void save(true)
+  S.moments = [...S.moments, m]; notesOn(); set({ text: '', editing: false, asked: '' }); showMoment(m.id, true); celebrate(); void save(true)
 }
 const patch = (id: string, x: Partial<Moment>) => { S.moments = S.moments.map((m) => (m.id === id ? { ...m, ...x } : m)); redraw() }
 async function transcribe(id: string) {
@@ -473,7 +512,8 @@ export function showMoment(id: string, fresh = false) {
   stopSound(); const a = offsetOf(m), s: Span = [a, a + m.end - m.start]
   const go = () => { reader?.setPick(m.quote ? s : null); set({ m: id, pick: s, panel: 'moment', win: null }) }
   if (!fresh && Date.now() - m.at > 864e5) patch(id, { relived: m.relived + 1 })
-  if (S.page && (a < S.page.start || a >= S.page.end)) { if (S.back === null) { S.back = S.page.start; strayed = 0 } void reader?.goTo(a).then(go) } else go()
+  // A sentence that began on the page before is already in view
+  if (S.page && (Math.max(s[1], a + 1) <= S.page.start || a >= S.page.end)) { if (S.back === null) { S.back = S.page.start; strayed = 0 } void reader?.goTo(a).then(go) } else go()
 }
 export const visit = (id: string) => { const m = S.moments.find((x) => x.id === id); if (m) openBook(m.book, offsetOf(m), id) }
 export function removeMoment(id: string) {
@@ -496,13 +536,59 @@ export async function play(id: string) {
   } catch (e) { console.error(e); if (sound === a) { stopSound(); redraw(); say('This recording couldn’t be played.') } }
 }
 
+// ---- searching the whole library
+let dive = 0
+export const openSearch = () => { stopSound(); set({ finding: true, find: '', inside: [], diving: false, row: 0 }); bars() }
+export const closeSearch = () => { dive++; set({ finding: false, inside: [], diving: false }); bars() }
+/** Books and notes answer at once. After a short pause it also looks through the pages of every book, the latest first. */
+export async function searchAll(find: string) {
+  const mine = ++dive, q = squash(find); set({ find, inside: [], diving: q.length > 2, row: 0 }); if (q.length < 3) return
+  await new Promise((ok) => setTimeout(ok, 320)); const go = () => mine === dive && S.finding
+  for (const b of [...shelf()].sort((x, y) => lastUsed(y) - lastUsed(x))) {
+    if (!go()) return
+    try { const found = await findIn(b, () => store.getFile(`books/${b.id}.epub`), q, go, 100); if (found.length && go()) set({ inside: [...S.inside, { book: b.id, found }] }) } catch (e) { console.warn(e) }
+  }
+  if (go()) set({ diving: false })
+}
+/** Opens a book with its own search already filled in. */
+export const searchInside = (id: string) => { S.look = squash(S.find); S.tabList = 0; openBook(id, undefined, '', 'find') }
+// ---- full screen
+/** Inside the app on a tablet, the clock goes away and the buttons fade. A phone has no room for buttons to fade. */
+export const canFull = isPhone ? DEVICE !== 'phone' : !!document.fullscreenEnabled
+export const fullScreen = () => {
+  if (isPhone) { const full = !S.full; void SystemBars[full ? 'hide' : 'show']().catch(console.warn); set({ full }); dispatchEvent(new Event('stir')); return }
+  (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch((e) => { console.warn(e); say('Full screen isn’t available here.') })
+}
+// ---- something to think about, while there are few notes on the street
+const today = () => pickOf(dayKey(Date.now()))
+/** A question about a book. It stays the same all day, unless another one is asked for. */
+export const question = (b: Book) => { const q = QUESTIONS[b.status]; return q[(pickOf(b.id) + today() + S.others) % q.length]!.replace('{t}', b.title === 'Untitled' ? 'this book' : b.title).replace('{a}', b.author || 'the author') }
+export const answer = (b: Book, how: 'speak' | 'write') => { const q = question(b); openBook(b.id, undefined, '', how); S.asked = q }
+let lining = ''
+/** Chooses a line from the pages already read, or from a free classic when there are none. */
+export async function findLine(next = false) {
+  if (next) S.lines++
+  const read = [...shelf()].sort((a, b) => lastUsed(b) - lastUsed(a)).filter((b) => b.far - b.start > 4000).slice(0, 5), n = today() + S.lines, key = `${n},${read.map((b) => b.id).join()}`; if (key === lining) return; lining = key
+  for (let i = 0; i < read.length; i++) {
+    const b = read[(n + i) % read.length]!
+    try { const l = await lineIn(b, () => store.getFile(`books/${b.id}.epub`), Math.floor(n / read.length)); if (lining !== key) return; if (l && l.text !== S.line?.text) return set({ line: { ...l, book: b.id, classic: -1 } }) } catch (e) { console.warn(e) }
+  }
+  const [classic, text] = LINES[n % LINES.length]!; set({ line: { text, book: '', classic, at: 0, length: 0 } })
+}
+/** Opens the page a line is on. A free classic that isn't on the shelf is added first. */
+export async function openLine(l: Line) {
+  if (l.book) return openBook(l.book, l.at, '', '', [l.at, l.at + l.length])
+  const c = CLASSICS[l.classic]!, b = shelf().find((x) => x.title === c.title && x.author === c.author); if (!b) return addClassic(c.file, c.title, c.author)
+  const [f] = await findIn(b, () => store.getFile(`books/${b.id}.epub`), l.text, () => true, 1).catch(() => []); openBook(b.id, f?.at, '', '', f ? [f.at, f.at + f.length] : null)
+}
 // ---- getting around
 export const go = (tab: State['tab']) => { stopSound(); set({ tab, all: false, finding: false, charms: false, justLit: null, sel: street().some((b) => b.id === S.sel) ? S.sel : latest() }); bars() }
 /** One step back. False when there is nowhere left to go. */
 export function back(): boolean {
   if (S.busy) return true
   if (S.edit) { closeEdit(); return true }
-  if (S.finding || S.charms) { set({ finding: false, charms: false }); bars(); return true }
+  if (S.finding) { closeSearch(); return true }
+  if (S.charms) { set({ charms: false }); bars(); return true }
   if (S.tab === 'reader') {
     if (S.panel === 'rec') void keep(); else if (S.panel === 'define') set({ panel: 'pick', meaning: null }); else if (S.panel !== 'quiet') hush(); else if (reader?.guided) reader.stopGuide(); else leave()
     return true

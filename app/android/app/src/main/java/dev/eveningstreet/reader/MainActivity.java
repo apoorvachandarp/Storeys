@@ -1,6 +1,8 @@
 package dev.eveningstreet.reader;
 
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
@@ -11,12 +13,24 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        turnWith(getResources().getConfiguration());
         registerPlugin(ShellPlugin.class);
         // Coming back to the app shouldn't add the same book again
         boolean again = savedInstanceState != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
         setIntent(again ? new Intent(Intent.ACTION_MAIN) : asView(getIntent()));
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration now) {
+        super.onConfigurationChanged(now);
+        turnWith(now);
+    }
+
+    /** A tablet, or a phone folded open, can be held either way. A phone stays upright. */
+    private void turnWith(Configuration now) {
+        setRequestedOrientation(now.smallestScreenWidthDp >= 600 ? ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
     }
 
     @Override

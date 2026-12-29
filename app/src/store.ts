@@ -77,7 +77,12 @@ export const isPhone = Capacitor.isNativePlatform()
 export const isIOS = Capacitor.getPlatform() === 'ios', isAndroid = Capacitor.getPlatform() === 'android'
 /** Inside the Windows app. */
 export const isDesk = location.protocol === 'app:'
-export const DEVICE = isPhone || /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 'phone' : 'computer'
+const about = navigator.userAgent, android = /Android/.test(about)
+/** Held and touched, instead of used with a mouse. An iPad's browser says it's a Mac, but a Mac has no touch screen. */
+export const TOUCH = isPhone || /Mobi|Android|iPhone|iPad/.test(about) || (/Macintosh/.test(about) && navigator.maxTouchPoints > 1)
+/** What to call it when talking to the reader. */
+export const DEVICE = !TOUCH ? 'computer' : /iPhone/.test(about) || Math.min(screen.width, screen.height) < 600 ? 'phone' : android ? 'tablet' : 'iPad'
+export const TAP = TOUCH ? 'Tap' : 'Click'
 /** Where books and notes are kept, as said to the reader. */
 export const KEPT = isPhone || isDesk ? `on this ${DEVICE}` : 'in this browser'
 export const store = isPhone ? phone : web

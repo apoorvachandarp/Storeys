@@ -9,7 +9,7 @@ import '../vendor/foliate-js/paginator.js'
 // @ts-ignore no types
 import { Overlayer } from '../vendor/foliate-js/overlayer.js'
 import { faceCss, faceOf, family } from './fonts'
-import { CELL, CELLS, PICTURE_WORDS, cellAt, findAll, findQuote, namesIn, sentenceAt, squash, type Chapter, type Found, type Moment, type Span, type Spot } from './core'
+import { CELL, CELLS, PICTURE_WORDS, cellAt, findAll, findQuote, linesIn, namesIn, sentenceAt, squash, type Chapter, type Found, type Moment, type Sentence, type Span, type Spot } from './core'
 
 configure({ useWebWorkers: false })
 type Any = any
@@ -125,7 +125,7 @@ export async function measure(file: Blob, progress?: (f: number) => void): Promi
 
 export interface Look { bg: string; ink: string; hi: string; line: string; size: number; font: string; bold: boolean; align: Align; lead: number; margin: number; para: 'book' | 'indent' | 'space'; hyphens: boolean; spacing: number; /** the picture above a chapter, or nothing */ opening: string }
 export type Align = 'justify' | 'start' | 'center' | 'end' | 'book'
-export interface Page { start: number; end: number; turned: boolean; last: boolean }
+export interface Page { start: number; end: number; turned: boolean; last: boolean; /** page numbers: the first and last one showing, and how many there are */ no: number; to: number; of: number }
 export interface Drag { /** where the finger is, 0 to 1 across the page */ move(x: number): void; end(go: boolean): void }
 export interface Handlers {
   page(p: Page): void
@@ -145,7 +145,7 @@ export class Reader {
   private book: Any; private el: Any; private map: TextMap | null = null; private index = -1; private base: number[] = []
   private moments: Moment[] = []; private pick: Span | null = null; private look!: Look & { gap: string }; private sizes: number[] = []; private chars = 1; private lang = 'en'; private chapters: Chapter[] = []
   private turning = 0; private waiters: (() => void)[] = []; private dead = false; private blank = false
-  now: Page = { start: 0, end: 0, turned: false, last: false }
+  now: Page = { start: 0, end: 0, turned: false, last: false, no: 1, to: 1, of: 1 }
   constructor(private host: HTMLElement, private on: Handlers) {
     this.gestures(host.closest<HTMLElement>('[data-page]') ?? host, host.parentElement ?? host)
   }
@@ -410,7 +410,7 @@ export class Reader {
     for (let i = 0; i < this.sizes.length && left > 0; i++) {
       if (!this.sizes[i]) continue
       let t = this.texts.get(i)
-      if (t === undefined) { try { const m = new TextMap(await this.book.sections[i].createDocument()); t = m.text(0, m.length) } catch { t = '' } this.texts.set(i, t) }
+      if (t === undefined) { try { const d: Document = await this.book.sections[i].createDocument(), m = new TextMap(d); t = listing(d) ? '' : m.text(0, m.length) } catch { t = '' } this.texts.set(i, t) }
       if (this.dead || !go()) return
       const hits = findAll(t, words, left).map((f) => ({ ...f, at: f.at + this.base[i]! })).filter((f) => f.at < this.chars); left -= hits.length
       if (hits.length) found(hits)
@@ -478,7 +478,7 @@ export class Reader {
     const near = (x: number, y: number) => { const f = frame(); return f ? this.sentenceNear(x - f.left, y - f.top) : null }
     /** For holding: a finger beside a short line or between paragraphs still means the nearest sentence. */
     const closest = (x: number, y: number) => { const l = target.getBoundingClientRect().left + 44; for (const d of [0, 18, -18, 36, -36, 60, -60]) for (const at of [x, (x + l) / 2, l]) { const s = near(at, y + d); if (s) return s } return null }
-    let id: number | null = null /* iOS uses negative ids too */, x0 = 0, y0 = 0, held = false, timer = 0, drag: Drag | null = null, asked = false, dir: 1 | -1 = 1, px = 0, py = 0, pt = 0, speed = 0
+    let id: number | null = null /* iOS uses negative ids too */, x0 = 0, y0 = 0, held = false, timer = 0, drag: Drag | null = null, asked = false, dir: 1 | -1 = 1, px = 0, py = 0, pt = 0, speed = 0, again = () => {}
     const end = () => { clearTimeout(timer); id = null }
     target.addEventListener('pointerdown', (e) => {
       if (!ours(e)) return
@@ -488,7 +488,9 @@ export class Reader {
       }
       two = null; zx = this.zx; zy = this.zy; py = e.clientY
       id = e.pointerId; x0 = px = e.clientX; y0 = e.clientY; pt = e.timeStamp; speed = 0; held = asked = false; drag = null; clearTimeout(timer)
-      timer = window.setTimeout(() => { const up = this.lifted, spot = id !== null && this.spotAt(up?.x ?? x0, up?.y ?? y0); this.drop(); if (spot) { held = true; this.on.hold(spot, ''); return } const s = closest(x0, y0); if (id !== null && s) { held = true; const o = this.base[this.index] ?? 0; const f = frame(), at = f && this.charNear(x0 - f.left, y0 - f.top); this.on.hold([o + s[0], o + s[1]], typeof at === 'number' ? this.wordAt(at) : '') } }, 420)
+      const choose = () => { const up = this.lifted, spot = id !== null && this.spotAt(up?.x ?? x0, up?.y ?? y0); this.drop(); if (spot) { held = true; this.on.hold(spot, ''); return } const s = closest(x0, y0); if (id !== null && s) { held = true; const o = this.base[this.index] ?? 0; const f = frame(), at = f && this.charNear(x0 - f.left, y0 - f.top); this.on.hold([o + s[0], o + s[1]], typeof at === 'number' ? this.wordAt(at) : '') } }
+      if (e.pointerType === 'mouse' && (e.button === 2 || e.ctrlKey)) { choose(); held = true; return }
+      again = choose; timer = window.setTimeout(choose, 420)
     })
     target.addEventListener('pointermove', (e) => {
       if (two && (e.pointerId === two.id || e.pointerId === id)) { // two fingers: the picture follows both
@@ -537,7 +539,9 @@ export class Reader {
       const s = near(e.clientX, e.clientY), o = this.base[this.index] ?? 0
       if (s && this.on.sentence([o + s[0], o + s[1]])) return
       const m = s && this.momentAt(s[0]); if (m) return this.on.moment(m.id)
-      const h = this.host.getBoundingClientRect(); this.on.tap(e.clientX - h.left, h.width)
+      const h = this.host.getBoundingClientRect(), x = e.clientX - h.left
+      if (e.pointerType === 'mouse' && e.timeStamp - tapAt < 400 && Math.hypot(e.clientX - tx, e.clientY - ty) < 8) { tapAt = 0; id = e.pointerId; again(); id = null; return }
+      tapAt = e.timeStamp; tx = e.clientX; ty = e.clientY; this.on.tap(x, h.width)
     })
   }
   private async follow(href: string) {
@@ -558,10 +562,52 @@ export class Reader {
     const lastOf = page >= pages - 2, end = lastOf ? o + this.sizes[index]! : Math.max(a, b)
     this.blank = a >= b && ![...t.doc.querySelectorAll('img,svg,image,video,hr,canvas')].some((x) => { const q = x.getBoundingClientRect(); return !x.closest('.st-mark') && q.width > 2 && Math.floor((q.left + 1) / this.el.size) === page - 1 })
     if (this.guide && a !== this.now.start && !this.onward) this.onward = a > this.now.start ? 1 : -1
-    this.now = { start: a, end, turned: this.turning > 0 && reason !== 'anchor', last: end >= this.chars - 1 }
+    this.now = { start: a, end, turned: this.turning > 0 && reason !== 'anchor', last: end >= this.chars - 1, ...this.numbers(index, page, pages - 2) }
     this.waiters.splice(0).forEach((f) => f())
     if (this.onward && !this.blank) this.arrive()
     this.on.page(this.now)
+  }
+  // ---- page numbers
+  // Only the part of the book being read is laid out, so the length of the other parts is worked out from it until they've been seen.
+  private seen = new Map<number, number>(); private shape = ''; private per = 0; private by = -1; private cols = 1
+  private latest = { index: -1, times: 0, was: undefined as number | undefined }
+  /** What was measured before, for each book and page size, so the numbers are the same when the book is opened again. */
+  private static measured = new Map<string, { seen: Map<number, number>; per: number; by: number }>()
+  /** How many pages a part of the book has. Two pages side by side count as two. */
+  private count(i: number): number {
+    const n = Math.min(this.sizes[i] ?? 0, this.chars - (this.base[i] ?? 0)); if (n <= 0) return 0
+    const known = this.seen.get(i); if (known) return Math.max(this.cols, Math.ceil(((known / this.cols) * n) / this.sizes[i]!) * this.cols)
+    return Math.max(1, this.whole ? Math.ceil(n / CELLS / this.cols) : Math.round(n / this.per)) * this.cols
+  }
+  private before(i: number) { let n = 0; for (let k = 0; k < i; k++) n += this.count(k); return n }
+  private numbers(index: number, page: number, screens: number) {
+    const { size, look } = { size: this.el.size as number, look: this.look }, high = this.host.clientHeight, shape = [size, high, look.size, look.font, look.bold, look.lead, look.margin, look.para, look.spacing, look.hyphens, !!look.opening].join()
+    if (shape !== this.shape) { this.shape = shape; const old = Reader.measured.get(`${this.chars},${this.sizes.length},${shape}`); this.seen = old?.seen ?? new Map(); this.by = old?.by ?? -1; this.latest = { index: -1, times: 0, was: undefined }; this.per = old?.per ?? 0; const c = parseFloat(this.map!.doc.documentElement.style.columnWidth); this.cols = c ? Math.max(1, Math.round(size / (c + size * (parseFloat(this.gap()) / 100)))) : 1 }
+    // The first measure of a part can come before its letters have settled. If the reader has moved on since, it isn't kept.
+    if (index !== this.latest.index) { const { index: i, times, was } = this.latest; if (times === 1) { if (was) this.seen.set(i, was); else this.seen.delete(i) } this.latest = { index, times: 0, was: this.seen.get(index) } }
+    this.latest.times++; this.seen.set(index, screens * this.cols)
+    // A long part gives a good measure of the others, and is followed when it's corrected. Until one is seen, the size of the letters does.
+    if (this.by < 0 || this.by === index) { this.by = screens >= 5 ? index : -1; this.per = screens >= 5 ? this.sizes[index]! / screens : Math.max(200, (size * high * 0.86) / (look.size * look.size * look.lead * 0.47)) }
+    Reader.measured.set(`${this.chars},${this.sizes.length},${shape}`, { seen: this.seen, per: this.per, by: this.by })
+    const of = Math.max(1, this.before(this.sizes.length)), no = Math.min(of, this.before(index) + (page - 1) * this.cols + 1)
+    return { no, to: Math.min(of, no + this.cols - 1), of }
+  }
+  /** The page number of a place in the book. */
+  pageOf(at: number): number {
+    if (at >= this.now.start && at < this.now.end) return this.now.no
+    let i = this.sizes.length - 1; while (i > 0 && (this.base[i]! > at || !this.sizes[i])) i--
+    const n = this.count(i), size = Math.max(1, Math.min(this.sizes[i]!, this.chars - this.base[i]!)); return Math.max(1, Math.min(this.now.of, this.before(i) + Math.min(n - 1, Math.floor(((at - this.base[i]!) / size) * n)) + 1))
+  }
+  /** Where some words, or a pin on a picture, are on the screen. When a sentence runs over two columns, it's the column it ends in. */
+  where(p: Span | null, spot: Spot | null = null): { left: number; right: number; top: number; bottom: number } | null {
+    const l = p && this.local(p), f = this.frame(), h = this.host.getBoundingClientRect(); if (!l || !f || !this.map) return null
+    if (this.isPicture(p)) {
+      const fig = this.map.doc.querySelectorAll('.st-fig')[Math.floor(l[0] / CELLS)], q = fig?.getBoundingClientRect(), at = this.spot ?? spot; if (!q || !at) return null
+      const x = f.left + (q.left + at.x * q.width) * this.z, y = f.top + (q.top + at.y * q.height) * this.z; return { left: x - 18, right: x + 18, top: y - 18, bottom: y + 18 }
+    }
+    const all = this.map.rects(...l).map((q) => ({ left: f.left + q.left, right: f.left + q.right, top: f.top + q.top, bottom: f.top + q.bottom })).filter((q) => q.right > h.left + 1 && q.left < h.right - 1); if (!all.length) return null
+    const col = (q: { left: number }) => Math.floor((q.left - h.left + 2) / (h.width / this.cols)), end = col(all[all.length - 1]!), here = all.filter((q) => col(q) === end)
+    return { left: Math.min(...here.map((q) => q.left)), right: Math.max(...here.map((q) => q.right)), top: Math.min(...here.map((q) => q.top)), bottom: Math.max(...here.map((q) => q.bottom)) }
   }
   /** The first character on a page of this section. The engine's own answer overshoots in verse. */
   private edge(col: number): number {
@@ -628,4 +674,44 @@ export class Reader {
 export async function pictureAt(file: Blob, section: number, start: number): Promise<Blob | null> {
   const book = await openEpub(file)
   try { const s = book.sections[section], src = (await s.createDocument()).querySelectorAll('.st-pic img')[Math.floor(start / CELLS)]?.getAttribute('src'); return src ? await book.loadBlob(decodeURI(s.resolveHref(src)), 'image/jpeg') : null } finally { book.destroy?.() }
+}
+
+// ---- looking inside books that aren't open
+/** A page of links, such as the book's own list of chapters. Finding words there only gets in the way. */
+const listing = (d: Document) => { let n = 0; for (const a of d.querySelectorAll('a[href]')) n += a.textContent!.trim().length; return n > (d.body?.textContent?.replace(/\s+/g, ' ').length ?? 0) / 2 }
+const read = new Map<string, { at: number; text: string }[]>()
+/** Finds words inside a book on the shelf. The text of the last few books is kept, so typing on is quick. */
+export async function findIn(b: { id: string; sections: number[]; chars: number }, get: () => Promise<Blob>, words: string, go: () => boolean, max: number): Promise<Found[]> {
+  let parts = read.get(b.id)
+  if (!parts) {
+    const book = await openEpub(await get()); parts = []; let at = 0
+    try {
+      for (const [i, n] of b.sections.entries()) {
+        if (n && at < b.chars) { try { const d: Document = await book.sections[i].createDocument(); if (!listing(d)) { const m = new TextMap(d); parts.push({ at, text: m.text(0, m.length) }) } } catch { /* a broken part */ } }
+        at += n; if (i % 6 === 5) await new Promise((ok) => setTimeout(ok)); if (!go()) return []
+      }
+    } finally { book.destroy?.() }
+    if (read.size > 11) read.delete(read.keys().next().value!)
+  } else read.delete(b.id)
+  read.set(b.id, parts)
+  const out: Found[] = []
+  for (const p of parts) { if (out.length >= max) break; out.push(...findAll(p.text, words, max - out.length).map((f) => ({ ...f, at: f.at + p.at })).filter((f) => f.at < b.chars)) }
+  return out
+}
+/** A line from the pages already read, never from the ones to come. The same `n` gives the same line. */
+export async function lineIn(b: { sections: number[]; start: number; far: number }, get: () => Promise<Blob>, n: number): Promise<{ at: number; length: number; text: string } | null> {
+  const parts: [index: number, at: number][] = []; let at = 0; for (const [i, size] of b.sections.entries()) { if (size > 1200 && at < b.far - 1200 && at + size > b.start) parts.push([i, at]); at += size }
+  if (!parts.length) return null
+  const book = await openEpub(await get())
+  try {
+    let best: Sentence | null = null
+    for (let k = 0; k < Math.min(6, parts.length); k++) {
+      const [i, o] = parts[(n * 5 + k) % parts.length]!, d: Document = await book.sections[i].createDocument(); if (listing(d)) continue
+      const m = new TextMap(d), found = linesIn(m.text(0, Math.min(m.length, b.far - o))).filter((l) => o + l.at >= b.start), good = found.filter((l) => l.worth > 3).slice(0, 8)
+      if (good.length) { const l = good[n % good.length]!; return { at: o + l.at, length: l.length, text: l.text } }
+      if (found[0] && found[0].worth > (best?.worth ?? 0)) best = { ...found[0], at: o + found[0].at }
+    }
+    if (best) return { at: best.at, length: best.length, text: best.text }
+    return null
+  } finally { book.destroy?.() }
 }

@@ -7,15 +7,17 @@ const later = /^(speech|dict|pdf|classics)\//, now = all.filter((f) => !later.te
 const version = createHash('sha256').update(now.map((f) => f + createHash('sha256').update(readFileSync(`dist/${f}`)).digest('hex')).join()).digest('hex').slice(0, 12)
 const kept = createHash('sha256').update(all.filter((f) => later.test(f)).sort().map((f) => f + readFileSync(`dist/${f}`).length).join()).digest('hex').slice(0, 12)
 writeFileSync('dist/sw.js', `const APP = 'storeys-app-${version}', KEEP = 'storeys-keep-${kept}', FILES = ${JSON.stringify(now)}
-addEventListener('install', (e) => e.waitUntil(caches.open(APP).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))))
-addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('storeys-') && k !== APP && k !== KEEP).map((k) => caches.delete(k)))).then(() => clients.claim())))
+addEventListener('install', (e) => e.waitUntil(caches.open(APP).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())))
+// A page that is still open with the version before this one may need its files, so that version is kept too
+addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => { const last = ks.filter((k) => k.startsWith('storeys-app-') && k !== APP).pop(); return Promise.all(ks.filter((k) => k.startsWith('storeys-') && k !== APP && k !== KEEP && k !== last).map((k) => caches.delete(k))) }).then(() => clients.claim())))
 addEventListener('fetch', (e) => {
   const u = new URL(e.request.url), base = new URL('./', location.href)
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(base.pathname)) return
   const path = u.pathname.slice(base.pathname.length), key = new URL(path || 'index.html', base).href
   e.respondWith((async () => {
     const hit = (await (await caches.open(APP)).match(key)) ?? (await (await caches.open(KEEP)).match(key)); if (hit) return hit
-    const r = await fetch(e.request)
+    const r = await fetch(e.request).catch(() => null)
+    if (!r || r.status === 404) return (await caches.match(key)) ?? r ?? Response.error()
     if (r.status === 200 && ${later}.test(path)) { const copy = r.clone(); e.waitUntil(caches.open(KEEP).then((c) => c.put(key, copy)).catch(() => {})) }
     return r
   })())

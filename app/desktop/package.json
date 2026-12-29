@@ -1,14 +1,14 @@
 {
   "name": "storeys",
   "productName": "Storeys",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A calm book reader. Every book is a building, and its windows light up as you read.",
   "author": "Storeys",
   "private": true,
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "windows": "electron-builder --win nsis --publish never"
+    "windows": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",

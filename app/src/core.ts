@@ -149,13 +149,31 @@ export interface Found { at: number; length: number; before: string; hit: string
 /** Every place some words appear. Line endings and double spaces in the file don't get in the way. */
 export function findAll(text: string, words: string, max: number): Found[] {
   const q = plain(squash(words)); if (q.length < 2) return []
-  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, ' +'), 'g'), flat = plain(text), out: Found[] = []
+  // From the start of a word, so that “pond” finds ponds but not despondent. Languages without spaces are searched anywhere.
+  const re = new RegExp((/^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{N}]/u.test(q) ? '(?<![\\p{L}\\p{N}])' : '') + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, ' +'), 'gu'), flat = plain(text), out: Found[] = []
   for (let m = re.exec(flat); m && out.length < max; m = re.exec(flat)) {
     const a = m.index, b = a + m[0].length, before = text.slice(Math.max(0, a - 46), a).replace(/\s+/g, ' '), after = text.slice(b, b + 70).replace(/\s+/g, ' ').replace(b + 70 < text.length ? /\s\S*$/ : /$^/, '…')
     out.push({ at: a, length: b - a, before: a > 46 ? before.replace(/^\S*\s/, '') : before, hit: squash(text.slice(a, b)), after })
   }
   return out
 }
+const DEEP = /\b(li[fv]e[sd]?|living|love[sd]?|hearts?|souls?|dreams?|time|worlds?|truth|never|always|nothing|everything|happ(?:y|iness)|free(?:dom)?|beaut(?:y|iful)|death|remember(?:ed)?|forget|hoped?|fears?|alone|friends?|wonder|wis(?:e|dom)|simpl(?:e|icity)|light|dark(?:ness)?|believed?|minds?|human|nature|learn(?:ed|t)?|courage|silence|strange)\b/gi
+/** Sentences that can stand alone, the ones that say the most first. For meeting a line again away from its page. */
+export interface Sentence { at: number; length: number; text: string; /** how much it says on its own */ worth: number }
+export function linesIn(text: string): Sentence[] {
+  const out: Sentence[] = []
+  for (const m of text.matchAll(/(?<=[.!?][”"’']?\s+)[“"]?\p{Lu}[^.!?]{38,135}[.!?][”"]?(?=\s)/gu)) {
+    const raw = m[0], t = squash(raw), open = (t.match(/[“"]/g) ?? []).length, shut = (t.match(/[”"]/g) ?? []).length
+    // Not half of a conversation, a heading that ran into its first sentence, or a sentence cut short by “Mr.”
+    if ((/[“”]/.test(t) ? open !== shut : open % 2) || /\d|_|\*|\[|\p{Lu}{4,}/u.test(t) || /\b(Mr|Mrs|Ms|Dr|St|Prof|No|Vol|\p{Lu})\.$/u.test(t) || /\b(Mr|Mrs|Ms|Dr|St|Prof|No|Vol|\p{Lu})\.\s*$/u.test(text.slice(Math.max(0, m.index - 8), m.index)) || /\n\s*\n/.test(raw)) continue
+    const deep = new Set((t.toLowerCase().match(DEEP) ?? [])).size
+    // “He turned to her” means little without the page around it
+    out.push({ at: m.index, length: raw.length, text: t, worth: deep * 2 - (/^[“"]?(He|She|It|They|His|Her|This|That|These|Those|But|And|Then|So|Or|Here|There|Such)\b/.test(t) ? 2 : 0) - (/[?“”]/.test(t) ? 1 : 0) - (/\b(him|her|them|they|he|she|it)\b/.test(t) ? 1 : 0) - (/\b(said|replied|asked|cried|chapter)\b/i.test(t) ? 2 : 0) })
+  }
+  return out.sort((a, b) => b.worth - a.worth)
+}
+/** The same number for the same words, to choose something that stays all day. */
+export const pickOf = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.codePointAt(0)!) % 1000003; return h }
 /** Names used in a stretch of text, most common first. They help the phone hear names correctly. */
 export function namesIn(text: string, max = 60): string[] {
   const n = new Map<string, number>()
