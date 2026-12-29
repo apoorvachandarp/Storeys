@@ -1,5 +1,6 @@
 # Personal reading data: never commit
 phone-backup/
+.phone-id
 
 # Dependencies and builds
 node_modules/

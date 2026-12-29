@@ -1,11 +1,198 @@
 # Storeys
 
-A book reader for iPhone where every book becomes a building, and its windows light up as you read.
+**A book reader for iPhone where every book becomes a building.** As you read, its windows light up. Say what you're thinking about a passage, and a window turns pink and keeps your voice.
 
-## Status
+![The same street in the morning, afternoon, evening and at night](docs/screenshots/four-skies.png)
 
-Early development. The code is not in this repository yet.
+> **Status:** early development, version 0.1. It isn't on the App Store, so for now you build it yourself with Xcode. On the phone, the app is still called "Reader".
 
-## Planned stack
+**Contents:** [Why Storeys](#why-storeys) · [Screenshots](#screenshots) · [How to use it](#how-to-use-it) · [Charms](#charms) · [Privacy](#privacy) · [Install](#install) · [Limits](#limits) · [For developers](#for-developers) · [Credits](#credits) · [Licence](#licence)
 
-TypeScript, Preact and Vite, wrapped for iOS with Capacitor.
+## Why Storeys
+
+- **See your reading add up.** Each book is a building, and longer books are taller. Your library grows into a street.
+- **Keep what you thought, not just what you highlighted.** Speak or type a thought about any passage. The app calls this a *moment*.
+- **Get back to the exact words.** A moment is tied to the text, not a page number, so it stays put when you change the font or text size.
+- **Find a book by something you said.** Recordings are turned into words on the phone, and you can search them.
+- **Play without pressure.** Reading unlocks 15 small companions. There are no adverts, no purchases and no warnings about missed days.
+- **Read in peace.** Statistics have their own tab and never appear on the page.
+- **Keep it all to yourself.** There is no account, and your books, notes and recordings aren't uploaded.
+
+## Screenshots
+
+These use the four included classics and made-up example notes.
+
+| Your street | Reading | A moment |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/library.png" width="240" alt="Four books as buildings, with lit and pink windows"> | <img src="docs/screenshots/reading.png" width="240" alt="A page of Walden with an underlined moment and the dog on the progress bar"> | <img src="docs/screenshots/moment.png" width="240" alt="A recorded thought with its waveform and words"> |
+| **Windows** | **Journey** | **Charms** |
+| <img src="docs/screenshots/windows.png" width="240" alt="All the windows of a book, with one selected and its two notes listed"> | <img src="docs/screenshots/journey.png" width="240" alt="A week of reading shown as seven buildings"> | <img src="docs/screenshots/charms.png" width="240" alt="The collection of charms, some still locked"> |
+
+## How to use it
+
+### 1. Add a book
+
+<img src="docs/screenshots/welcome.png" width="200" alt="The first screen"> <img src="docs/screenshots/new-building.png" width="200" alt="Walden has become a building with 48 windows">
+
+Tap **Add your first book**, then open an EPUB from your phone or start with one of the free classics: *Walden*, *The Time Machine*, *Frankenstein* or *Alice in Wonderland*. Later, tap **+** in the Library. You can also send an EPUB to the app from Files or Mail.
+
+The book becomes a building with 12 to 48 windows, depending on its length.
+
+### 2. Read
+
+| To do this | Do this |
+|---|---|
+| Turn the page | Tap the right or left edge, or swipe |
+| Open the controls | Tap the middle of the page |
+| Jump to another part | Open the controls, tap a window, then **Go here** |
+| See chapters, bookmarks and notes | Controls, then **Contents** |
+| Search in the book | Controls, then the magnifying glass |
+| Bookmark the page | Controls, then the ribbon |
+
+What the windows mean:
+
+- **Dark:** not read yet
+- **Yellow:** read. The window you're in fills up gradually.
+- **Pink:** holds something you said or wrote
+
+Jumping around never lights a window or loses your place. After a jump, a bar at the top takes you back, or lets you read on from there.
+
+### 3. Keep a moment
+
+<img src="docs/screenshots/choose-passage.png" width="200" alt="A sentence is selected, with Speak, Write, Share, Highlight and Copy"> <img src="docs/screenshots/record.png" width="200" alt="Recording a thought while the passage stays visible">
+
+1. Hold a sentence to choose it. Tap another sentence to stretch the choice.
+2. Tap **Speak** or **Write**. You can also **Highlight**, **Copy** or **Share** the passage, or look up the word you held.
+3. If you're speaking, tap **Keep this moment** when you're done.
+
+The passage gets a pink underline with a small button at the end. Tap it to hear or read your thought again. If the phone hears a word wrongly, tap **Edit**.
+
+In a hurry? Open the controls and tap the red microphone. The thought is attached to the page you're on.
+
+### 4. Find it again
+
+<img src="docs/screenshots/moments.png" width="200" alt="The Moments tab"> <img src="docs/screenshots/all-books.png" width="200" alt="All books, grouped into Reading now and Finished">
+
+- **Moments** lists everything you said or wrote, newest first. Search for a word you remember, then tap a moment to go to its passage.
+- **Search** in the Library covers titles, authors and what you said.
+- **All books** groups your books into Reading now, Finished and Want to read.
+- **Hold a building** to rename or remove the book. You can remove a book and keep its notes.
+
+### 5. Look back
+
+**Journey** shows your week or recent months as buildings. In the weekly view, each window is five minutes of reading. It also brings back an old moment for you to replay.
+
+### 6. Finish a book
+
+<img src="docs/screenshots/finished.png" width="200" alt="Walden finished, fully lit at sunrise"> <img src="docs/screenshots/share-card.png" width="200" alt="A quote on a picture of the street, ready to share">
+
+The building lights up at night, and morning comes with the last window. You can then go through your moments in order and record one last thing to remember the book by.
+
+To share a passage at any time, choose it and tap **Share**. It becomes a tall picture that fits Instagram Stories, in any of the four skies.
+
+### 7. Make it yours
+
+<img src="docs/screenshots/appearance.png" width="200" alt="The Appearance panel with eight colour choices">
+
+Open the controls, then **Appearance**:
+
+- **Colour:** seven page colours, or one that follows the time of day. You can also hide the window frame for a bare page.
+- **Type:** ten choices, including Atkinson Hyperlegible and OpenDyslexic, plus size, spacing and bold.
+- **Layout:** alignment, margins, paragraphs, hyphens and how pages turn (slide, paper fold or instant).
+
+## Charms
+
+A charm sits on your building and walks along the progress bar as you read. Tap it on the street to see the collection.
+
+| Charm | How to unlock it |
+|---|---|
+| Dog | Yours from the start |
+| Cat | Add your first book |
+| Pigeon | Light 10 windows |
+| Snail | Spend an hour with one book |
+| Rabbit | Finish a book in one sitting |
+| Teapot | Read on 5 days in one week |
+| Owl | Read past midnight |
+| Tortoise | Finish a book over 100,000 words |
+| Lantern | Keep 12 moments |
+| Fox | Finish 25 books |
+| Hedgehog | Read on 100 different days |
+| Ghost | Go back to a book after a month away |
+| Robot | Relive 10 old moments |
+| Balloon | Read for 200 hours |
+| Whale | Light 1,000 windows |
+
+## Privacy
+
+- Books, notes, recordings and progress are stored in the app's own folder on your phone.
+- There is no account, tracking or server.
+- Speech is turned into words on the phone. The first time, iOS may download its own language files.
+- Books can contain scripts. The app is set up to stop them from running or reaching the internet.
+- **You are in charge of backups.** At the bottom of **Journey**, use **Back up everything** to save your books, notes, recordings and progress as one file, and **Restore a backup** to bring them back. **Share notes as text** gives you a readable copy of your notes.
+
+## Install
+
+You need a Mac with a recent Xcode (tested with 27.2), [Node.js](https://nodejs.org) 24 or later, and an iPhone with iOS 26 or later.
+
+```sh
+git clone https://github.com/apoorvachandarp/Storeys.git
+cd Storeys/app
+npm install
+npm run ios
+open ios/App/App.xcodeproj
+```
+
+Then, in Xcode:
+
+1. Select the **App** target and open **Signing & Capabilities**.
+2. Choose your own team, and change the bundle identifier to something unique, such as `com.yourname.storeys`.
+3. Choose your iPhone or a simulator, then press **Run**.
+
+With a free Apple account, the app stops opening after 7 days. Run it from Xcode again to renew it. Installing over the old copy keeps your books and notes, but deleting the app deletes them.
+
+## Limits
+
+- **EPUB only.** PDF and MOBI don't work yet.
+- **No copy-protected books,** such as most bought from Kindle or Apple Books.
+- **No fixed-layout books,** such as comics, and no scans without text.
+- **iPhone only,** upright. There is no iPad layout or Android app yet.
+- **No sync** between devices.
+
+## For developers
+
+The app is written in TypeScript with [Preact](https://preactjs.com) and [Vite](https://vite.dev), and wrapped for iPhone with [Capacitor](https://capacitorjs.com). A small Swift plugin handles recording, speech and the dictionary.
+
+Run these from `app/`:
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the app in a browser, for development. Speech to text and the dictionary need the iPhone app. |
+| `npm test` | Tests the rules |
+| `npm run build` | Checks the types and builds the web files |
+| `npm run ios` | Builds, then copies the result into the Xcode project |
+| `npm run selftest` | Makes a build that tests itself on a simulator. **It clears reading history, so never use it on a phone with real books.** |
+
+Where things are:
+
+| Path | What's there |
+|---|---|
+| `app/src/core.ts` | The rules: windows, progress, charms and finding passages. No browser code, so all of it can be tested. |
+| `app/src/app.ts` | What the app knows and everything it can do |
+| `app/src/engine.ts` | Opens and measures books, shows pages, tracks positions |
+| `app/src/ui/` | The screens |
+| `app/src/store.ts`, `backup.ts` | Saving, backing up and restoring |
+| `app/ios/App/App/VoicePlugin.swift` | Recording and speech to text |
+| `app/vendor/foliate-js/` | The reading engine, with small changes listed in `PATCHES.md` |
+| `Refresh Reader.command` | Double-click to test, rebuild and reinstall on your own iPhone. Put the phone's identifier in a file called `.phone-id` next to it first. If you changed the bundle identifier, change it in this script too. |
+
+Progress is measured in characters of text, not pages. That's why changing the type never moves your place, your windows or your moments.
+
+## Credits
+
+- [foliate-js](https://github.com/johnfactotum/foliate-js) by John Factotum displays the books (MIT).
+- The included classics are in the public domain and were prepared from [Project Gutenberg](https://www.gutenberg.org) editions. This project isn't connected with Project Gutenberg.
+- The bundled typefaces come from [Fontsource](https://fontsource.org), under the SIL Open Font License.
+
+## Licence
+
+No licence has been chosen for this project yet, so all rights are reserved for its own code. Third-party parts keep their own licences.

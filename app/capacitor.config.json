@@ -1,0 +1,7 @@
+{
+  "appId": "dev.eveningstreet.reader",
+  "appName": "Reader",
+  "webDir": "dist",
+  "ios": { "contentInset": "never", "backgroundColor": "#200E2B", "scrollEnabled": false },
+  "experimental": { "ios": { "spm": { "swiftToolsVersion": "6.2" } } }
+}
