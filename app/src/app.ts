@@ -2,8 +2,9 @@
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { App as Phone } from '@capacitor/app'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
-import { addSpan, addTime, chapterAt, charmProgress, frontRow, lastUsed, skyAt, squash, windowCount, windowFill, windowOf, windowStart, type Book, type Found, type Moment, type Session, type Span } from './core'
-import { BookError, Reader, measure, type Align, type Drag, type Look, type Page } from './engine'
+import { distinct, addSpan, addTime, chapterAt, charmProgress, frontRow, lastUsed, sameBook, skyAt, squash, windowCount, windowFill, windowOf, windowStart, type Book, type Found, type Moment, type Session, type Span } from './core'
+import { BookError, PictureBook, Reader, measure, pictureAt, type Align, type Drag, type Look, type Page } from './engine'
+import { fromPdf, fromPictures, isPdf, printOf } from './convert'
 import { merge, notesText, pack, sendBackup, sendNotes, unpack } from './backup'
 import { CHARMS, THEMES, TIMES, isDark } from './theme'
 import { audioName, define, stayAwake, voice } from './voice'
@@ -12,11 +13,11 @@ import { isPhone, openedFile, store } from './store'
 export interface Type { size: number; font: string; bold: boolean; align: Align; lead: number; margin: number; para: 'book' | 'indent' | 'space'; hyphens: boolean; spacing: number; openings: boolean; turn: 'slide' | 'fold' | 'instant' }
 export const PLAIN: Type = { size: 21, font: 'gentium', bold: false, align: 'justify', lead: 2, margin: 1, para: 'book', hyphens: true, spacing: 0, openings: true, turn: 'slide' }
 export const LEADS = [1.25, 1.38, 1.55, 1.75, 2]
-export interface Settings extends Type { theme: number; frame: boolean; /** show notes on the page */ notes: boolean; /** ask for a thought after reading */ prompt: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; returned: boolean; seen: string[]; street: string[] }
-interface Draft { id: string; book: string; passage: Pick<Moment, 'section' | 'start' | 'end' | 'quote' | 'before' | 'after'> }
+export interface Settings extends Type { theme: number; frame: boolean; /** has been told how comics work */ comics: boolean; /** show notes on the page */ notes: boolean; /** ask for a thought after reading */ prompt: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; returned: boolean; seen: string[]; street: string[] }
+interface Draft { id: string; book: string; passage: Pick<Moment, 'section' | 'start' | 'end' | 'quote' | 'before' | 'after' | 'spot'> }
 export const S = {
   ready: false, books: [] as Book[], moments: [] as Moment[], sessions: [] as Session[], draft: null as Draft | null,
-  set: { ...PLAIN, theme: -1, frame: true, notes: true, prompt: true, ask: '', open: '', charm: 'dog', returned: false, seen: ['dog'], street: [] } as Settings,
+  set: { ...PLAIN, theme: -1, frame: true, comics: false, notes: true, prompt: true, ask: '', open: '', charm: 'dog', returned: false, seen: ['dog'], street: [] } as Settings,
   time: skyAt(Date.now()), W: innerWidth, H: innerHeight, T: 0, B: 0,
   tab: 'library' as 'library' | 'moments' | 'journey' | 'reader' | 'welcome' | 'choose' | 'built' | 'finish' | 'replay' | 'words',
   sel: '', all: false, finding: false, find: '', q: '', charms: false, charmView: 'dog', months: false, jsel: 6, busy: '', toast: '', justLit: null as null | { id: string; from: number },
@@ -49,7 +50,12 @@ const onPaper = (id: string) => (S.set.notes ? momentsOf(id) : [])
 export const pct = (b: Book, o = b.pos) => Math.min(100, Math.round((100 * o) / b.chars))
 /** The five books in front, in their fixed places. */
 export const street = () => frontRow(S.set.street, shelf()).map((id) => bookOf(id)!)
-const seat = (id = '') => { S.set.street = frontRow(S.set.street, shelf(), id) }
+const seat = (id = '') => {
+  S.set.street = frontRow(S.set.street, shelf(), id)
+  // No two buildings in front share a colour. The ones already there keep theirs.
+  const now = distinct(S.set.street.filter((x) => x !== id).concat(S.set.street.includes(id) ? id : []).map((x) => ({ id: x, color: bookOf(x)!.color })))
+  S.books = S.books.map((b) => (now.has(b.id) && now.get(b.id) !== b.color ? { ...b, color: now.get(b.id)! } : b))
+}
 const latest = () => street().sort((a, b) => lastUsed(b) - lastUsed(a))[0]?.id ?? ''
 export const T = () => TIMES[S.time]!
 export const charmState = () => charmProgress(S.books, S.moments, S.sessions, S.set.returned)
@@ -63,7 +69,7 @@ const flush = () => {
 export const save = (now = false) => { dirty = true; if (now) return flush(); if (!saving) saving = window.setTimeout(() => void flush(), 800); return chain }
 const update = (id: string, x: Partial<Book>) => { S.books = S.books.map((b) => (b.id === id ? { ...b, ...x } : b)) }
 let toastT = 0
-export function say(toast: string) { clearTimeout(toastT); set({ toast }); toastT = window.setTimeout(() => set({ toast: '' }), 3400) }
+export function say(toast: string, ms = 3400) { clearTimeout(toastT); set({ toast }); toastT = window.setTimeout(() => set({ toast: '' }), ms); if (ms > 5000) addEventListener('pointerdown', () => { if (S.toast === toast) set({ toast: '' }) }, { once: true, capture: true }) }
 const buzz = () => { if (isPhone) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}) }
 
 export async function start() {
@@ -103,20 +109,26 @@ export async function addBook(file: Blob, from?: { title: string; author: string
   set({ busy: 'Building it…' })
   const id = crypto.randomUUID()
   try {
-    const m = await measure(file, (f) => set({ busy: `Building it, ${Math.round(f * 100)}%` }))
+    let print: string | undefined, said = -1; const name = (file as File).name, tell = (what: string) => (f: number) => { const n = Math.round(f * 100); if (n !== said) { said = n; set({ busy: `${what}, ${n}%` }) } }
+    void stayAwake(true).catch(() => {})
+    if (await isPdf(file)) { const f = file; print = await printOf(f); file = await fromPdf(f, tell('Turning the PDF into a book')) }
+    const m = await measure(file, tell('Building it')).catch(async (e) => {
+      if (!(e instanceof PictureBook) || print) throw e
+      const f = file; print = await printOf(f); file = await fromPictures(f, tell('Preparing the pictures')); return measure(file)
+    })
     // Some files, mostly automatic scans, don't say what they are. Start from the file's name.
-    const title = from?.title ?? (m.title || fileTitle((file as File).name))
-    const same = S.books.find((b) => b.chars === m.chars && b.words === m.words && (b.title === title || !m.title))
+    const title = from?.title ?? (m.title || fileTitle(name))
+    const same = S.books.find((b) => sameBook(b, { ...m, print }) && (print || b.title === title || !m.title))
     if (same?.gone) { await store.putFile(`books/${same.id}.epub`, file); update(same.id, { gone: undefined, addedAt: Date.now() }); seat(same.id); set({ busy: '', sel: same.id }); await save(true); return bookOf(same.id)! }
     if (same) { set({ busy: '', sel: same.id }); say(`${same.title} is already on your street.`); return null }
     await store.putFile(`books/${id}.epub`, file)
-    const b: Book = { id, title, author: from?.author ?? m.author, words: m.words, chars: m.chars, sections: m.sections, chapters: m.chapters, lang: m.lang, start: m.start, pos: m.begin, color: S.books.length % 5, status: 'want', addedAt: Date.now(), openedAt: 0, spans: m.begin ? [[0, m.begin]] : [], far: m.begin }
+    const b: Book = { id, title, author: from?.author ?? m.author, words: m.words, chars: m.chars, sections: m.sections, chapters: m.chapters, lang: m.lang, start: m.start, pos: m.begin, color: S.books.length % 5, status: 'want', addedAt: Date.now(), openedAt: 0, spans: m.begin ? [[0, m.begin]] : [], far: m.begin, ...(print && { print }) }
     S.books = [...S.books, b]; seat(id); set({ busy: '', sel: id }); await save(true); return b
   } catch (e) {
     console.error(e); set({ busy: '' }); say(e instanceof BookError ? e.message : 'That book couldn’t be added. Check that your phone has free space.'); return null
-  }
+  } finally { if (S.tab !== 'reader') void stayAwake(false).catch(() => {}) }
 }
-const fileTitle = (n = '') => squash(n.replace(/\.epub$/i, '').replace(/[_+]+/g, ' ')) || 'Untitled'
+const fileTitle = (n = '') => squash(n.replace(/\.(epub|pdf)$/i, '').replace(/[_+]+/g, ' ')) || 'Untitled'
 export function editBook(id: string) { const b = bookOf(id); if (b) { stopSound(); set({ edit: id, name: b.title === 'Untitled' ? '' : b.title, by: b.author, editing: true, removing: false }) } }
 export const closeEdit = () => set({ edit: '', editing: false })
 export function saveEdit() { if (!S.name.trim()) return; update(S.edit, { title: squash(S.name), author: squash(S.by) }); closeEdit(); void save(true) }
@@ -155,7 +167,7 @@ export async function restore(file: Blob) {
   try {
     const { kept, read } = await unpack(file), m = merge(S, kept); let lost = 0
     for (const b of kept.books) {
-      const here = m.newBooks.includes(b) ? b : S.books.find((n) => n.gone && (n.id === b.id || (n.chars === b.chars && n.words === b.words))); if (!here || b.gone) continue
+      const here = m.newBooks.includes(b) ? b : S.books.find((n) => n.gone && (n.id === b.id || sameBook(n, b))); if (!here || b.gone) continue
       const f = await read(`books/${b.id}.epub`); if (f) await store.putFile(`books/${here.id}.epub`, f); else { lost++; if (here === b) b.gone = true }
       if (f && here !== b) m.books = m.books.map((x) => (x.id === here.id ? { ...x, gone: undefined } : x))
     }
@@ -177,7 +189,7 @@ export function shown(b: Book) {
   S.set.seen = [...S.set.seen, 'cat']; set({ tab: 'built', sel: b.id }); void save()
 }
 export const pickFile = (after: (b: Book) => void) => {
-  const i = document.createElement('input'); i.type = 'file'; i.accept = '.epub,application/epub+zip'
+  const i = document.createElement('input'); i.type = 'file'; i.accept = '.epub,.pdf,application/epub+zip,application/pdf'
   i.onchange = async () => { const f = i.files?.[0]; if (f) { const b = await addBook(f); if (b) after(b) } }
   i.click()
 }
@@ -228,7 +240,11 @@ function onPage(p: Page) {
   if (S.back !== null) { if (read) strayed++; if (strayed >= 8 || (S.back >= p.start && S.back < p.end)) S.back = null }
   if (S.back === null) { strayed = 0; update(b.id, { pos: p.start, far: Math.max(bookOf(b.id)!.far, p.start) }) }
   set({ page: p }); void save()
+  if (!S.set.comics && reader?.isPicture([p.start, 0])) { S.set.comics = true; say('Double-tap a panel to go panel by panel. Tap a speech bubble to enlarge it. Hold anywhere to leave a note.', 9000) }
 }
+/** Whether the page showing is a picture, and whether it's being read panel by panel. */
+export const comicPage = () => !!S.page && !!reader?.isPicture([S.page.start, 0])
+export const panelByPanel = () => { const on = reader?.guided; hush(); if (on) reader!.stopGuide(); else if (!reader?.startGuide()) say('No separate panels on this page. Pinch to look closer.') }
 /** Makes the page you jumped to your place in the book. */
 export function stay() { const b = cur(), p = S.page; if (!p) return; strayed = 0; update(b.id, { pos: p.start, far: Math.max(b.far, p.start) }); set({ back: null }); void save(true) }
 // ---- turning a page
@@ -288,6 +304,7 @@ export async function turn(dir: 1 | -1) {
   active = Date.now()
   // A tap while the next chapter is still loading is remembered, not lost
   if (reader.busy) { queued = dir; return }
+  if (S.panel === 'quiet' && reader.step(dir)) return
   reader.setPick(null)
   if (dir > 0 && S.page?.last) { if (cur().status !== 'finished') return finishBook(); say('This is the last page.'); return }
   if (S.pick) { reader.setPick(null); set({ pick: null, panel: 'quiet' }) }
@@ -305,6 +322,7 @@ function onTap(x: number, w: number) {
 /** While choosing, tapping another sentence stretches the choice to it. */
 function stretch(s: Span) {
   if (S.panel !== 'pick' || !S.pick) return false
+  if (reader?.isPicture(s)) { reader.setPick(s); set({ pick: s }); return true }
   const p: Span = [Math.min(S.pick[0], s[0]), Math.max(S.pick[1], s[1])], same = p[0] === S.pick[0] && p[1] === S.pick[1]
   const next = same ? s : p; reader?.setPick(next); set({ pick: next }); return true
 }
@@ -330,7 +348,7 @@ export async function copyPick() {
   try { await navigator.clipboard.writeText(`“${t}”\n${[b.title, b.author].filter(Boolean).join(', ')}`); hush(); say('Copied.') } catch (e) { console.warn(e); say('That couldn’t be copied.') }
 }
 export function highlight() {
-  const p = passageNow(); if (!p) return
+  const p = passageNow(); if (!p || p.spot) return
   S.moments = [...S.moments, { id: crypto.randomUUID(), book: S.book, ...p, kind: 'mark', text: '', state: 'done', at: Date.now(), relived: 0 }]; notesOn(); buzz(); hush(); void save(true)
 }
 const notesOn = () => { S.set.notes = true; reader?.setMoments(onPaper(S.book)) }
@@ -374,6 +392,8 @@ export function finishBook() {
 
 // ---- moments
 const passageNow = () => { if (!reader) return null; const s = S.pick ?? reader.firstSentence(); return reader.passage(s) }
+/** Whether the choice, or the open moment, is a place on a picture. */
+export const onPicture = () => !!S.pick && !!reader?.isPicture(S.pick)
 export const quoteAt = (s: Span | null) => squash((s && reader?.passage(s)?.quote) || moment()?.quote || '')
 export async function record() {
   const p = passageNow(); if (!p) return
@@ -417,6 +437,7 @@ async function transcribe(id: string) {
   try { const t = squash(await voice.transcribe(id, names)); patch(id, { text: t, state: t ? 'done' : 'failed' }) } catch (e) { console.warn('transcribe', e); patch(id, { state: 'failed' }) }
   void save()
 }
+export const pictureOf = async (m: Moment) => { try { return await pictureAt(await store.getFile(`books/${m.book}.epub`), m.section, m.start) } catch (e) { console.warn(e); return null } }
 export const retry = (id: string) => void transcribe(id)
 async function recover() {
   for (const x of await voice.recover().catch(() => [])) if (!S.moments.some((m) => m.id === x.id)) {
@@ -439,6 +460,8 @@ export function removeMoment(id: string) {
   S.moments = S.moments.filter((x) => x.id !== id); hush(); reader?.setMoments(onPaper(S.book)); void save(true).then(() => (m.kind === 'voice' ? store.delFile(audioName(id)) : undefined))
 }
 let sound: HTMLAudioElement | null = null, soundOf = ''
+/** The recording that is playing or paused. */
+export const heard = () => soundOf
 export function stopSound() { if (sound) { sound.pause(); URL.revokeObjectURL(sound.src); sound = null } soundOf = ''; S.playing = false; S.prog = 0 }
 export async function play(id: string) {
   if (sound && soundOf === id) { if (sound.paused) { void sound.play(); set({ playing: true }) } else { sound.pause(); set({ playing: false }) } return }

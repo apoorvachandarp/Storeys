@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Evening street prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&family=Gentium+Book+Plus&display=swap">
+<style>
+body{margin:0}
+@keyframes stOut{from{transform:none;opacity:1}80%{opacity:1}}
+@keyframes stOut2{from{transform:none;opacity:1}80%{opacity:1}}
+@keyframes stIn{from{transform:rotateY(-115deg)}}
+@keyframes stIn2{from{transform:rotateY(-115deg)}}
+@keyframes stPop{from{transform:translateY(-14px);opacity:0}}
+@keyframes stUp{from{transform:translateY(80px)}}
+@keyframes stBar{50%{transform:scaleY(.3)}}
+@keyframes stRise{from{transform:translateY(430px)}}
+@keyframes stDawn{0%,45%{opacity:1}}
+@keyframes stSun{0%,45%{transform:translateY(260px)}}
+@keyframes stGlow{0%,96%{opacity:0}}
+@keyframes stLate{0%,85%{opacity:0}}
+@keyframes stLit{0%,40%{opacity:0}55%{opacity:1}65%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){[data-m]{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: {{panel}}; color: #fff; font-family: Gabarito, sans-serif">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+  <div data-m style="position: absolute; left: 0; right: 0; top: 0; height: 556px; overflow: hidden; background: {{sky}}; transition: background .9s">
+    <div data-m aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 210px; background: {{low}}; transition: background .9s"></div>
+    <svg data-m aria-hidden="true" width="390" height="300" style="position: absolute; left: 0; top: 60px; opacity: {{stars}}; transition: opacity .9s" fill="#FFF3C9"><path d="M30 60h3v3h-3zM88 24h2v2h-2zM140 92h3v3h-3zM196 40h2v2h-2zM238 118h3v3h-3zM262 22h3v3h-3zM350 88h2v2h-2zM368 170h3v3h-3zM54 150h2v2h-2zM310 190h2v2h-2zM112 190h2v2h-2zM20 230h3v3h-3zM290 250h2v2h-2z"></path></svg>
+    <button data-m aria-label="Change the time of day. It is {{timeName}}" onClick="{{nextTime}}" style="position: absolute; left: {{sunX}}; top: {{sunY}}; width: {{sunD}}; height: {{sunD}}; border: 0; padding: 0; border-radius: 50%; overflow: hidden; background: {{sunC}}; box-shadow: {{sunS}}; cursor: pointer; transition: box-shadow .9s, left .9s cubic-bezier(.4,0,.2,1), top .9s cubic-bezier(.4,0,.2,1), width .9s, height .9s, background .9s"></button>
+    <svg data-m aria-hidden="true" width="390" height="260" style="position: absolute; left: 0; top: 80px; opacity: {{clouds}}; pointer-events: none; transition: opacity .9s" fill="#fff"><path d="M18 76a16 16 0 0 1 4-31 26 26 0 0 1 49-6 19 19 0 0 1 24 37z"></path><path d="M262 172a14 14 0 0 1 3-27 23 23 0 0 1 43-5 17 17 0 0 1 21 32z"></path></svg>
+    <svg data-m aria-hidden="true" width="390" height="120" style="position: absolute; left: 0; top: 150px; opacity: {{birds}}; pointer-events: none; transition: opacity .9s" fill="none" stroke="#2A2352" stroke-width="3" stroke-linecap="round"><path d="M250 40q8-10 14 0q6-10 14 0M296 66q7-9 12 0q5-9 12 0M232 78q6-8 10 0q4-8 10 0"></path></svg>
+    <button aria-label="See all {{total}} books" onClick="{{openAll}}" style="position: absolute; left: 0; bottom: 0; width: 390px; height: 350px; padding: 0; border: 0; background: transparent; pointer-events: none; cursor: pointer"><svg aria-hidden="true" width="390" height="350" style="display: block"><path data-m d="{{farD}}" fill="{{far}}" style="pointer-events: auto; transition: fill .9s"></path><path d="{{farL}}" fill="#FFE79A" opacity=".85"></path></svg></button>
+
+    <div style="position: absolute; left: 0; right: 0; top: 66px; bottom: 0; overflow: hidden; pointer-events: none">
+      <div style="position: relative; width: 390px; height: 490px">
+        <sc-for list="{{recent}}" as="b" hint-placeholder-count="5">
+          <button data-m aria-label="{{b.label}}" aria-pressed="{{b.on}}" onClick="{{b.pick}}" style="position: absolute; left: {{b.x}}; bottom: 0; width: 78px; height: {{b.h}}; padding: 0; box-sizing: border-box; border: {{b.border}}; border-bottom: 0; background: {{b.bg}}; color: {{b.ink}}; cursor: pointer; pointer-events: auto; transition: background .9s">
+            <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 6px; background: {{b.ledge}}"></span>
+            <svg aria-hidden="true" width="78" height="{{b.wh}}" style="position: absolute; left: 0; bottom: 40px" stroke-width="2" stroke-linejoin="round">
+              <path d="{{b.dark}}" fill="#fff" stroke="#fff" opacity=".16"></path>
+              <path d="{{b.lit}}" fill="#FFE79A" stroke="#FFE79A"></path>
+              <path d="{{b.pink}}" fill="#FF5470" stroke="#FF5470"></path>
+              <path data-m d="{{b.fresh}}" fill="#FFE79A" stroke="#FFE79A" style="animation: stLit 1.6s ease-out"></path>
+            </svg>
+            <span style="position: absolute; left: 2px; right: 2px; bottom: 0; height: 36px; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 13px/1.1 Gabarito, sans-serif; letter-spacing: -.2px">{{b.title}}</span>
+          </button>
+        </sc-for>
+        <button data-m aria-label="Your charm, {{charm.name}}. Open charms" onClick="{{openCharms}}" style="position: absolute; left: {{catX}}; bottom: {{catY}}; width: 50px; height: 50px; border: 0; padding: 0; background: transparent; pointer-events: auto; cursor: pointer; transition: left .5s cubic-bezier(.5,0,.3,1), bottom .5s cubic-bezier(.3,1.5,.5,1)"><svg aria-hidden="true" width="50" height="50" viewBox="-3 -4 54 54" style="display: block; overflow: visible"><path d="{{charm.all}}" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"></path><sc-for list="{{charm.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for><path d="M46-6h8l-6 8h6M54-20h10l-8 10h8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity="{{stars}}"></path></svg></button>
+      </div>
+    </div>
+
+    <div style="position: absolute; left: 22px; right: 10px; top: 28px; height: 56px; display: flex; align-items: center; justify-content: space-between; color: {{ink}}; pointer-events: none">
+      <h1 style="margin: 0; font: 800 36px/1 Gabarito, sans-serif">Library</h1>
+      <div style="display: flex"><button aria-label="Search your library" onClick="{{openFind}}" style="width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto"><svg aria-hidden="true" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"></circle><path d="M18 18l6 6"></path></svg></button><button aria-label="Add a book" onClick="{{add}}" style="width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto"><svg aria-hidden="true" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M14 5v18M5 14h18"></path></svg></button></div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 556px; height: 212px">
+    <div style="display: flex; padding: 8px 12px 0">
+      <span style="flex: 1; padding-left: 10px; font: 600 15px/44px Gabarito, sans-serif">{{streetName}}</span><button onClick="{{openAll}}" style="height: 44px; padding: 0 10px; border: 0; background: transparent; color: #FFE79A; font: 700 15px Gabarito, sans-serif; display: flex; align-items: center; gap: 6px; cursor: pointer">{{allName}}<svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"></path></svg></button>
+    </div>
+    <div style="padding: 6px 22px 0; height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <div style="min-width: 0"><div style="font: 700 24px/1.1 Gabarito, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{selTitle}}</div><div style="margin-top: 4px; font: 500 14px/1.2 Gabarito, sans-serif; color: #E6DDF0">{{selNote}}</div></div>
+      <button onClick="{{read}}" style="flex: none; height: 50px; padding: 0 18px; border: 0; border-radius: 10px; background: #FFE79A; color: #200E2B; font: 700 16px Gabarito, sans-serif; cursor: pointer">{{readName}}</button>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 72px; background: #C9B6FF; color: #200E2B; display: flex; align-items: stretch">
+      <sc-if value="{{selHas}}" hint-placeholder-val="{{ true }}">
+        <button aria-label="{{playLabel}}" onClick="{{playSel}}" style="flex: none; width: 72px; border: 0; background: #E0210B; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="{{playIcon}}"></path></svg></button>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px">
+          <div aria-hidden="true" style="height: 34px; display: flex; align-items: center; gap: 2px; padding-left: 10px"><sc-for list="{{wave}}" as="w" hint-placeholder-count="36"><span style="flex: 1; height: {{w.h}}; background: {{w.c}}"></span></sc-for></div>
+          <div style="padding-left: 10px; font: 600 14px/1.2 Gabarito, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{selSaid}}</div>
+        </div>
+        <button onClick="{{goSel}}" style="flex: none; width: 92px; border: 0; background: transparent; color: inherit; font: 700 15px Gabarito, sans-serif; cursor: pointer">Go to page</button>
+      </sc-if>
+      <sc-if value="{{selNone}}" hint-placeholder-val="{{ false }}"><div style="padding: 0 22px; display: flex; align-items: center; font: 600 16px/1.3 Gabarito, sans-serif">Your voice will light a pink window here.</div></sc-if>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{isMoments}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; left: 0; right: 0; top: 0; bottom: 76px; overflow-y: auto; scrollbar-width: none; background: #C9B6FF; color: #200E2B">
+    <h1 style="margin: 0; padding: 38px 22px 16px; font: 800 36px/1 Gabarito, sans-serif">Moments</h1>
+    <div style="padding: 0 22px 12px"><input id="find" aria-label="Search what you said" placeholder="Search what you said" value="{{query}}" onChange="{{search}}" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: #200E2B; font: 500 17px Gabarito, sans-serif"></div>
+    <sc-for list="{{found}}" as="m" hint-placeholder-count="5">
+      <button onClick="{{m.go}}" style="width: 100%; min-height: 84px; padding: 14px 22px; border: 0; border-top: 2px solid #200E2B; background: transparent; color: inherit; display: flex; gap: 14px; text-align: left; cursor: pointer">
+        <span aria-hidden="true" style="flex: none; margin-top: 4px; width: 14px; height: 14px; border-radius: 2px; background: #E0210B"></span>
+        <span style="flex: 1; min-width: 0"><span style="display: block; font: 600 17px/1.35 Gabarito, sans-serif">{{m.text}}</span><span style="display: block; margin-top: 5px; font: 500 14px/1.3 Gabarito, sans-serif">{{m.book}}, {{m.at}} in</span></span>
+      </button>
+    </sc-for>
+    <sc-if value="{{noneFound}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 20px 22px; font: 600 17px/1.4 Gabarito, sans-serif">{{emptyMoments}}</p></sc-if>
+  </div>
+</sc-if>
+
+<sc-if value="{{isJourney}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; left: 0; right: 0; top: 0; bottom: 76px; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; background: {{panel}}; color: #fff">
+    <div style="position: relative; height: 468px; overflow: hidden; background: {{sky}}; color: {{ink}}">
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: {{low}}"></div>
+      <h1 style="position: absolute; left: 22px; top: 38px; margin: 0; font: 800 36px/1 Gabarito, sans-serif">Journey</h1>
+      <div style="position: absolute; left: 12px; top: 82px; display: flex"><sc-for list="{{spans}}" as="t" hint-placeholder-count="2"><button onClick="{{t.go}}" aria-pressed="{{t.on}}" style="height: 44px; padding: 0 10px; border: 0; background: transparent; color: inherit; font: 700 16px Gabarito, sans-serif; text-decoration: {{t.line}}; text-decoration-thickness: 3px; text-underline-offset: 6px; cursor: pointer">{{t.name}}</button></sc-for></div>
+      <div style="position: absolute; left: 22px; right: 22px; top: 134px"><div style="font: 700 24px/1.15 Gabarito, sans-serif">{{jHead}}</div><div style="margin-top: 4px; font: 500 16px/1.3 Gabarito, sans-serif">{{jNote}}</div></div>
+      <sc-for list="{{cols}}" as="c" hint-placeholder-count="7"><button onClick="{{c.pick}}" aria-label="{{c.label}}" aria-pressed="{{c.on}}" style="position: absolute; left: {{c.x}}; bottom: 0; width: 56px; height: {{c.h}}; padding: 0; border: 0; background: {{c.bg}}; color: #fff; cursor: pointer"><span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 6px; background: rgba(255,255,255,.22)"></span><svg aria-hidden="true" width="56" height="{{c.wh}}" style="position: absolute; left: 0; bottom: 48px" stroke-width="2" stroke-linejoin="round"><path d="{{c.dark}}" fill="#fff" stroke="#fff" opacity=".16"></path><path d="{{c.lit}}" fill="#FFE79A" stroke="#FFE79A"></path></svg><span style="position: absolute; left: 0; right: 0; bottom: 6px; font: 600 14px/1.25 Gabarito, sans-serif">{{c.name}}<br>{{c.amount}}</span></button></sc-for>
+      <svg data-m aria-hidden="true" width="44" height="44" viewBox="-3 -3 54 54" style="position: absolute; left: {{jX}}; bottom: {{jY}}; overflow: visible; pointer-events: none; transition: left .5s cubic-bezier(.5,0,.3,1), bottom .5s cubic-bezier(.3,1.5,.5,1)"><path d="{{charm.all}}" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"></path><sc-for list="{{charm.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for></svg>
+    </div>
+    <div style="padding: 12px 22px 24px; font: 500 15px/1.35 Gabarito, sans-serif">{{jKey}}</div>
+
+    <div style="background: #C9B6FF; color: #200E2B">
+      <div style="padding: 20px 22px 6px"><h2 style="margin: 0; font: 700 21px/1.2 Gabarito, sans-serif">Two months ago you said</h2><p style="margin: 8px 0 4px; font: 600 19px/1.35 Gabarito, sans-serif">I’m on the creature’s side now.</p><div style="font: 500 15px/1.3 Gabarito, sans-serif">Frankenstein, on a Tuesday night</div></div>
+      <div style="height: 72px; display: flex; align-items: stretch"><button aria-label="{{playLabel}}" onClick="{{play}}" style="flex: none; width: 72px; border: 0; background: #E0210B; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="{{playIcon}}"></path></svg></button><div aria-hidden="true" style="flex: 1; display: flex; align-items: center; gap: 3px; padding: 12px 0 12px 12px"><sc-for list="{{big}}" as="b" hint-placeholder-count="44"><span style="flex: 1; height: {{b.h}}; background: {{b.c}}"></span></sc-for></div></div>
+    </div>
+
+    <button onClick="{{openAll}}" aria-label="{{yearCount}} books finished this year. See all books" style="display: block; width: 100%; padding: 26px 22px 0; border: 0; background: transparent; color: #fff; text-align: left; cursor: pointer"><span style="display: block; font: 700 21px/1.2 Gabarito, sans-serif">{{yearCount}} books finished this year</span><svg aria-hidden="true" width="346" height="66" viewBox="0 38 346 66" style="display: block; margin-top: 12px"><sc-for list="{{year}}" as="y" hint-placeholder-count="5"><path d="{{y.d}}" fill="{{y.c}}"></path></sc-for><path d="{{yearL}}" fill="#FFE79A"></path><path d="{{yearP}}" fill="#FF5470"></path></svg></button>
+    <div style="margin: 0 22px; padding-top: 10px; border-top: 4px solid #C9B6FF; font: 500 15px/1.35 Gabarito, sans-serif">145 hours, 96 days with a book in your hand.</div>
+
+    <h2 style="margin: 0; padding: 32px 22px 12px; font: 700 21px/1.2 Gabarito, sans-serif">Almost half of it at night</h2>
+    <div style="padding: 0 22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px"><sc-for list="{{skies}}" as="k" hint-placeholder-count="4"><div style="text-align: center; font: 600 14px/1.3 Gabarito, sans-serif"><div style="position: relative; height: 96px; margin-bottom: 6px; overflow: hidden; border-radius: 4px; background: {{k.sky}}; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25)"><div aria-hidden="true" style="position: absolute; left: 50%; bottom: {{k.up}}; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: {{k.sun}}; box-shadow: {{k.moon}}"></div><div style="position: absolute; left: 0; right: 0; top: 8px; color: {{k.ink}}; font: 800 21px/1 Gabarito, sans-serif">{{k.share}}</div></div>{{k.name}}</div></sc-for></div>
+
+    <h2 style="margin: 0; padding: 32px 22px 12px; font: 700 21px/1.2 Gabarito, sans-serif">Nearly yours</h2>
+    <div style="padding: 0 22px 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px"><sc-for list="{{nearly}}" as="c" hint-placeholder-count="3"><button onClick="{{c.go}}" aria-label="{{c.name}}. {{c.how}} {{c.note}}" style="padding: 0; border: 0; background: transparent; color: #fff; cursor: pointer"><span style="display: flex; align-items: flex-end; justify-content: center; height: 86px; border-radius: 6px; background: linear-gradient(to top, #FFE79A {{c.fill}}, rgba(255,255,255,.14) {{c.fill}})"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 48 48" style="overflow: visible"><sc-for list="{{c.p}}" as="q" hint-placeholder-count="3"><path d="{{q.d}}" fill="#0B0714"></path></sc-for></svg></span><span style="display: block; margin-top: 7px; font: 600 15px/1.25 Gabarito, sans-serif">{{c.name}}<br>{{c.note}}</span></button></sc-for></div>
+  </div>
+</sc-if>
+
+<sc-if value="{{isAll}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; left: 0; right: 0; top: 0; bottom: 76px; background: {{sky}}; color: {{ink}}">
+    <div style="position: absolute; left: 0; right: 0; top: 84px; bottom: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 104px; box-sizing: border-box">
+      <sc-for list="{{shelves}}" as="g" hint-placeholder-count="3">
+        <h2 style="margin: 0; padding: 14px 22px 10px; font: 700 21px/1.2 Gabarito, sans-serif">{{g.name}}, {{g.count}}</h2>
+        <div style="padding: 0 10px 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 14px; align-items: end">
+          <sc-for list="{{g.items}}" as="b" hint-placeholder-count="5"><button onClick="{{b.choose}}" aria-label="{{b.label}}" aria-pressed="{{b.on}}" style="position: relative; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; display: block">
+            <svg aria-hidden="true" width="47" height="{{b.ch}}" viewBox="0 0 78 {{b.H}}" style="display: block; margin: 0 auto; overflow: visible"><path d="{{b.wall}}" fill="{{b.fill}}" stroke="{{b.edge}}" stroke-width="3" stroke-dasharray="{{b.dash}}"></path><path d="M0 0h78v6H0z" fill="{{b.ledge}}"></path><g transform="translate(0 14)" stroke-width="2" stroke-linejoin="round"><path d="{{b.dark}}" fill="#fff" stroke="#fff" opacity=".16"></path><path d="{{b.lit}}" fill="#FFE79A" stroke="#FFE79A"></path><path d="{{b.pink}}" fill="#FF5470" stroke="#FF5470"></path></g></svg>
+            <span aria-hidden="true" style="display: block; height: 4px; background: {{ink}}"></span>
+            <span style="display: flex; align-items: center; justify-content: center; height: 32px; margin: 4px 2px 0; border-radius: 4px; background: {{b.tag}}; color: {{b.tagInk}}; font: 600 13px/1.1 Gabarito, sans-serif; letter-spacing: -.2px">{{b.title}}</span>
+          </button></sc-for>
+        </div>
+      </sc-for>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: 84px; padding: 28px 10px 0 6px; box-sizing: border-box; display: flex; align-items: center; background: {{sky}}"><button aria-label="Back to your street" onClick="{{closeAll}}" style="width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto"><svg aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><h1 style="flex: 1; margin: 0; font: 800 30px/1 Gabarito, sans-serif">{{allName}}</h1><div style="display: flex"><button aria-label="Search your library" onClick="{{openFind}}" style="width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto"><svg aria-hidden="true" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"></circle><path d="M18 18l6 6"></path></svg></button><button aria-label="Add a book" onClick="{{add}}" style="width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto"><svg aria-hidden="true" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M14 5v18M5 14h18"></path></svg></button></div></div>
+    <sc-if value="{{chosen}}" hint-placeholder-val="{{ false }}"><div data-m style="position: absolute; left: 0; right: 0; bottom: 0; height: 88px; padding: 0 22px; box-sizing: border-box; background: {{panel}}; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; animation: stUp .22s ease-out"><div style="min-width: 0"><div style="font: 700 21px/1.15 Gabarito, sans-serif">{{selTitle}}</div><div style="margin-top: 3px; font: 500 14px/1.25 Gabarito, sans-serif">{{selAuthor}}. {{selNote}}</div></div><button onClick="{{read}}" style="flex: none; height: 50px; padding: 0 18px; border: 0; border-radius: 10px; background: #FFE79A; color: #200E2B; font: 700 16px Gabarito, sans-serif; cursor: pointer">{{readName}}</button></div></sc-if>
+  </div>
+</sc-if>
+
+<sc-if value="{{isWelcome}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: {{sky}}; color: {{ink}}">
+    <div aria-hidden="true" style="position: absolute; left: {{sunX}}; top: {{sunY}}; width: {{sunD}}; height: {{sunD}}; border-radius: 50%; background: {{sunC}}; box-shadow: {{sunS}}"></div>
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 250px; height: 150px; background: {{low}}"></div>
+    <h1 style="position: absolute; left: 24px; right: 40px; top: 56px; margin: 0; font: 800 42px/1.04 Gabarito, sans-serif; letter-spacing: -.6px">Every book you read becomes a building</h1>
+    <svg aria-hidden="true" width="390" height="300" style="position: absolute; left: 0; bottom: 250px" fill="none" stroke="{{ink}}" stroke-width="2.5" stroke-dasharray="8 7"><path d="M156 300V66h78v234"></path><path opacity=".3" d="M78 300V140h78M0 300v-90h78M234 180h78v120M312 110h78"></path></svg>
+    <svg aria-hidden="true" width="60" height="60" viewBox="-3 -3 54 54" style="position: absolute; left: 165px; bottom: 480px; overflow: visible"><path d="{{charm.all}}" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"></path><sc-for list="{{charm.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for></svg>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 250px; padding: 22px 24px 0; box-sizing: border-box; background: {{panel}}; color: #fff"><p style="margin: 0 0 20px; font: 500 18px/1.4 Gabarito, sans-serif">Read, and its windows light up. Say what you’re thinking, and a window turns pink and keeps your voice.</p><button onClick="{{toChoose}}" style="width: 100%; height: 56px; border: 0; border-radius: 10px; background: #FFE79A; color: #200E2B; font: 700 18px Gabarito, sans-serif; cursor: pointer">Add your first book</button></div>
+  </div>
+</sc-if>
+
+<sc-if value="{{isChoose}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: {{panel}}; color: #fff">
+    <div style="padding: 26px 10px 0 6px; display: flex; align-items: center"><button aria-label="Back" onClick="{{toWelcome}}" style="width: 48px; height: 48px; padding: 12px; border: 0; background: transparent; color: #fff; cursor: pointer"><svg aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><h1 style="margin: 0; font: 800 30px/1 Gabarito, sans-serif">Choose a book</h1></div>
+    <div style="padding: 22px 24px 0"><button onClick="{{pickFile}}" style="width: 100%; height: 56px; border: 0; border-radius: 10px; background: #FFE79A; color: #200E2B; font: 700 18px Gabarito, sans-serif; cursor: pointer">Open one from this iPhone</button><p style="margin: 12px 0 0; font: 500 16px/1.4 Gabarito, sans-serif">Any EPUB without copy protection. It stays on your phone and is never uploaded.</p></div>
+    <h2 style="margin: 0; padding: 34px 24px 6px; font: 700 21px/1.2 Gabarito, sans-serif">Or start with a classic, free</h2>
+    <sc-for list="{{starters}}" as="b" hint-placeholder-count="4"><button onClick="{{b.build}}" style="width: 100%; height: 100px; padding: 0 24px; border: 0; background: transparent; color: #fff; display: flex; align-items: flex-end; gap: 18px; text-align: left; cursor: pointer"><svg aria-hidden="true" width="33" height="{{b.sh}}" viewBox="0 0 78 {{b.H}}" style="flex: none"><path d="{{b.wall}}" fill="{{b.color}}"></path><path d="M0 0h78v6H0z" fill="#fff" opacity=".25"></path><path transform="translate(0 14)" d="{{b.every}}" fill="#FFE79A"></path></svg><span style="flex: 1; padding-bottom: 6px"><span style="display: block; font: 700 20px/1.15 Gabarito, sans-serif">{{b.title}}</span><span style="display: block; margin-top: 3px; font: 500 15px/1.25 Gabarito, sans-serif; color: #E6DDF0">{{b.author}}, {{b.long}}</span></span></button></sc-for>
+  </div>
+</sc-if>
+
+<sc-if value="{{isBuilt}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: {{sky}}; color: {{ink}}; overflow: hidden">
+    <div aria-hidden="true" style="position: absolute; left: {{sunX}}; top: {{sunY}}; width: {{sunD}}; height: {{sunD}}; border-radius: 50%; background: {{sunC}}; box-shadow: {{sunS}}"></div>
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 266px; height: 150px; background: {{low}}"></div>
+    <h1 style="position: absolute; left: 24px; right: 24px; top: 46px; margin: 0; font: 800 36px/1.06 Gabarito, sans-serif">{{nb.title}} is on your street</h1>
+    <div style="position: absolute; left: 0; right: 0; bottom: 266px; height: 430px; overflow: hidden; pointer-events: none"><div data-m style="position: absolute; left: 0; right: 0; bottom: 0; animation: stRise 1.5s cubic-bezier(.2,.7,.25,1)"><svg aria-hidden="true" width="62" height="62" viewBox="-3 -3 54 54" style="display: block; margin: 0 auto -5px; overflow: visible"><path d="{{charm.all}}" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"></path><sc-for list="{{charm.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for></svg><svg aria-hidden="true" width="117" height="{{nb.bh}}" viewBox="0 0 78 {{nb.H}}" style="display: block; margin: 0 auto"><path d="{{nb.wall}}" fill="{{nb.color}}"></path><path d="M0 0h78v6H0z" fill="#fff" opacity=".25"></path><path transform="translate(0 14)" d="{{nb.every}}" fill="#fff" opacity=".18"></path></svg></div></div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 266px; padding: 20px 24px 0; box-sizing: border-box; background: {{panel}}; color: #fff"><div style="font: 600 18px/1.35 Gabarito, sans-serif">{{nb.n}} windows to light, {{nb.long}}.</div><div style="margin: 14px 0 18px; display: flex; align-items: center; gap: 14px; font: 500 16px/1.35 Gabarito, sans-serif"><svg aria-hidden="true" width="54" height="54" viewBox="-3 -3 54 54" style="flex: none; overflow: visible"><path d="{{dog.all}}" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"></path><sc-for list="{{dog.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for></svg><span>You’ve unlocked the dog, for adding your first book.</span></div><button onClick="{{startNew}}" style="width: 100%; height: 56px; border: 0; border-radius: 10px; background: #FFE79A; color: #200E2B; font: 700 18px Gabarito, sans-serif; cursor: pointer">Start reading</button></div>
+  </div>
+</sc-if>
+
+<sc-if value="{{isFinish}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: #BFE4EE; color: #2A2352; overflow: hidden">
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 262px; height: 190px; background: #FFE0B8"></div>
+    <div data-m aria-hidden="true" style="position: absolute; left: 212px; bottom: 330px; width: 150px; height: 150px; border-radius: 50%; background: #FFC94D; animation: stSun 3.4s cubic-bezier(.3,0,.2,1)"></div>
+    <div data-m aria-hidden="true" style="position: absolute; inset: 0; background: #10163A; opacity: 0; animation: stDawn 3.4s ease-in"></div>
+    <svg aria-hidden="true" width="390" height="190" style="position: absolute; left: 0; bottom: 262px" fill="#F2C6A6"><path d="M0 190V80h34V52h38v60h30V38h28V20h22v70h40V60h44v50h26V30h36v52h30V66h34V96h28v94z"></path></svg>
+    <svg data-m aria-hidden="true" width="390" height="190" style="position: absolute; left: 0; bottom: 262px; opacity: 0; animation: stDawn 3.4s ease-in" fill="#232C63"><path d="M0 190V80h34V52h38v60h30V38h28V20h22v70h40V60h44v50h26V30h36v52h30V66h34V96h28v94z"></path></svg>
+    <div style="position: absolute; left: 0; right: 0; bottom: 262px"><svg aria-hidden="true" width="66" height="66" viewBox="-3 -3 54 54" style="display: block; margin: 0 auto -5px; overflow: visible"><path d="{{charm.all}}" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"></path><sc-for list="{{charm.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for></svg><svg role="img" aria-label="Every window of Walden is lit" width="136" height="356" viewBox="0 0 78 204" style="display: block; margin: 0 auto"><path d="M0 0h78v204H0z" fill="#1F7079"></path><path d="M0 0h78v6H0z" fill="#fff" opacity=".25"></path><g transform="translate(0 14)"><sc-for list="{{finRows}}" as="w" hint-placeholder-count="9"><g><path d="{{w.all}}" fill="#fff" opacity=".18"></path><path data-m d="{{w.lit}}" fill="#FFE79A" style="animation: stGlow {{w.t}} linear"></path><path data-m d="{{w.pink}}" fill="#FF5470" style="animation: stGlow {{w.t}} linear"></path></g></sc-for></g></svg></div>
+    <h1 data-m style="position: absolute; left: 24px; right: 24px; top: 46px; margin: 0; white-space: nowrap; font: 800 36px/1.1 Gabarito, sans-serif; animation: stLate 3.6s ease-out">You finished Walden</h1>
+    <p data-m style="position: absolute; left: 24px; right: 24px; top: 98px; margin: 0; font: 600 18px/1.35 Gabarito, sans-serif; animation: stLate 3.8s ease-out">7 hours over 41 days</p>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 262px; padding: 18px 24px 0; box-sizing: border-box; background: #2A2352; color: #fff"><div style="margin-bottom: 16px; display: flex; align-items: center; gap: 14px; font: 500 16px/1.35 Gabarito, sans-serif"><svg aria-hidden="true" width="54" height="54" viewBox="-3 -3 54 54" style="flex: none; overflow: visible"><path d="{{fox.all}}" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"></path><sc-for list="{{fox.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for></svg><span>Your 25th book this year. You’ve unlocked the fox.</span></div><button onClick="{{toReplay}}" style="width: 100%; height: 56px; border: 0; border-radius: 10px; background: #FFE79A; color: #200E2B; font: 700 18px Gabarito, sans-serif; cursor: pointer">Hear your {{momentCount}} moments</button><button onClick="{{finishHome}}" style="margin-top: 8px; width: 100%; height: 48px; border: 0; background: transparent; color: #fff; font: 700 16px Gabarito, sans-serif; cursor: pointer">Back to your street</button></div>
+  </div>
+</sc-if>
+
+<sc-if value="{{isReplay}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: #C9B6FF; color: #200E2B">
+    <div aria-hidden="true" style="position: absolute; left: 22px; right: 22px; top: 26px; display: flex; gap: 6px"><sc-for list="{{steps}}" as="k" hint-placeholder-count="4"><span style="flex: 1; height: 14px; border-radius: 2px; background: {{k.c}}"></span></sc-for></div>
+    <div style="position: absolute; left: 22px; right: 8px; top: 46px; height: 48px; display: flex; align-items: center; justify-content: space-between; font: 700 17px Gabarito, sans-serif"><span>Walden, {{rAt}}% in</span><button aria-label="Close" onClick="{{toWords}}" style="width: 48px; height: 48px; padding: 11px; border: 0; background: transparent; color: inherit; cursor: pointer"><svg aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l16 16M21 5L5 21"></path></svg></button></div>
+    <div style="position: absolute; left: 0; right: 0; top: 104px; height: 250px; padding: 0 24px; box-sizing: border-box; background: #FFF1D6; color: #2A2352; display: flex; align-items: center"><p lang="en" style="margin: 0; font: 22px/1.5 'Gentium Book Plus', Georgia, serif; text-decoration: underline solid 3px #E0304F; text-decoration-skip-ink: none; text-underline-offset: 5px">{{rQuote}}</p></div>
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 378px; height: 110px; display: flex; align-items: center; gap: 4px"><sc-for list="{{big}}" as="b" hint-placeholder-count="44"><span style="flex: 1; height: {{b.h}}; background: {{b.c}}"></span></sc-for></div>
+    <div style="position: absolute; left: 24px; right: 24px; top: 510px"><p style="margin: 0; font: 700 25px/1.28 Gabarito, sans-serif">{{rText}}</p><div style="margin-top: 10px; font: 500 16px/1.3 Gabarito, sans-serif">{{rWhen}}</div></div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 92px; display: flex; background: #200E2B"><button aria-label="{{playLabel}}" onClick="{{play}}" style="width: 110px; border: 0; background: #E0210B; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="{{playIcon}}"></path></svg></button><button onClick="{{rNext}}" style="flex: 1; border: 0; background: transparent; color: #fff; font: 700 19px Gabarito, sans-serif; cursor: pointer">{{rNextName}}</button></div>
+  </div>
+</sc-if>
+
+<sc-if value="{{isWords}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: #1F7079; color: #fff">
+    <h1 style="position: absolute; left: 24px; right: 40px; top: 56px; margin: 0; font: 800 42px/1.04 Gabarito, sans-serif; letter-spacing: -.6px">What will you remember about it?</h1>
+    <p style="position: absolute; left: 24px; right: 40px; top: 200px; margin: 0; font: 500 18px/1.4 Gabarito, sans-serif">{{wNote}}</p>
+    <svg aria-hidden="true" width="300" height="330" viewBox="0 0 150 165" style="position: absolute; left: 45px; top: 290px"><path d="M12 6h54v64H12zM84 6h54v64H84zM12 86h54v64H12z" fill="#FFE79A"></path><path d="M78 80h66v76H78z" fill="#200E2B"></path><path d="M84 86h54v64H84z" fill="{{wWin}}"></path><path d="M6 72h66v4H6zM78 72h66v4H78zM6 152h66v4H6zM72 156h78v5H72z" fill="#fff" opacity=".3"></path></svg>
+    <svg aria-hidden="true" width="92" height="92" viewBox="-3 -3 54 54" style="position: absolute; left: 221px; top: 500px; overflow: visible"><path d="{{charm.all}}" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"></path><sc-for list="{{charm.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for></svg>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 176px; display: flex; flex-direction: column; background: #200E2B"><button onClick="{{wRec}}" style="height: 104px; border: 0; background: #E0210B; color: #fff; font: 700 20px Gabarito, sans-serif; display: flex; align-items: center; justify-content: center; gap: 14px; cursor: pointer"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>{{wName}}</button><button onClick="{{finishHome}}" style="flex: 1; border: 0; background: transparent; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Not now</button></div>
+  </div>
+</sc-if>
+
+<sc-if value="{{tabs}}" hint-placeholder-val="{{ true }}">
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 76px; padding: 0 12px 12px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; background: {{panel}}">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="3"><button onClick="{{n.go}}" aria-pressed="{{n.on}}" style="height: 46px; padding: 0 18px; border: 0; border-radius: 10px; background: {{n.bg}}; color: #fff; font: 700 16px Gabarito, sans-serif; cursor: pointer">{{n.name}}</button></sc-for>
+  </div>
+</sc-if>
+
+<sc-if value="{{isReader}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; overflow: hidden; background: {{wall}}; color: {{fg}}">
+    <div onPointerDown="{{down}}" onPointerUp="{{up}}" onPointerCancel="{{cancel}}" style="position: absolute; left: {{fSide}}; right: {{fSide}}; top: {{fTop}}; bottom: {{fSill}}; overflow: hidden; border-radius: 8px; background: {{bg}}; perspective: 1500px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">
+      <sc-for list="{{sheets}}" as="s" hint-placeholder-count="1">
+        <div data-m style="position: absolute; left: 0; right: 0; top: 0; bottom: {{fFoot}}; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; background: {{bg}}; transform-origin: left center; transform: {{s.tf}}; opacity: {{s.op}}; pointer-events: {{s.pe}}; animation: {{s.an}}">
+          <sc-if value="{{s.opener}}" hint-placeholder-val="{{ false }}">
+            <svg role="img" aria-label="The windows of Walden, with the one for this chapter lit and your charm inside" width="100%" height="228" viewBox="0 50 370 228" preserveAspectRatio="xMidYMid slice" style="display: block; background: {{wall2}}"><path d="M-34 -30h92v104h-92zM86 -30h92v104H86zM206 -30h92v104h-92zM326 -30h92v104h-92zM206 118h92v116h-92zM326 118h92v116h-92z" fill="#fff" opacity=".15"></path><path d="M-34 118h92v116h-92z" fill="#FFE79A"></path><path d="M78 108h108v128H78z" fill="#200E2B"></path><path d="M86 116h92v112H86z" fill="#FFF0B3"></path><path d="M86 116h22c0 40-6 66-22 78zM178 116h-22c0 40 6 66 22 78z" fill="#FF5470"></path><path d="M70 228h124v12H70zM-42 234h108v8H-42zM198 234h108v8H198zM318 234h108v8H318z" fill="#fff" opacity=".3"></path><g transform="translate(100 162) scale(1.375)"><sc-for list="{{charm.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for></g></svg>
+            <h2 style="margin: 0; padding: 22px 24px 0; font: 800 33px/1.06 Gabarito, sans-serif; letter-spacing: -.4px">Where I Lived, and What I Lived For</h2>
+          </sc-if>
+          <div lang="en" style="padding: {{s.pad}} 24px 8px; font-family: {{face}}; font-size: {{sizePx}}; line-height: {{lead}}; text-align: {{align}}; hyphens: auto; -webkit-hyphens: auto">
+            <sc-for list="{{s.paras}}" as="g" hint-placeholder-count="1"><p style="margin: 0; text-indent: {{g.ind}}"><sc-if value="{{g.cap}}" hint-placeholder-val="{{ false }}"><span style="float: left; width: 66px; height: 66px; margin: 5px 11px 0 0; border-radius: 6px; background: {{wall2}}; color: #FFE79A; text-align: center; text-indent: 0; box-shadow: 0 {{g.under}} 0 {{pinkLine}}; font: 800 52px/64px Gabarito, sans-serif">{{g.cap}}</span></sc-if><sc-for list="{{g.sents}}" as="p" hint-placeholder-count="3"><a href="#sentence" data-i="{{p.i}}" draggable="false" onClick="{{p.key}}" onPointerDown="{{p.press}}" style="color: inherit; text-decoration: {{p.line}}; text-decoration-skip-ink: none; text-underline-offset: 5px; border-radius: 3px; background: {{p.bg}}; box-decoration-break: clone; -webkit-box-decoration-break: clone; cursor: pointer">{{p.head}}</a><sc-if value="{{p.has}}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap"><a href="#sentence" data-i="{{p.i}}" draggable="false" tabindex="-1" onClick="{{p.key}}" onPointerDown="{{p.press}}" style="color: inherit; text-decoration: {{p.line}}; text-decoration-skip-ink: none; text-underline-offset: 5px; background: {{p.bg}}; cursor: pointer">{{p.tail}}</a><sc-for list="{{p.marks}}" as="k" hint-placeholder-count="1"><button aria-label="{{k.label}}" onClick="{{k.open}}" style="display: inline-block; width: 22px; height: 22px; margin: 0 1px 0 4px; padding: 0; border: 0; border-radius: 50%; background: {{pinkLine}}; vertical-align: -4px; line-height: 0; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="#fff"><path d="{{k.d}}"></path></svg></button></sc-for></span></sc-if> </sc-for></p></sc-for><sc-if value="{{lastPage}}" hint-placeholder-val="{{ false }}"><button onClick="{{finish}}" style="display: block; width: 100%; height: 56px; margin-top: 34px; border: 0; border-radius: 10px; background: {{wall2}}; color: #fff; font: 700 18px Gabarito, sans-serif; text-indent: 0; cursor: pointer">Finish Walden</button></sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{framed}}" hint-placeholder-val="{{ true }}">
+      <div style="position: absolute; left: 24px; right: 24px; top: 0; height: 46px; display: flex; align-items: center; justify-content: center; color: #fff; font: 600 14px/1 Gabarito, sans-serif">{{chapterName}}</div>
+      <button onClick="{{showControls}}" aria-label="Show controls. {{pct}}% read" style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; border: 0; padding: 0; background: {{wall}}; cursor: pointer">
+        <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 9px; background: {{ledge}}"></span>
+        <svg aria-hidden="true" width="370" height="16" viewBox="0 0 370 16" style="position: absolute; left: 10px; top: 25px"><path d="{{sillDark}}" fill="#fff" opacity=".2"></path><path d="{{sillLit}}" fill="#FFE79A"></path><path d="{{sillPink}}" fill="#FF5470"></path></svg>
+      </button>
+      <svg data-m aria-hidden="true" width="46" height="46" viewBox="-3 -3 54 54" style="position: absolute; left: {{sillX}}; bottom: 60px; overflow: visible; pointer-events: none; transition: left .6s cubic-bezier(.4,1.5,.5,1)"><path d="{{charm.all}}" fill="{{bg}}" stroke="{{bg}}" stroke-width="6" stroke-linejoin="round"></path><sc-for list="{{charm.p}}" as="c" hint-placeholder-count="3"><path d="{{c.d}}" fill="{{c.f}}"></path></sc-for></svg>
+    </sc-if>
+    <sc-if value="{{hasBack}}" hint-placeholder-val="{{ false }}"><button onClick="{{goBack}}" style="position: absolute; left: 0; right: 0; top: 0; height: 44px; border: 0; background: #FFE79A; color: #200E2B; font: 700 15px Gabarito, sans-serif; cursor: pointer">{{backName}}</button></sc-if>
+    <sc-if value="{{bareQuiet}}" hint-placeholder-val="{{ false }}"><button onClick="{{showControls}}" aria-label="Show controls. {{pct}}% read" style="position: absolute; left: 0; right: 0; bottom: 0; height: 48px; border: 0; background: transparent; cursor: pointer"></button></sc-if>
+
+    <sc-if value="{{controls}}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; left: 0; right: 0; top: 0; height: 84px; padding: 26px 22px 0 6px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; background: {{wall}}; color: #fff">
+        <button aria-label="Back to library" onClick="{{leave}}" style="flex: none; width: 48px; height: 48px; border: 0; background: transparent; color: inherit; cursor: pointer"><svg aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+        <div style="min-width: 0"><div style="font: 700 19px/1.15 Gabarito, sans-serif">Walden</div><div style="font: 500 14px/1.3 Gabarito, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{inChapter}}</div></div>
+      </div>
+      <div data-m style="position: absolute; left: 0; right: 0; bottom: 0; background: {{wall}}; color: #fff; animation: stUp .22s ease-out">
+        <div aria-hidden="true" style="height: 9px; background: {{ledge}}"></div>
+        <sc-if value="{{winNone}}" hint-placeholder-val="{{ true }}"><div style="padding: 14px 20px 8px; display: flex; justify-content: space-between; font: 600 16px/1.2 Gabarito, sans-serif"><span>You’re at {{pct}}%</span><span>{{roomNote}}</span></div></sc-if>
+        <sc-if value="{{winOpen}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 14px 20px 10px">
+            <div style="display: flex; align-items: center; gap: 14px"><div style="flex: 1; min-width: 0"><div style="font: 700 19px/1.2 Gabarito, sans-serif">{{winName}}</div><div style="margin-top: 4px; font: 500 15px/1.3 Gabarito, sans-serif">{{winNote}}</div></div><button onClick="{{winGo}}" style="flex: none; height: 46px; padding: 0 18px; border: 0; border-radius: 10px; background: #FFE79A; color: #200E2B; font: 700 16px Gabarito, sans-serif; cursor: pointer">Go here</button></div>
+            <sc-for list="{{winSaid}}" as="m" hint-placeholder-count="2"><button onClick="{{m.go}}" style="width: 100%; min-height: 44px; margin-top: 8px; padding: 6px 12px; border: 0; border-radius: 6px; background: #FF5470; color: #200E2B; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="currentColor" style="flex: none"><path d="{{m.d}}"></path></svg><span style="min-width: 0; font: 600 15px/1.3 Gabarito, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.text}}</span></button></sc-for>
+          </div>
+        </sc-if>
+        <div style="padding: 0 15px 10px; display: grid; grid-template-columns: repeat(9, 40px)">
+          <sc-for list="{{cells}}" as="c" hint-placeholder-count="27"><button onClick="{{c.pick}}" aria-label="{{c.label}}" aria-pressed="{{c.on}}" style="position: relative; width: 40px; height: 44px; padding: 5px; border: 0; background: transparent; cursor: pointer"><span style="display: flex; gap: 3px; width: 30px; height: 34px; border-radius: 2px; box-shadow: 0 0 0 3px {{c.ring}}"><sc-for list="{{c.panes}}" as="q" hint-placeholder-count="1"><span style="flex: 1; border-radius: 2px; background: {{q.c}}"></span></sc-for></span><sc-if value="{{c.here}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="28" height="28" viewBox="-3 -3 54 54" style="position: absolute; left: 6px; top: 10px; overflow: visible"><path d="{{charm.all}}" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"></path><sc-for list="{{charm.p}}" as="z" hint-placeholder-count="3"><path d="{{z.d}}" fill="{{z.f}}"></path></sc-for></svg></sc-if></button></sc-for>
+        </div>
+        <div style="height: 82px; display: flex; background: #200E2B">
+          <button onClick="{{contents}}" style="flex: 1; border: 0; background: transparent; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Contents</button>
+          <button aria-label="Record a thought about this page" onClick="{{rec}}" style="width: 96px; border: 0; background: #E0210B; color: #fff; cursor: pointer"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></button>
+          <button onClick="{{look}}" style="flex: 1; border: 0; background: transparent; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Appearance</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{listing}}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; inset: 0; background: {{wall}}; color: #fff; overflow-y: auto; scrollbar-width: none">
+        <div style="padding: 30px 10px 8px 22px; display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font: 800 34px/1 Gabarito, sans-serif">Contents</h2><button aria-label="Close contents" onClick="{{hush}}" style="width: 52px; height: 52px; border: 0; background: transparent; color: #fff; cursor: pointer"><svg aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l16 16M21 5L5 21"></path></svg></button></div>
+        <sc-for list="{{chapters}}" as="c" hint-placeholder-count="18"><button onClick="{{c.go}}" style="width: 100%; min-height: 50px; padding: 4px 22px; border: 0; background: {{c.bg}}; color: #fff; display: flex; align-items: center; gap: 14px; text-align: left; font: 600 18px/1.2 Gabarito, sans-serif; cursor: pointer"><span aria-hidden="true" style="flex: none; width: 26px; height: 30px; border-radius: 3px; background: {{c.win}}"></span><span style="flex: 1; min-width: 0">{{c.name}}</span><span style="font: 500 15px Gabarito, sans-serif">{{c.note}}</span></button></sc-for>
+        <div style="height: 28px"></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{picking}}" hint-placeholder-val="{{ false }}">
+      <div data-m style="position: absolute; left: 0; right: 0; bottom: 0; background: #200E2B; color: #fff; animation: stUp .22s ease-out"><div style="padding: 12px 20px; font: 600 15px/1.2 Gabarito, sans-serif">Tap another sentence to stretch to it</div><div style="height: 84px; display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr">
+        <button onClick="{{rec}}" style="border: 0; background: #E0210B; color: #fff; font: 700 18px Gabarito, sans-serif; cursor: pointer">Speak</button>
+        <button onClick="{{write}}" style="border: 0; background: transparent; color: inherit; font: 600 17px Gabarito, sans-serif; cursor: pointer">Write</button>
+        <button onClick="{{share}}" style="border: 0; background: transparent; color: inherit; font: 600 17px Gabarito, sans-serif; cursor: pointer">Share</button>
+        <button onClick="{{hush}}" style="border: 0; background: transparent; color: inherit; font: 600 17px Gabarito, sans-serif; cursor: pointer">Cancel</button>
+      </div></div>
+    </sc-if>
+
+    <sc-if value="{{looking}}" hint-placeholder-val="{{ false }}">
+      <div data-m style="position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 20px 26px; box-sizing: border-box; background: #200E2B; color: #fff; display: flex; flex-direction: column; gap: 12px; animation: stUp .22s ease-out">
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{themes}}" as="t" hint-placeholder-count="5"><button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="height: 52px; border-radius: 6px; border: 3px solid {{t.ring}}; background: {{t.bg}}; color: {{t.ink}}; padding: 0; font: 600 14px Gabarito, sans-serif; cursor: pointer">{{t.name}}</button></sc-for></div>
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <button aria-label="Smaller text" onClick="{{smaller}}" style="width: 64px; height: 48px; border: 0; background: transparent; color: inherit; font: 600 17px Gabarito, sans-serif; cursor: pointer">A</button>
+          <span style="font: 600 16px Gabarito, sans-serif">Text size {{size}}</span>
+          <button aria-label="Larger text" onClick="{{larger}}" style="width: 64px; height: 48px; border: 0; background: transparent; color: inherit; font: 600 30px Gabarito, sans-serif; cursor: pointer">A</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <button onClick="{{swapFace}}" style="height: 48px; border-radius: 6px; border: 0; background: #4A3558; color: #fff; font: 600 15px Gabarito, sans-serif; cursor: pointer">{{faceName}}</button>
+          <button onClick="{{swapAlign}}" style="height: 48px; border-radius: 6px; border: 0; background: #4A3558; color: #fff; font: 600 15px Gabarito, sans-serif; cursor: pointer">{{alignName}}</button>
+          <button onClick="{{swapLead}}" style="height: 48px; border-radius: 6px; border: 0; background: #4A3558; color: #fff; font: 600 15px Gabarito, sans-serif; cursor: pointer">{{leadName}}</button>
+        </div>
+        <button onClick="{{hush}}" style="height: 50px; border: 0; border-radius: 10px; background: #FFE79A; color: #200E2B; font: 700 17px Gabarito, sans-serif; cursor: pointer">Back to the page</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{recording}}" hint-placeholder-val="{{ false }}">
+      <div data-m style="position: absolute; left: 0; right: 0; bottom: 0; height: 246px; background: #C9B6FF; color: #200E2B; animation: stUp .22s ease-out">
+        <div style="padding: 20px 22px 0; display: flex; justify-content: space-between; font: 700 19px Gabarito, sans-serif"><span>Say what you’re thinking</span><span style="font-variant-numeric: tabular-nums">{{clock}}</span></div>
+        <div aria-hidden="true" style="height: 92px; margin: 14px 0; display: flex; align-items: center; gap: 4px"><sc-for list="{{bars}}" as="b" hint-placeholder-count="44"><span data-m style="flex: 1; height: {{b.h}}; background: #E0210B; animation: stBar {{b.d}} ease-in-out infinite"></span></sc-for></div>
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 72px; display: flex">
+          <button onClick="{{hush}}" style="flex: 1; border: 0; background: transparent; color: inherit; font: 700 17px Gabarito, sans-serif; cursor: pointer">Discard</button>
+          <button onClick="{{save}}" style="flex: 2; border: 0; background: #200E2B; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Keep this moment</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{writing}}" hint-placeholder-val="{{ false }}">
+      <div data-m style="position: absolute; left: 0; right: 0; bottom: 0; background: #C9B6FF; color: #200E2B; animation: stUp .22s ease-out">
+        <div style="padding: 20px 22px 16px; display: flex; flex-direction: column; gap: 10px"><label for="thought" style="font: 700 19px Gabarito, sans-serif">Your thought</label><textarea id="thought" value="{{draft}}" onChange="{{type}}" rows="4" style="box-sizing: border-box; width: 100%; padding: 12px; border: 0; border-radius: 6px; background: #fff; color: #200E2B; font: 500 17px/1.4 Gabarito, sans-serif; resize: none"></textarea></div>
+        <div style="height: 72px; display: flex"><button onClick="{{hush}}" style="flex: 1; border: 0; background: transparent; color: inherit; font: 700 17px Gabarito, sans-serif; cursor: pointer">Cancel</button><button onClick="{{saveText}}" style="flex: 2; border: 0; background: #200E2B; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Keep this moment</button></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{reliving}}" hint-placeholder-val="{{ false }}">
+      <div data-m style="position: absolute; left: 0; right: 0; bottom: 0; background: #C9B6FF; color: #200E2B; animation: stUp .22s ease-out">
+        <sc-if value="{{mVoice}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="height: 88px; margin-top: 16px; display: flex; align-items: center; gap: 4px"><sc-for list="{{big}}" as="b" hint-placeholder-count="44"><span style="flex: 1; height: {{b.h}}; background: {{b.c}}"></span></sc-for></div></sc-if>
+        <p style="margin: 14px 22px 4px; font: 600 19px/1.38 Gabarito, sans-serif">{{mText}}</p>
+        <div style="margin: 0 10px 8px 22px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; font: 500 15px/1.3 Gabarito, sans-serif"><span>{{mWhen}}</span><sc-if value="{{mMore}}" hint-placeholder-val="{{ false }}"><button onClick="{{nextM}}" aria-label="{{mCount}}. Next moment" style="height: 44px; padding: 0 12px; border: 0; background: transparent; color: inherit; font: 700 15px Gabarito, sans-serif; display: flex; align-items: center; gap: 6px; cursor: pointer">{{mCount}}<svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"></path></svg></button></sc-if></div>
+        <div style="height: 72px; display: flex">
+          <sc-if value="{{mVoice}}" hint-placeholder-val="{{ true }}"><button aria-label="{{playLabel}}" onClick="{{play}}" style="flex: none; width: 92px; border: 0; background: #E0210B; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="{{playIcon}}"></path></svg></button></sc-if>
+          <button onClick="{{share}}" style="flex: 1; border: 0; background: #200E2B; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Share</button>
+          <button onClick="{{hush}}" style="flex: 1; border: 0; background: #200E2B; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Read on</button>
+          <button onClick="{{leave}}" style="flex: 1; border: 0; background: #200E2B; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Library</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{sharing}}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; inset: 0; background: #0E0614; color: #fff">
+        <div style="position: absolute; left: 32px; top: 40px; width: 326px; height: 580px; overflow: hidden; border-radius: 14px; background: {{cSky}}; color: {{cInk}}">
+          <div aria-hidden="true" style="position: absolute; right: 26px; top: 352px; width: 120px; height: 120px; border-radius: 50%; background: {{cSun}}"></div>
+          <p style="position: absolute; left: 24px; right: 24px; top: 28px; margin: 0; font: 700 {{quoteSize}}/1.2 Gabarito, sans-serif">{{quote}}</p>
+          <svg aria-hidden="true" width="326" height="230" viewBox="0 0 326 230" style="position: absolute; left: 0; bottom: 0" stroke-width="2" stroke-linejoin="round"><path d="M0 230V126h82V230z" fill="{{c0}}"></path><path d="M82 230V46h82V230z" fill="{{c1}}"></path><path d="M164 230V86h82V230z" fill="{{c2}}"></path><path d="M246 230V146h82V230z" fill="{{c3}}"></path><path d="{{cardDark}}" fill="#fff" stroke="#fff" opacity=".16"></path><path d="{{cardLit}}" fill="#FFE79A" stroke="#FFE79A"></path><path d="{{cardPink}}" fill="#FF5470" stroke="#FF5470"></path></svg>
+          <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 52px; padding: 0 24px; display: flex; align-items: center; background: #200E2B; color: #fff; font: 600 15px Gabarito, sans-serif">Walden, Henry David Thoreau</div>
+        </div>
+        <div role="status" style="position: absolute; left: 24px; right: 24px; top: 640px; text-align: center; font: 500 16px/1.35 Gabarito, sans-serif">{{postNote}}</div>
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 92px; display: flex">
+          <button onClick="{{hush}}" style="flex: 1; border: 0; background: transparent; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Close</button>
+          <button onClick="{{restyle}}" style="flex: 1; border: 0; background: #C9B6FF; color: #200E2B; font: 700 17px Gabarito, sans-serif; cursor: pointer">Change sky</button>
+          <button onClick="{{post}}" style="flex: 1.3; border: 0; background: #E0210B; color: #fff; font: 700 17px Gabarito, sans-serif; cursor: pointer">Send to Stories</button>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</sc-if>
+
+<sc-if value="{{charmsOpen}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: {{wall}}; color: #fff">
+    <div style="padding: 26px 10px 0 22px; height: 58px; display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font: 800 34px/1 Gabarito, sans-serif">Charms</h2><button aria-label="Close charms" onClick="{{closeCharms}}" style="width: 52px; height: 52px; border: 0; background: transparent; color: #fff; cursor: pointer"><svg aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l16 16M21 5L5 21"></path></svg></button></div>
+    <div style="padding: 10px 18px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px">
+      <sc-for list="{{charms}}" as="c" hint-placeholder-count="15">
+        <button onClick="{{c.pick}}" aria-label="{{c.label}}" aria-pressed="{{c.on}}" style="position: relative; height: 104px; padding: 0; box-sizing: border-box; border: 4px solid {{c.ring}}; border-radius: 6px; background: {{c.bg}}; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end">
+          <svg aria-hidden="true" width="66" height="66" viewBox="0 0 48 48" style="overflow: visible; opacity: {{c.o}}"><sc-for list="{{c.p}}" as="q" hint-placeholder-count="3"><path d="{{q.d}}" fill="{{q.f}}"></path></sc-for></svg>
+          <span aria-hidden="true" style="width: 100%; height: 22px; background: {{c.sill}}; color: {{c.sillInk}}; font: 600 14px/22px Gabarito, sans-serif">{{c.note}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 170px; padding: 18px 22px 0; box-sizing: border-box; background: {{panel}}">
+      <div style="font: 700 24px/1.1 Gabarito, sans-serif">{{cName}}</div>
+      <div style="margin-top: 5px; min-height: 22px; font: 500 16px/1.35 Gabarito, sans-serif; color: #E6DDF0">{{cHow}}</div>
+      <button onClick="{{placeCharm}}" style="margin-top: 14px; width: 100%; height: 52px; border: 0; border-radius: 10px; background: {{cBtnBg}}; color: {{cBtnInk}}; font: 700 17px Gabarito, sans-serif; cursor: pointer">{{cBtn}}</button>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{finding}}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: {{panel}}; color: #fff">
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: 100px; padding: 32px 6px 0 22px; box-sizing: border-box; display: flex; align-items: center"><input id="findall" aria-label="Search books and what you said" placeholder="A book, or something you said" value="{{findText}}" onChange="{{findType}}" style="flex: 1; min-width: 0; box-sizing: border-box; height: 50px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: #200E2B; font: 500 17px Gabarito, sans-serif"><button onClick="{{closeFind}}" style="height: 48px; padding: 0 16px; border: 0; background: transparent; color: #fff; font: 700 16px Gabarito, sans-serif; cursor: pointer">Close</button></div>
+    <div style="position: absolute; left: 0; right: 0; top: 100px; bottom: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 24px; box-sizing: border-box">
+      <sc-if value="{{hasBooks}}" hint-placeholder-val="{{ true }}"><h2 style="margin: 0; padding: 12px 22px 6px; font: 700 19px/1.2 Gabarito, sans-serif">{{booksHead}}</h2></sc-if>
+      <sc-for list="{{hitBooks}}" as="b" hint-placeholder-count="5"><button onClick="{{b.openIt}}" style="width: 100%; min-height: 58px; padding: 6px 22px; border: 0; background: transparent; color: #fff; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer"><svg aria-hidden="true" width="30" height="38" viewBox="0 0 30 38" style="flex: none"><path d="M0 0h30v38H0z" fill="{{b.color}}"></path><path d="M0 0h30v4H0z" fill="#fff" opacity=".25"></path><path d="M5 9h8v8H5zM17 9h8v8h-8zM5 22h8v8H5zM17 22h8v8h-8z" fill="{{b.dot}}"></path></svg><span style="flex: 1; min-width: 0"><span style="display: block; font: 600 18px/1.2 Gabarito, sans-serif">{{b.title}}</span><span style="display: block; margin-top: 2px; font: 500 14px/1.2 Gabarito, sans-serif; color: #E6DDF0">{{b.author}}</span></span><span style="font: 600 14px Gabarito, sans-serif">{{b.state}}</span></button></sc-for>
+      <sc-if value="{{hasSaid}}" hint-placeholder-val="{{ false }}"><h2 style="margin: 0; padding: 18px 22px 6px; font: 700 19px/1.2 Gabarito, sans-serif">Things you said</h2></sc-if>
+      <sc-for list="{{hitSaid}}" as="m" hint-placeholder-count="2"><button onClick="{{m.go}}" style="width: 100%; min-height: 58px; padding: 8px 22px; border: 0; background: transparent; color: #fff; display: flex; gap: 14px; text-align: left; cursor: pointer"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30" style="flex: none"><path d="M0 0h30v30H0z" fill="#FF5470"></path><path d="M11 8l11 7-11 7z" fill="#200E2B"></path></svg><span style="flex: 1; min-width: 0"><span style="display: block; font: 600 17px/1.3 Gabarito, sans-serif">{{m.text}}</span><span style="display: block; margin-top: 2px; font: 500 14px/1.2 Gabarito, sans-serif; color: #E6DDF0">{{m.book}}</span></span></button></sc-for>
+      <sc-if value="{{noHits}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 20px 22px; font: 600 17px/1.4 Gabarito, sans-serif">Nothing matches. Try an author, or a word you remember saying.</p></sc-if>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}"><div role="status" data-m style="position: absolute; left: 22px; right: 22px; top: 96px; padding: 14px 16px; border-radius: 10px; background: #fff; color: #200E2B; font: 600 16px/1.35 Gabarito, sans-serif; animation: stPop .2s ease-out">{{toast}}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["library","chapter","page","hold","controls","contents","speak","look","relive","two","window","range","all","search","journey","months","welcome","choose","built","last","finish","replay","words","charms"],"default":"library"},"time":{"editor":"enum","options":["auto","morning","afternoon","evening","night"],"default":"auto"},"$preview":{"width":390,"height":844}}'>
+const TIMES = [
+  { name: 'morning', sky: '#BFE4EE', low: '#FFE0B8', far: '#F2C6A6', ink: '#2A2352', sun: '#FFC94D', x: 14, y: 214, d: 124, panel: '#2A2352', b: ['#1F7079', '#6A4A9C', '#A83F70', '#3B5BA5', '#8C4A32'], clouds: 0, birds: 1, stars: 0 },
+  { name: 'afternoon', sky: '#58BCEB', low: '#A9DDF3', far: '#7FC3E2', ink: '#0F2440', sun: '#FFE45C', x: 246, y: 104, d: 96, panel: '#0F2440', b: ['#12646E', '#5C3A94', '#A3315F', '#2C4F9E', '#84401F'], clouds: 1, birds: 0, stars: 0 },
+  { name: 'evening', sky: '#FF8E6E', low: '#FFB48F', far: '#E8745F', ink: '#200E2B', sun: '#FFD9A1', x: 226, y: 196, d: 150, panel: '#200E2B', b: ['#1D5A66', '#3A1646', '#8A2C5B', '#28306B', '#5B2368'], clouds: 0, birds: 0, stars: 0 },
+  { name: 'night', sky: '#10163A', low: '#1B2352', far: '#232C63', ink: '#FFFFFF', sun: '#FFF0BF', x: 262, y: 112, d: 84, panel: '#0A0D26', b: ['#1E5160', '#3F2A6B', '#6A2650', '#33407F', '#54306F'], clouds: 0, birds: 0, stars: 1 }
+];
+const BOOKS = [
+  ['walden', 'Walden', 'Henry David Thoreau', 106, 27, [], 0], ['moby', 'Moby-Dick', 'Herman Melville', 210, 41, [22], 0], ['middle', 'Middlemarch', 'George Eliot', 318, 8, [], 0], ['persuasion', 'Persuasion', 'Jane Austen', 84, 33, [], 0], ['dracula', 'Dracula', 'Bram Stoker', 161, 60, [], 0],
+  ['time', 'Time Machine', 'H. G. Wells', 32, 100, [30], 1], ['frank', 'Frankenstein', 'Mary Shelley', 75, 100, [], 1], ['emma', 'Emma', 'Jane Austen', 158, 100, [12, 60], 1], ['jekyll', 'Jekyll and Hyde', 'Robert Louis Stevenson', 26, 100, [], 1], ['alice', 'Alice in Wonderland', 'Lewis Carroll', 27, 100, [45], 1],
+  ['ulysses', 'Ulysses', 'James Joyce', 265, 0, [], 2], ['dubliners', 'Dubliners', 'James Joyce', 68, 0, [], 2], ['utopia', 'Utopia', 'Thomas More', 35, 0, [], 2],
+  ["eyre", "Jane Eyre", "Charlotte Brontë", 183, 22, [9], 0], ["expect", "Great Expectations", "Charles Dickens", 184, 64, [12, 40], 0], ["odyssey", "The Odyssey", "Homer", 117, 15, [], 0], ["pride", "Pride and Prejudice", "Jane Austen", 122, 100, [20, 71], 1], ["sense", "Sense and Sensibility", "Jane Austen", 119, 100, [], 1], ["heights", "Wuthering Heights", "Emily Brontë", 116, 100, [33], 1], ["dorian", "Dorian Gray", "Oscar Wilde", 79, 100, [52, 90], 1], ["carol", "A Christmas Carol", "Charles Dickens", 28, 100, [80], 1], ["treasure", "Treasure Island", "Robert Louis Stevenson", 67, 100, [], 1], ["sherlock", "Sherlock Holmes", "Arthur Conan Doyle", 105, 100, [15], 1], ["hound", "The Hound", "Arthur Conan Doyle", 59, 100, [], 1], ["worlds", "War of the Worlds", "H. G. Wells", 60, 100, [44], 1], ["heart", "Heart of Darkness", "Joseph Conrad", 38, 100, [], 1], ["candide", "Candide", "Voltaire", 30, 100, [60], 1], ["sidd", "Siddhartha", "Hermann Hesse", 39, 100, [25, 75], 1], ["peter", "Peter Pan", "J. M. Barrie", 47, 100, [95], 1], ["garden", "The Secret Garden", "Frances Hodgson Burnett", 80, 100, [50], 1], ["women", "Little Women", "Louisa May Alcott", 186, 100, [31, 66], 1], ["awake", "The Awakening", "Kate Chopin", 50, 100, [], 1], ["prophet", "The Prophet", "Kahlil Gibran", 12, 100, [40], 1], ["wild", "Call of the Wild", "Jack London", 32, 100, [], 1], ["screw", "Turn of the Screw", "Henry James", 43, 100, [85], 1], ["peace", "War and Peace", "Leo Tolstoy", 560, 0, [], 2], ["quixote", "Don Quixote", "Miguel de Cervantes", 400, 0, [], 2], ["view", "A Room with a View", "E. M. Forster", 67, 0, [], 2], ["iliad", "The Iliad", "Homer", 150, 0, [], 2], ["anna", "Anna Karenina", "Leo Tolstoy", 350, 0, [], 2]
+];
+const NEW = ['meditations', 'Meditations', 'Marcus Aurelius', 45, 0, [], 2];
+const SAID = [
+  { book: 'walden', at: 24, page: 0, i: 0, voice: true, when: '12 December, on the train', text: 'I do this too. Every house I walk past, I move into for a minute. Dad did it out loud.' },
+  { book: 'walden', at: 24, page: 0, i: 2, voice: true, when: '13 December, in bed', text: 'We did this every Sunday. Drove around picking houses we could never buy.' },
+  { book: 'walden', at: 6, q: "Beware of all enterprises that require new clothes, and not rather a new wearer of clothes.", when: '20 November, at my wardrobe', voice: true, text: 'I own too many coats.' },
+  { book: 'walden', at: 14, q: "I thus found that the student who wishes for a shelter can obtain one for a lifetime at an expense not greater than the rent which he now pays annually.", when: '16 November, on the bus', voice: true, text: 'He built the whole house for less than my phone cost.' },
+  { book: 'moby', at: 8, voice: true, text: 'I’d share a room with Queequeg too.' },
+  { book: 'moby', at: 38, voice: true, text: 'Nobody told me this book was funny.' },
+  { book: 'middle', at: 5, voice: true, text: 'She is about to make a terrible choice and I can’t stop her.' },
+  { book: 'persuasion', at: 20, voice: true, text: 'Eight years is a long time to pretend you’re fine.' },
+  { book: 'dracula', at: 31, voice: true, text: 'Reading this alone in the house was a mistake.' },
+  { book: 'time', at: 74, voice: true, text: 'The beach at the end of the world. I had to put the light on.' },
+  { book: 'frank', at: 51, voice: true, text: 'I’m on the creature’s side now.' }
+];
+const PAGES = [
+  { at: 24, name: 'Walden', cap: 'A', ps: [['t a certain season of our life we are accustomed to consider every spot as the possible site of a house.', 'I have thus surveyed the country on every side within a dozen miles of where I live.', 'In imagination I have bought all the farms in succession, for all were to be bought, and I knew their price.']] },
+  { at: 27, ps: [['I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.', 'I did not wish to live what was not life, living is so dear; nor did I wish to practise resignation, unless it was quite necessary.', 'I wanted to live deep and suck out all the marrow of life, to live so sturdily and Spartan-like as to put to rout all that was not life, to cut a broad swath and shave close, to drive life into a corner, and reduce it to its lowest terms, and, if it proved to be mean, why then to get the whole and genuine meanness of it,']] },
+  { at: 28, run: true, ps: [['and publish its meanness to the world; or if it were sublime, to know it by experience, and be able to give a true account of it in my next excursion.', 'For most men, it appears to me, are in a strange uncertainty about it, whether it is of the devil or of God, and have somewhat hastily concluded that it is the chief end of man here to “glorify God and enjoy him forever.”'], ['Still we live meanly, like ants; though the fable tells us that we were long ago changed into men; like pygmies we fight with cranes; it is error upon error, and clout upon clout, and our best virtue has for its occasion a superfluous and evitable wretchedness.']] },
+  { at: 30, ps: [['Time is but the stream I go a-fishing in.', 'I drink at it; but while I drink I see the sandy bottom and detect how shallow it is.', 'Its thin current slides away, but eternity remains.', 'I would drink deeper; fish in the sky, whose bottom is pebbly with stars.', 'I cannot count one.', 'I know not the first letter of the alphabet.', 'I have always been regretting that I was not as wise as the day I was born.', 'The intellect is a cleaver; it discerns and rifts its way into the secret of things.', 'I do not wish to be any more busy with my hands than is necessary.', 'My head is hands and feet.', 'I feel all my best faculties concentrated in it.']] },
+  { at: 0, name: 'Economy', run: true, ps: [["When I wrote the following pages, or rather the bulk of them, I lived alone, in the woods, a mile from any neighbor, in a house which I had built myself, on the shore of Walden Pond, in Concord, Massachusetts, and earned my living by the labor of my hands only.", "I lived there two years and two months.", "At present I am a sojourner in civilized life again."], ["I should not obtrude my affairs so much on the notice of my readers if very particular inquiries had not been made by my townsmen concerning my mode of life,"]] },
+  { at: 99, name: 'Conclusion', run: true, ps: [["I do not say that John or Jonathan will realize all this; but such is the character of that morrow which mere lapse of time can never make to dawn.", "The light which puts out our eyes is darkness to us.", "Only that day dawns to which we are awake.", "There is more day to dawn.", "The sun is but a morning star."]] }
+];
+const CHAPTERS = ['Economy', 'Where I Lived, and What I Lived For', 'Reading', 'Sounds', 'Solitude', 'Visitors', 'The Bean-Field', 'The Village', 'The Ponds', 'Baker Farm', 'Higher Laws', 'Brute Neighbors', 'House-Warming', 'Former Inhabitants and Winter Visitors', 'Winter Animals', 'The Pond in Winter', 'Spring', 'Conclusion'];
+const WCH = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 1], [1, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 14], [14, 15], [15, 15], [15, 16], [16, 17], [17, 17]].map(([a, b]) => CHAPTERS[a] + (b > a ? ' and ' + CHAPTERS[b] : ''));
+const winOf = (at) => Math.min(26, Math.floor(27 * at / 100));
+const THEMES = [['Morning', '#FFF1D6', '#2A2352', '#FFD57E'], ['Noon', '#FFFFFF', '#12213A', '#BFE6F8'], ['Sunset', '#FFE6D0', '#2B1420', '#FFBE96'], ['Night', '#181C42', '#E8E5F8', '#4F3F8E'], ['Garden', '#D3E4DC', '#16302E', '#A2CFBD'], ['Black', '#000000', '#D9D3DC', '#47304F']];
+const HS = [20, 44, 62, 36, 78, 52, 90, 64, 40, 72, 100, 58, 34, 66, 84, 48, 28, 56, 92, 70, 38, 60, 80, 46, 30, 68, 54, 88, 42, 24, 50, 74, 36, 62, 94, 58, 40, 70, 48, 82, 60, 32, 46, 22];
+const PLAY = 'M6 3l15 9-15 9z', PAUSE = 'M5 3h5v18H5zM14 3h5v18h-5z';
+const WEEK = [['Thu', 22, 'Thursday', 'Middlemarch'], ['Fri', 35, 'Friday', 'Moby-Dick'], ['Sat', 0, 'Saturday', ''], ['Sun', 64, 'Sunday', 'Dracula, then Walden'], ['Mon', 48, 'Monday', 'Persuasion'], ['Tue', 0, 'Tuesday', ''], ['Today', 15, 'Today', 'Walden']];
+const MONTHS = [['Jun', 14, 'June', 2], ['Jul', 11, 'July', 2], ['Aug', 16, 'August', 3], ['Sep', 13, 'September', 2], ['Oct', 18, 'October', 4], ['Nov', 15, 'November', 3], ['Dec', 13, 'December', 1]];
+const SHARE = [12, 9, 31, 48];
+const CHARMS = [
+  ['cat', 'Cat', 'Yours from the start.', [['M14 48c-2-14 2-20 10-21l-2-15 7 5h7l7-5-1 14c-1 6-4 8-4 11l1 11zM15 48C3 48 1 38 6 31l4 2c-3 6 0 10 6 10z', '#2B1E3D'], ['M28 21h3v4h-3zM36 21h3v4h-3z', '#FFE79A']]],
+  ['dog', 'Dog', 'You added your first book.', [['M12 48V34c0-5 4-8 10-8h4V14c0-4 3-6 7-6h5c3 0 5 2 6 5l3 2c1 4-2 7-6 7h-3v26h-6V38H18v10zM13 36c-7-2-9-8-7-13l4 1c0 4 2 6 6 7z', '#D08643'], ['M29 9c-7 1-8 9-6 16 5 0 8-5 8-9z', '#6E3B1E'], ['M36 13h3v4h-3zM43 15h5v4h-5z', '#2B1420']]],
+  ['pigeon', 'Pigeon', 'You lit your first 10 windows.', [['M20 42h3v6h-3zM27 42h3v6h-3z', '#E0713A'], ['M4 36c7-3 10-9 13-15 3-7 7-11 12-11 5 0 8 4 8 9l7 3-7 3c0 12-7 19-18 19-7 0-12-3-15-8z', '#8FA3C4'], ['M13 31c6-4 11-4 16-1-2 8-11 10-16 1z', '#566B96'], ['M31 16h3v3h-3z', '#2B1420']]],
+  ['snail', 'Snail', 'You spent an hour with one book.', [['M3 48c0-5 4-8 11-8h18c3 0 4-3 3-6l-3-12h3l4 10 4-10h3l-1 14c0 8-4 12-10 12z', '#E9B44C'], ['M6 28a14 14 0 1 0 28 0a14 14 0 1 0-28 0z', '#C4527A'], ['M20 19a9 9 0 1 0 9 9h-4a5 5 0 1 1-5-5z', '#F6B5CB']]],
+  ['rabbit', 'Rabbit', 'You finished a book in one sitting.', [['M12 48c-5-13 1-20 11-21-4-7-7-20-2-26 5 3 7 12 7 19 2-8 6-16 11-17 2 9-3 18-6 23 6 2 9 6 8 11-1 3-4 4-8 4v7z', '#E8B9A6'], ['M5 42a6 6 0 1 0 12 0a6 6 0 1 0-12 0z', '#FFF6EE'], ['M31 31h3v4h-3z', '#2B1420']]],
+  ['teapot', 'Teapot', 'You read on 5 days in one week.', [['M12 23h24c6 9 5 20-2 25H14C7 43 6 32 12 23zM35 30l8-9 5 2-9 18zM11 27C-3 25-3 44 11 43v-4c-7 0-7-8 0-7z', '#2F8FA3'], ['M13 21c2-7 20-7 22 0zM21 9h6v6h-6z', '#1B5F70'], ['M19 34a5 5 0 1 0 10 0a5 5 0 1 0-10 0z', '#FFE79A']]],
+  ['owl', 'Owl', 'You read past midnight.', [['M9 8l7 6c5-2 11-2 16 0l7-6c2 9 3 16 3 21 0 12-7 19-18 19S6 41 6 29C6 24 7 17 9 8z', '#7A5A9E'], ['M9 23a7 7 0 1 0 14 0a7 7 0 1 0-14 0zM25 23a7 7 0 1 0 14 0a7 7 0 1 0-14 0z', '#FFF3C9'], ['M14 21h4v5h-4zM30 21h4v5h-4z', '#2B1420'], ['M21 29h6l-3 6z', '#F0962E']]],
+  ['tortoise', 'Tortoise', 'You finished a book over 100,000 words.', [['M36 40c0-9 3-13 8-11 4 2 4 9-1 11zM9 39h9v9H9zM27 39h9v9h-9z', '#A6C76B'], ['M3 41c0-14 9-21 18-21s18 7 18 21z', '#3F8F5B'], ['M15 26h12l4 10H11z', '#276541'], ['M43 32h2v3h-2z', '#2B1420']]],
+  ['lantern', 'Lantern', 'Keep 12 moments.', [['M14 16h20v5H14zM13 43h22v5H13zM19 7h10v10H19z', '#3A2A4F'], ['M16 21h16v22H16z', '#FFD04F'], ['M24 25c6 7 5 14 0 14s-6-7 0-14z', '#F0692E']], (m) => [m, 12]],
+  ['fox', 'Fox', 'Finish 25 books.', [['M7 48c-1-13 6-19 15-20L18 8l9 7h6l9-7c1 10 0 14-3 18l-6 6 2 16z', '#E8662F'], ['M24 30l8 4 1 14h-8c3-6 2-12-1-18z', '#FFF0DC'], ['M25 20h3v4h-3zM34 20h3v4h-3zM29 27h4v3h-4z', '#2B1420']], (m, w, f) => [24 + f, 25]],
+  ['hedgehog', 'Hedgehog', 'Read on 100 different days.', [['M2 46l3-6-3-5 6-2-1-7 7 1 2-7 6 5 5-6 4 6 6-1 1 22z', '#6B4A3A'], ['M29 28c8 0 10 7 17 11 1 5-2 7-6 7H25z', '#EBC8A2'], ['M34 33h3v4h-3zM44 37h4v4h-4z', '#2B1420']], () => [96, 100]],
+  ['ghost', 'Ghost', 'Go back to a book after a month away.', [['M9 48V21C9 9 15 3 24 3s15 6 15 18v27l-6-5-4 5-5-5-5 5-4-5z', '#BDB0EA'], ['M17 17h4v7h-4zM27 17h4v7h-4zM21 29h6v5h-6z', '#2B1E3D']], () => [0, 1]],
+  ['robot', 'Robot', 'Relive 10 old moments.', [['M10 11h28v18H10zM9 31h30v13H9zM13 44h8v4h-8zM27 44h8v4h-8z', '#8C9BB0'], ['M22 4h4v7h-4zM20 1h8v5h-8z', '#E0434F'], ['M16 16h6v7h-6zM26 16h6v7h-6zM20 35h8v5h-8z', '#FFE79A']], () => [4, 10]],
+  ['balloon', 'Balloon', 'Read for 200 hours.', [['M24 0c12 0 18 8 18 17 0 9-9 14-13 19H19C15 31 6 26 6 17 6 8 12 0 24 0z', '#E0434F'], ['M24 0c5 0 8 8 8 17 0 9-3 14-4 19h-8c-1-5-4-10-4-19 0-9 3-17 8-17z', '#FFD04F'], ['M19 39h10v9H19z', '#7A4A2C']], () => [145, 200]],
+  ['whale', 'Whale', 'Light 1,000 windows.', [['M3 33c0-12 10-18 20-17 9 1 11 9 15 8 0-5-3-9-5-12 5 0 8 2 9 5 1-3 3-4 6-5 0 14-2 36-25 36C9 48 3 43 3 33z', '#5E8FD0'], ['M5 40c6 3 16 3 24-1-3 6-8 9-15 9-4 0-7-3-9-8z', '#DDE9FA'], ['M11 29h3v4h-3z', '#1B1430'], ['M15 13h3V8l6-3-2-3-5 3-6-3-2 3 6 3z', '#9FD8F5']], (m, w) => [w, 1000]]
+];
+const sq = (x, y) => 'M' + (x + 1) + ' ' + (y + 1) + 'h12v12h-12z';
+const count = (k) => Math.min(60, Math.round((10 + k / 6.5) / 3) * 3);
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const h = new Date().getHours(), named = TIMES.findIndex((t) => t.name === props.time);
+    const clock = h >= 5 && h < 11 ? 0 : h >= 11 && h < 17 ? 1 : h >= 17 && h < 21 ? 2 : 3;
+    this.state = { shown: props.time, time: named < 0 ? clock : named, tab: 'library', sel: 'walden', recents: ['walden', 'moby', 'middle', 'persuasion', 'dracula'], started: [], fresh: null, ri: 0, wsec: null, all: false, finding: false, find: '', months: false, jsel: 6, added: false, pct: 27, before: 27, said: SAID, q: '', toast: '', page: 1, panel: 'quiet', pick: null, theme: -1, frame: true, charm: 'cat', view: 'cat', charms: false, last: 1, from: null, size: 22, end: null, win: null, back: null, serif: true, just: true, lead: 1, sec: 0, tick: 0, dir: '', draft: '', m: null, prog: 0, playing: false, card: 2, posted: false };
+    const v = props.view, S = { chapter: [0, 'quiet'], page: [1, 'quiet'], hold: [1, 'pick'], controls: [1, 'controls'], contents: [1, 'list'], speak: [1, 'rec'], look: [1, 'look'], relive: [0, 'moment'], two: [0, 'quiet'], window: [1, 'controls'], range: [1, 'pick'] }[v];
+    if (S) Object.assign(this.state, { tab: 'reader', page: S[0], panel: S[1], pick: v === 'hold' || v === 'speak' || v === 'relive' ? 0 : null, m: v === 'relive' ? SAID[0] : null, sec: v === 'speak' ? 7 : 0 });
+    if (S) { if (this.state.pick !== null) this.state.end = 0; if (v === 'window') this.state.win = 6; if (v === 'range') { this.state.pick = 0; this.state.end = 1; } }
+    if (v === 'all') { this.state.all = true; this.state.sel = 'pride'; }
+    if (v === 'search') { this.state.finding = true; this.state.find = 'wa'; }
+    if (v === 'journey' || v === 'months') { this.state.tab = 'journey'; this.state.months = v === 'months'; if (v === 'months') this.state.jsel = 4; }
+    if (['welcome', 'choose', 'built'].includes(v)) Object.assign(this.state, { tab: v, fresh: 'walden', recents: ['walden'], sel: 'walden', pct: 0, before: 0, said: [] });
+    if (v === 'last') Object.assign(this.state, { tab: 'reader', page: 5, last: 5, pct: 97, before: 97 });
+    if (['finish', 'replay', 'words'].includes(v)) Object.assign(this.state, { tab: v, pct: 100, before: 100, last: 5 });
+    if (v === 'charms') this.state.charms = true;
+    if (props.charm) { this.state.charm = props.charm; this.state.view = props.charm; }
+  }
+  componentDidUpdate() {
+    if (this.props.time !== this.state.shown) {
+      const i = TIMES.findIndex((t) => t.name === this.props.time);
+      this.setState({ shown: this.props.time, time: i < 0 ? this.state.time : i });
+    }
+  }
+  componentWillUnmount() { clearInterval(this.t); clearTimeout(this.h); clearTimeout(this.tt); }
+  say(toast) { clearTimeout(this.tt); this.setState({ toast }); this.tt = setTimeout(() => this.setState({ toast: '' }), 3200); }
+  open(panel, more) { clearInterval(this.t); const x = { ...(more || {}) }; if ('pick' in x && !('end' in x)) x.end = x.pick; this.setState({ panel, playing: false, toast: '', ...x }); }
+  near(e) {
+    const own = e.target.closest && e.target.closest('a[data-i]'), root = e.target.getRootNode();
+    let a = own;
+    if (!a && root.elementFromPoint) for (const d of [5, -5, 10, -10]) { const t = root.elementFromPoint(e.clientX, e.clientY + d); a = t && t.closest('a[data-i]'); if (a) break; }
+    if (!a) return false;
+    const i = Number(a.getAttribute('data-i')), n = this.state.page;
+    this.sent = i; this.mine = this.state.said.find((x) => x.page === n && i >= x.i && i <= (x.j ?? x.i)) || null;
+    return true;
+  }
+  show(m) { if (m.page === undefined) { this.say('That page isn’t in this mockup.'); return; } this.open('moment', { page: m.page, from: null, m, pick: m.i, end: m.j ?? m.i, prog: 0 }); }
+  jump(w) {
+    const page = { 0: this.state.fresh ? 4 : undefined, 6: 0, 7: 1, 8: 3, 26: 5 }[w];
+    if (page === undefined) { this.say('This mockup has pages for windows 7, 8, 9 and 27.'); return; }
+    this.open('quiet', { page, from: null, pick: null, win: null, back: page === this.state.page ? null : this.state.back ?? this.state.page });
+  }
+  finish() { this.open('quiet', { tab: 'finish', pct: 100, before: 100, pick: null, back: null }); }
+  goHome(more) { this.open('quiet', { tab: 'library', sel: 'walden', recents: this.front('walden'), all: false, prog: 0, wsec: null, ...(more || {}) }); this.say('Every window in Walden is lit.'); }
+  front(id) { return [id].concat(this.state.recents.filter((x) => x !== id)).slice(0, 5); }
+  openBook(id) {
+    if (id === 'walden') { this.enter(this.state.last, 'quiet'); return; }
+    this.setState({ started: this.state.started.concat(id), recents: this.front(id), sel: id, all: false, finding: false, tab: 'library' });
+    this.say('Opening a book brings it to the front of your street. Only Walden has pages in this mockup.');
+  }
+  place(b, w) {
+    const page = b.id === 'walden' ? { 0: this.state.fresh ? 4 : undefined, 6: 0, 7: 1, 8: 3, 26: 5 }[w] : undefined, last = this.state.last;
+    if (page !== undefined) { this.enter(page, 'quiet', null, page === last ? null : last); return; }
+    clearInterval(this.t); this.setState({ sel: b.id, prog: 0, playing: false });
+    this.say(b.id === 'walden' ? 'Window ' + (w + 1) + ' is in ' + WCH[w] + '. This mockup has pages for windows 7, 8, 9 and 27.' : 'Window ' + (w + 1) + ' of ' + b.title + '. Only Walden has pages in this mockup.');
+  }
+  enter(page, panel, m, back) { this.open(panel, { tab: 'reader', page, m: m || null, pick: m ? m.i : null, end: m ? m.j ?? m.i : null, win: null, back: back ?? null, finding: false, all: false, recents: this.front('walden'), prog: 0, from: null, before: this.state.pct }); }
+  leave() {
+    this.open('quiet', { tab: 'library', sel: 'walden', pick: null, prog: 0, all: false });
+    const n = count(114), a = Math.round(n * this.state.before / 100), b = Math.round(n * this.state.pct / 100);
+    if (b > a) this.say(b - a === 1 ? 'A new window is lit in Walden.' : b - a + ' new windows are lit in Walden.');
+  }
+  go(d) {
+    const s = this.state, page = s.page + d;
+    if (s.page === 5 && d > 0) { this.finish(); return; }
+    if (s.page > 3) { this.say(s.page === 4 && d < 0 ? 'This is the first page.' : 'This mockup has one page here.'); return; }
+    if (page < 0 || page > 3) { this.say(page < 0 ? 'This mockup starts here.' : 'To see the ending, tap the very last window.'); return; }
+    this.open(s.panel === 'controls' ? 'controls' : 'quiet', { page, from: s.page, way: d, tick: s.tick + 1, pick: null, last: Math.max(s.last, page), back: null, win: null, pct: PAGES[s.page].at <= s.pct ? Math.max(s.pct, PAGES[page].at) : s.pct });
+  }
+  keep(voice, text) {
+    const s = this.state, m = { book: 'walden', at: PAGES[s.page].at, page: s.page, i: Math.min(s.pick ?? 0, s.end ?? 0), j: Math.max(s.pick ?? 0, s.end ?? 0), voice, when: voice ? 'Just now, in your voice' : 'Just now, in writing', text };
+    this.setState({ said: [m].concat(s.said) });
+    const won = s.said.length === 11;
+    this.open('moment', { m, pick: m.i, end: m.j, prog: 0, draft: '' });
+    if (won) this.say('You unlocked the Lantern. Tap your charm in the library to use it.');
+  }
+  toggle() {
+    clearInterval(this.t);
+    if (this.state.playing) { this.setState({ playing: false }); return; }
+    this.setState({ playing: true, prog: this.state.prog >= HS.length ? 0 : this.state.prog });
+    this.t = setInterval(() => this.setState((q) => { if (q.prog >= HS.length) { clearInterval(this.t); return { playing: false }; } return { prog: q.prog + 1 }; }), 160);
+  }
+  visit(m) { if (m.page === undefined) this.say(m.book === 'walden' ? 'That page isn’t in this mockup.' : 'Only Walden has pages in this mockup.'); else this.enter(m.page, 'moment', m); }
+  renderVals() {
+    const s = this.state, T = TIMES[s.time], all = BOOKS.concat(s.added ? [NEW] : []);
+    const books = all.map(([id, title, author, k, p0, extra, st0], i) => {
+      const st = id === 'walden' && s.pct >= 100 ? 1 : s.fresh === id || (st0 === 2 && s.started.includes(id)) ? 0 : st0;
+      const p = id === 'walden' ? s.pct : s.fresh === id ? 0 : p0, n = count(k), rows = n / 3, lit = Math.round(n * p / 100), was = id === 'walden' ? Math.round(n * s.before / 100) : lit;
+      const pinks = extra.concat(s.said.filter((m) => m.book === id).map((m) => m.at)).map((a) => Math.min(n - 1, Math.floor(n * a / 100)));
+      const d = { dark: '', lit: '', pink: '', fresh: '' };
+      if (st < 2) for (let w = 0; w < n; w++) d[pinks.includes(w) ? 'pink' : w < was ? 'lit' : w < lit ? 'fresh' : 'dark'] += sq(12 + (w % 3) * 20, (rows - 1 - Math.floor(w / 3)) * 20);
+      const h = rows * 20 + 54, H = rows * 20 + 24, on = s.sel === id, bg = st === 2 ? 'transparent' : T.b[i % 5], ink2 = s.time === 3 ? '#fff' : T.ink;
+      return { ...d, pinks, id, title, author, k, st, n, rows, done: lit, p, on, hpx: h, h: h + 'px', wh: rows * 20, bg, color: T.b[i % 5], ink: st === 2 ? ink2 : '#fff', border: st === 2 ? '2px dashed ' + T.ink : '0 solid transparent', ledge: st === 2 ? 'transparent' : 'rgba(255,255,255,.22)', label: title + ' by ' + author + ', ' + p + '% read',
+        H, ch: Math.round(H * 0.6), wall: 'M0 0h78v' + H + 'H0z', fill: bg, edge: st === 2 ? ink2 : 'transparent', dash: st === 2 ? '7 6' : 'none', tag: on ? T.panel : 'transparent', tagInk: on ? '#fff' : 'inherit', dot: st === 2 ? 'rgba(255,255,255,.2)' : '#FFE79A', state: st === 2 ? 'Want to read' : st === 1 ? 'Finished' : p + '%',
+        choose: () => this.setState({ sel: id }), openIt: () => this.openBook(id),
+        pick: (e) => { const r0 = e.currentTarget.getBoundingClientRect(), z = 78 / r0.width, up = (r0.bottom - e.clientY) * z - 40, row = Math.floor(up / 20), c = Math.max(0, Math.min(2, Math.floor(((e.clientX - r0.left) * z - 9) / 20))); if (e.detail === 0 || st === 2 || row < 0 || row >= rows) { clearInterval(this.t); this.setState({ sel: id, prog: 0, playing: false }); } else this.place({ id, title }, Math.min(n - 1, row * 3 + c)); } };
+    });
+    const every = books.slice(); if (s.fresh) books.splice(0, books.length, ...books.filter((b) => b.id === s.fresh));
+    const recent = s.recents.map((id, i) => ({ ...books.find((b) => b.id === id), x: i * 78 + 'px' })), ri = Math.max(0, s.recents.indexOf(s.sel)), cat = [ri * 78 + 14, recent[ri].hpx - 2];
+    const sel = books.find((b) => b.id === s.sel) || books[0], sm = s.said.find((m) => m.book === sel.id && m.voice);
+    const P = PAGES[s.page], pct = P.at, ti = s.theme < 0 ? s.time : s.theme, [, bg, fg, hi] = THEMES[ti], m = s.m || SAID[0], C = TIMES[s.card];
+    const flat = P.ps.flat(), p0 = Math.min(s.pick ?? 0, s.end ?? s.pick ?? 0), raw = (p0 === 0 && P.cap ? P.cap : '') + flat.slice(p0, Math.max(s.pick ?? 0, s.end ?? 0) + 1).join(' '), lo = Math.min(s.pick ?? 0, s.end ?? s.pick ?? 0), hi2 = Math.max(s.pick ?? 0, s.end ?? s.pick ?? 0), pinkLine = ti === 3 || ti === 5 ? '#FF6B84' : '#E0304F', quote = raw.length > 230 ? raw.slice(0, raw.lastIndexOf(' ', 215)).replace(/[,;]$/, '') + '…' : raw;
+    const lit = books.reduce((a, b) => a + b.done, 0), charms = CHARMS.map(([id, name, how, p, need]) => { const n = s.fresh ? [id === 'cat' || id === 'dog' ? 1 : 0, 1] : need ? need(s.said.length, lit, s.pct >= 100 ? 1 : 0) : [1, 1]; return { id, name, how, n, own: n[0] >= n[1], p: p.map(([d, f]) => ({ d, f })), all: p.map((q) => q[0]).join('') }; });
+    const charm = charms.find((c) => c.id === s.charm), seen = charms.find((c) => c.id === s.view), W = 27, on = Math.round(W * s.pct / 100), now = Math.min(26, Math.floor(W * pct / 100)), pk = [].concat(s.said.filter((x) => x.book === 'walden').map((x) => x.at)).map((a) => Math.floor(W * a / 100));
+    const inWin = (w) => s.said.filter((x) => x.book === 'walden' && winOf(x.at) === w).sort((a, b) => a.at - b.at || (a.page ?? 0) - (b.page ?? 0) || a.i - b.i), mates = inWin(winOf(m.at));
+    const box = (x, y, w, h) => 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h-' + w + 'z', sill = { d: '', l: '', p: '' }, wallW = { d: '', l: '', p: '' };
+    for (let i = 0; i < W; i++) { const k = pk.includes(i) ? 'p' : i < on ? 'l' : 'd'; sill[k] += box((8 + i * 13.2).toFixed(1), 0, 9.4, 16); wallW[k] += box(6 + (i % 9) * 31, 4 + (2 - Math.floor(i / 9)) * 35, 22, 26); }
+    const sheet = (n, more) => { let i = -1; const g = PAGES[n]; return { opener: n === 0, pad: n === 0 ? '12px' : '14px', tf: 'none', op: 1, pe: 'auto', an: 'none', paras: g.ps.map((ss, k) => ({ cap: k === 0 && g.cap ? g.cap : '', under: k === 0 && s.said.some((x) => x.page === n && x.i === 0) ? '4px' : '0px', ind: k === 0 && (g.run || g.cap) ? '0' : '1.3em', sents: ss.map((text) => { const j = ++i, mine = s.said.filter((x) => x.page === n && j >= x.i && j <= (x.j ?? x.i)), picked = n === s.page && s.pick !== null && j >= lo && j <= hi2, more2 = mine.some((x) => (x.j ?? x.i) > j) || (picked && j < hi2), ends = mine.filter((x) => (x.j ?? x.i) === j), at = text.lastIndexOf(' ') + 1, gap = more2 ? ' ' : '';
+      return { i: j, head: ends.length ? text.slice(0, at) : text + gap, tail: text.slice(at) , has: ends.length > 0, bg: picked ? hi : 'transparent', line: mine.length ? 'underline ' + (mine.length > 1 ? 'double 2px ' : 'solid 3px ') + pinkLine : 'none', marks: ends.map((x) => ({ d: x.voice ? 'M8 5.5l8 5.5-8 5.5z' : 'M6 6.5h10v2H6zM6 10h10v2H6zM6 13.5h6v2H6z', label: x.voice ? 'Play your moment' : 'Read your moment', open: () => this.show(x) })), press: () => { this.sent = j; this.mine = mine[0] || null; }, key: (e) => { e.preventDefault(); if (e.detail === 0) { if (mine[0]) this.show(mine[0]); else this.open('pick', { pick: j }); } } }; }) })), ...(more || {}) }; };
+    const t2 = s.tick % 2 ? '' : '2', gone = { tf: 'rotateY(-115deg)', op: 0, pe: 'none', an: 'stOut' + t2 + ' .55s cubic-bezier(.45,.05,.4,1)' };
+    const sheets = s.from === null ? [sheet(s.page)] : s.way > 0 ? [sheet(s.page), sheet(s.from, gone)] : [sheet(s.from, { pe: 'none' }), sheet(s.page, { an: 'stIn' + t2 + ' .5s cubic-bezier(.2,.6,.3,1)' })];
+    const framed = s.frame && !['controls'].includes(s.panel);
+    const wave = HS.map((h, i) => ({ h: h + '%', c: i < s.prog ? '#E0210B' : '#200E2B' }));
+    const card = { d: '', l: '', p: '' };
+    [[0, 126, 2], [82, 46, 6], [164, 86, 4], [246, 146, 1]].forEach(([x, y, r], b) => { for (let j = 0; j < r; j++) for (let c = 0; c < 3; c++) card[b === 1 && j === 4 && c === 1 ? 'p' : b === 1 && j < 3 ? 'd' : 'l'] += sq(x + 14 + c * 20, y + 12 + j * 20); });
+    const mini = (list, w, base, pitch, sz, H0) => { const o = { d: [], l: '', p: '' }; list.forEach((b, i) => { const x = i * w, h = base + b.rows * pitch + 6, one = (v) => v.toFixed(1); o.d.push('M' + one(x) + ' ' + H0 + 'V' + one(H0 - h) + 'h' + one(w + (base ? 0.3 : -1.5)) + 'V' + H0 + 'z'); for (let q = 0; q < b.done; q++) { const pk = b.pinks.includes(q); o[pk ? 'p' : 'l'] += 'M' + one(x + (w - 3 * pitch + pitch - sz) / 2 + (q % 3) * pitch - (base ? 0 : 0.7)) + ' ' + one(H0 - base - (Math.floor(q / 3) + 1) * pitch) + 'h' + sz + 'v' + sz + 'h-' + sz + 'z'; } }); return o; };
+    const others = books.filter((b) => !s.recents.includes(b.id)), fm = mini(others, 390 / others.length, 246, 3.4, 2.2, 350), done1 = books.filter((b) => b.st === 1), ym = mini(done1, 346 / done1.length, 0, 4.2, 2.9, 104);
+    const grid = (n) => Array.from({ length: n }, (_, w) => 'M' + (12 + (w % 3) * 20) + ' ' + ((n / 3 - 1 - Math.floor(w / 3)) * 20) + 'h14v14h-14z').join(''), hrs = (k) => { const h = Math.max(1, Math.round(k / 0.238 / 60)); return 'about ' + h + (h === 1 ? ' hour' : ' hours'); }, newB = every.find((b) => b.id === (s.fresh || 'walden'));
+    const walks = s.said.filter((x) => x.book === 'walden').sort((a, b) => a.at - b.at || (a.i ?? 0) - (b.i ?? 0)), rm = walks[Math.min(s.ri, walks.length - 1)] || SAID[0], wp = walks.map((x) => winOf(x.at));
+    const finRows = Array.from({ length: 27 }, (_, w) => { const d = 'M' + (12 + (w % 3) * 20) + ' ' + ((8 - Math.floor(w / 3)) * 20) + 'h14v14h-14z', pk = wp.includes(w); return { all: d, lit: pk ? '' : d, pink: pk ? d : '', t: (w === 26 ? 2.5 : 0.25 + w * 0.055).toFixed(2) + 's' }; });
+    const data = s.months ? MONTHS : WEEK, J = data[s.jsel], cw = 390 / 7, cols = data.map(([name, v, full], i) => { const n = s.months ? v : Math.round(v / 5), rows = Math.ceil(n / 2), c = { dark: '', lit: '' }; for (let q = 0; q < rows * 2; q++) c[q < n ? 'lit' : 'dark'] += sq(11 + (q % 2) * 20, (rows - 1 - Math.floor(q / 2)) * 20); const h = 48 + rows * 20 + (rows ? 14 : 0); return { ...c, name, amount: v ? v + (s.months ? ' h' : ' min') : 'Rest', hpx: h, h: h + 'px', wh: rows * 20, x: (i * cw).toFixed(1) + 'px', bg: T.b[i % 5], on: s.jsel === i, label: full + ', ' + (v ? v + (s.months ? ' hours' : ' minutes') : 'no reading'), pick: () => this.setState({ jsel: i }) }; });
+    const fq = s.find.trim().toLowerCase(), hitB = books.filter((b) => (b.title + ' ' + b.author).toLowerCase().includes(fq)).sort((a, b) => a.title.replace(/^(The|A) /, '').localeCompare(b.title.replace(/^(The|A) /, ''))), hitS = fq ? s.said.filter((x) => x.text.toLowerCase().includes(fq)) : [];
+    const found = s.said.filter((x) => (x.text + all.find((b) => b[0] === x.book)[1]).toLowerCase().includes(s.q.trim().toLowerCase()));
+    return {
+      sky: T.sky, low: T.low, far: T.far, ink: T.ink, panel: T.panel, sunC: s.time === 3 ? 'rgba(255,240,191,0)' : T.sun, sunS: s.time === 3 ? 'inset 24px -8px 0 0 #FFF0BF' : 'inset 0 0 0 0 #FFF0BF', sunX: T.x + 'px', sunY: T.y + 'px', sunD: T.d + 'px', clouds: T.clouds, birds: T.birds, stars: T.stars, timeName: T.name,
+      nextTime: () => this.setState({ time: (s.time + 1) % 4 }),
+      isHome: s.tab === 'library' && !s.all, isAll: s.tab === 'library' && s.all, recent, total: books.length, farD: fm.d.join(''), farL: fm.l + fm.p, openAll: () => { clearInterval(this.t); this.setState({ tab: 'library', all: true, playing: false }); }, closeAll: () => this.setState({ all: false, sel: s.recents.includes(s.sel) ? s.sel : s.recents[0] }),
+      shelves: ['Reading now', 'Finished', 'Want to read'].map((name, i) => { const items = books.filter((b) => b.st === i); return { name, count: items.length, items }; }), chosen: s.all, selAuthor: sel.author,
+      finding: s.finding, openFind: () => { clearInterval(this.t); this.setState({ finding: true, find: '', playing: false }); }, closeFind: () => this.setState({ finding: false }), findText: s.find, findType: (e) => this.setState({ find: e.target.value }), hitBooks: hitB, hasBooks: hitB.length > 0, booksHead: fq ? 'Books' : 'All books, A to Z', hitSaid: hitS.map((x) => ({ text: x.text, book: books.find((b) => b.id === x.book).title + ', ' + x.at + '% in', go: () => this.visit(x) })), hasSaid: hitS.length > 0, noHits: !hitB.length && !hitS.length,
+      cols, jX: s.jsel * cw + 6 + 'px', jY: cols[s.jsel].hpx - 3 + 'px', jHead: s.months ? '100 hours since June' : '3 h 4 min this week', jNote: s.months ? J[2] + ': ' + J[1] + ' hours, ' + J[3] + (J[3] === 1 ? ' book' : ' books') + ' finished' : J[1] ? J[2] + ': ' + J[1] + ' minutes with ' + J[3] : J[2] + ': a day off', jKey: s.months ? 'Each window is an hour of reading.' : 'Each window is five minutes of reading.',
+      spans: ['This week', 'By month'].map((name, i) => ({ name, on: s.months === !!i, line: s.months === !!i ? 'underline' : 'none', go: () => this.setState({ months: !!i, jsel: 6 }) })),
+      year: [0, 1, 2, 3, 4].map((c) => ({ c: ['#2F8FA3', '#7A5AC0', '#C2497F', '#4A68C4', '#A8573A'][c], d: ym.d.filter((_, i) => i % 5 === c).join('') })), yearL: ym.l, yearP: ym.p,
+      skies: TIMES.map((t, i) => ({ name: t.name[0].toUpperCase() + t.name.slice(1), sky: t.sky, ink: t.ink, share: SHARE[i] + '%', up: ['-8px', '26px', '4px', '14px'][i], sun: i === 3 ? 'transparent' : t.sun, moon: i === 3 ? 'inset 10px -4px 0 0 #FFF0BF' : 'none' })),
+      nearly: charms.filter((c) => !c.own && c.n[0]).sort((a, b) => b.n[0] / b.n[1] - a.n[0] / a.n[1]).slice(0, 3).map((c) => ({ ...c, note: c.n[0] + ' of ' + c.n[1], fill: Math.round(100 * c.n[0] / c.n[1]) + '%', go: () => this.setState({ charms: true, view: c.id }) })), isMoments: s.tab === 'moments', isJourney: s.tab === 'journey', isReader: s.tab === 'reader', tabs: ['library', 'moments', 'journey'].includes(s.tab),
+      isWelcome: s.tab === 'welcome', isChoose: s.tab === 'choose', isBuilt: s.tab === 'built', isFinish: s.tab === 'finish', isReplay: s.tab === 'replay', isWords: s.tab === 'words',
+      streetName: s.fresh ? 'Your street' : 'Your five most recent', allName: books.length === 1 ? 'Your first book' : 'All ' + books.length + ' books', yearCount: done1.length, emptyMoments: s.said.length ? 'Nothing matches. Try a word you remember saying.' : 'Nothing here yet. Hold a sentence while you read, and say what you’re thinking.',
+      toWelcome: () => this.setState({ tab: 'welcome' }), toChoose: () => this.setState({ tab: 'choose' }), pickFile: () => this.say('In the app, your iPhone’s Files open here.'),
+      starters: ['walden', 'time', 'frank', 'alice'].map((id) => { const b = every.find((x) => x.id === id); return { ...b, every: grid(b.n), sh: Math.round(b.H * 33 / 78), long: hrs(b.k), build: () => this.setState({ tab: 'built', fresh: id, sel: id, recents: [id] }) }; }), nb: { ...newB, every: grid(newB.n), bh: Math.round(newB.H * 1.5), long: hrs(newB.k) }, dog: charms.find((c) => c.id === 'dog'), fox: charms.find((c) => c.id === 'fox'),
+      startNew: () => (s.fresh === 'walden' ? this.enter(4, 'quiet') : (this.setState({ tab: 'library' }), this.say('Only Walden has pages in this mockup.'))),
+      finish: () => this.finish(), finRows, momentCount: walks.length, toReplay: () => { clearInterval(this.t); this.setState({ tab: 'replay', ri: 0, prog: 0, playing: false }); }, finishHome: () => this.goHome(),
+      steps: walks.map((_, i) => ({ c: i === s.ri ? '#E0210B' : i < s.ri ? '#200E2B' : 'rgba(32,14,43,.25)' })), rAt: rm.at, rText: rm.text, rWhen: rm.when, rQuote: rm.q || (rm.i === 0 && PAGES[rm.page].cap ? PAGES[rm.page].cap : '') + PAGES[rm.page].ps.flat().slice(rm.i, (rm.j ?? rm.i) + 1).join(' '),
+      rNextName: s.ri < walks.length - 1 ? 'Next moment' : 'One last thing', rNext: () => { clearInterval(this.t); this.setState(s.ri < walks.length - 1 ? { ri: s.ri + 1, prog: 0, playing: false } : { tab: 'words', prog: 0, playing: false }); }, toWords: () => { clearInterval(this.t); this.setState({ tab: 'words', prog: 0, playing: false }); },
+      wNote: s.wsec === null ? 'Say it now, while it’s fresh. It goes in the last window.' : 'Listening. ' + Math.floor(s.wsec / 60) + ':' + String(s.wsec % 60).padStart(2, '0'), wWin: s.wsec === null ? '#FFE79A' : '#FF5470', wName: s.wsec === null ? 'Say it' : 'Keep it',
+      wRec: () => { clearInterval(this.t); if (s.wsec === null) { this.setState({ wsec: 0 }); this.t = setInterval(() => this.setState((q) => ({ wsec: q.wsec + 1 })), 1000); } else this.goHome({ said: [{ book: 'walden', at: 99, page: 5, i: 4, voice: true, when: 'Just now, at the end', text: 'That I kept thinking about Dad, and that I want to wake up earlier.' }].concat(s.said) }); },
+      nav: [['library', 'Library'], ['moments', 'Moments'], ['journey', 'Journey']].map(([id, name]) => ({ name, on: s.tab === id, bg: s.tab === id ? T.b[4] : 'transparent', go: () => s.fresh && id === 'journey' ? this.say('Your journey starts after your first day of reading.') : this.open('quiet', { tab: id, all: false, prog: 0, sel: s.recents.includes(s.sel) ? s.sel : s.recents[0] }) })),
+      catX: cat[0] + 'px', catY: cat[1] + 'px', charm, wall: s.frame ? T.b[0] : s.panel === 'controls' || s.panel === 'list' || s.tab !== 'reader' ? T.b[0] : bg, wall2: T.b[0], ledge: 'rgba(255,255,255,.28)', framed, bareQuiet: !s.frame && s.panel === 'quiet',
+      fSide: s.frame ? '10px' : '0px', fFoot: s.frame ? '38px' : '30px', fTop: s.panel === 'controls' ? '84px' : s.frame ? '46px' : '34px', fSill: s.frame ? '62px' : '0px', inChapter: P.name && s.page ? P.name : CHAPTERS[1], lastPage: s.page === 5, chapterName: s.page === 0 ? 'Walden' : P.name || CHAPTERS[1], sheets,
+      sillDark: sill.d, sillLit: sill.l, sillPink: sill.p, sillX: 10 + 8 + now * 13.2 - 18 + 'px', wallDark: wallW.d, wallLit: wallW.l, wallPink: wallW.p, wallNow: box(3 + (now % 9) * 31, 1 + (2 - Math.floor(now / 9)) * 35, 28, 32), roomNote: on + ' of 27 windows lit', pinkLine,
+      winNone: s.win === null, winOpen: s.win !== null, winName: WCH[s.win ?? 0], winNote: 'Window ' + ((s.win ?? 0) + 1) + ', ' + (s.win === now ? 'you’re here' : (s.win ?? 0) < on ? 'read' : 'not read yet') + '. About 16 minutes.', winGo: () => this.jump(s.win), winSaid: inWin(s.win ?? 0).map((m) => ({ text: m.text, d: m.voice ? 'M6 4l12 7-12 7z' : 'M4 5h14v2.5H4zM4 10h14v2.5H4zM4 15h9v2.5H4z', go: () => this.show(m) })),
+      cells: Array.from({ length: 27 }, (_, k) => { const w = (2 - Math.floor(k / 9)) * 9 + (k % 9), q = inWin(w).length; return { on: s.win === w, here: w === now, ring: s.win === w ? '#fff' : 'transparent', panes: Array.from({ length: 1 }, () => ({ c: q ? '#FF5470' : w < on ? '#FFE79A' : 'rgba(255,255,255,.18)' })), label: 'Window ' + (w + 1) + ', ' + WCH[w] + (q ? ', ' + q + (q > 1 ? ' moments' : ' moment') : '') + (w === now ? ', you are here' : ''), pick: () => this.setState({ win: s.win === w ? null : w }) }; }),
+      hasBack: s.back !== null && s.panel === 'quiet', backName: 'Back to where you were, ' + PAGES[s.back ?? 0].at + '%', goBack: () => this.open('quiet', { page: s.back, back: null, from: null }),
+      mCount: mates.length > 1 ? mates.indexOf(m) + 1 + ' of ' + mates.length + ' in this window' : '', mMore: mates.length > 1, nextM: () => this.show(mates[(mates.indexOf(m) + 1) % mates.length]),
+      listing: s.panel === 'list', contents: () => this.open('list'), chapters: CHAPTERS.map((name, i) => ({ name, win: i < 1 ? '#FFE79A' : i === 1 ? '#FFF7DC' : 'rgba(255,255,255,.18)', bg: i === 1 ? 'rgba(0,0,0,.28)' : 'transparent', note: i < 1 ? 'Read' : i === 1 ? 'Here' : '', go: () => (i === 1 ? this.enter(0, 'quiet') : this.say('Only chapter 2 is in this mockup.')) })),
+      charmsOpen: s.charms, openCharms: () => { clearInterval(this.t); this.setState({ charms: true, view: s.charm, playing: false }); }, closeCharms: () => this.setState({ charms: false }),
+      charms: charms.map((c) => ({ ...c, on: s.view === c.id, ring: s.view === c.id ? '#FF5470' : 'transparent', bg: c.own ? '#FFE79A' : 'rgba(0,0,0,.26)', o: c.own ? 1 : 0.55, p: c.own ? c.p : c.p.map((q) => ({ d: q.d, f: '#0B0714' })), sill: c.id === s.charm ? '#200E2B' : c.own ? '#F5C95C' : 'rgba(0,0,0,.35)', sillInk: c.id === s.charm || !c.own ? '#fff' : '#200E2B', note: c.id === s.charm ? 'On your street' : c.own ? c.name : c.n[0] + ' of ' + c.n[1], label: c.name + (c.own ? ', unlocked' : ', locked. ' + c.how), pick: () => this.setState({ view: c.id }) })),
+      cName: seen.name, cHow: seen.how + (seen.own ? '' : ' You’re at ' + seen.n[0] + ' of ' + seen.n[1] + '.'), cBtn: seen.id === s.charm ? 'Back to the street' : seen.own ? 'Put on my street' : 'Locked for now', cBtnBg: seen.own ? '#FFE79A' : 'rgba(255,255,255,.14)', cBtnInk: seen.own ? '#200E2B' : '#fff', placeCharm: () => { if (seen.own) this.setState({ charm: seen.id, charms: false }); },
+      selTitle: sel.title, selNote: sel.st === 2 ? sel.n + ' windows, not built yet' : sel.p === 100 ? 'All ' + sel.n + ' windows lit' : sel.done + ' of ' + sel.n + ' windows lit', readName: sel.st === 2 ? 'Start' : sel.p === 100 ? 'Read again' : 'Keep reading',
+      read: () => this.openBook(sel.id),
+      selHas: !!sm, selNone: !sm, selSaid: sm ? sm.text : '', playSel: () => this.toggle(), goSel: () => sm && this.visit(sm), wave: wave.filter((_, i) => i % 1 === 0), big: wave,
+      playLabel: s.playing ? 'Pause' : 'Play', playIcon: s.playing ? PAUSE : PLAY, play: () => this.toggle(),
+      add: () => { if (s.added) { this.say('Meditations is already in Want to read.'); return; } this.setState({ added: true, all: true, sel: 'meditations' }); this.say('Meditations is waiting in Want to read.'); },
+      query: s.q, search: (e) => this.setState({ q: e.target.value }), found: found.map((x) => ({ text: x.text, book: all.find((b) => b[0] === x.book)[1], at: x.at + '%', go: () => this.visit(x) })), noneFound: !found.length,
+      hasToast: !!s.toast, toast: s.toast,
+      bg, fg, pct, face: s.serif ? "'Gentium Book Plus', Georgia, serif" : 'Gabarito, sans-serif', sizePx: s.size + 'px', size: s.size, lead: [1.38, 1.55, 1.8][s.lead], align: s.just ? 'justify' : 'left',
+      faceName: s.serif ? 'Serif' : 'Sans serif', alignName: s.just ? 'Justified' : 'Left aligned', leadName: ['Tight lines', 'Medium lines', 'Loose lines'][s.lead],
+      down: (e) => { this.x0 = e.clientX; this.held = false; clearTimeout(this.h); if (this.near(e)) this.h = setTimeout(() => { this.held = true; this.open('pick', { pick: this.sent }); }, 420); },
+      cancel: () => clearTimeout(this.h),
+      up: (e) => { clearTimeout(this.h); if (this.held || (e.target.closest && e.target.closest('button'))) return; const b = e.currentTarget.getBoundingClientRect(), dx = e.clientX - this.x0, at = (e.clientX - b.left) / b.width; if (Math.abs(dx) > 40) { this.go(dx < 0 ? 1 : -1); return; } const onS = this.near(e); if (onS && s.panel === 'pick') { this.open('pick', { pick: s.pick, end: this.sent }); return; } if (onS && this.mine && s.panel === 'quiet') { this.show(this.mine); return; } if (s.panel !== 'quiet') { this.open('quiet', { pick: null }); return; } if (at > 0.72) this.go(1); else if (at < 0.24) this.go(-1); else this.open('controls', { win: null }); },
+      quiet: s.panel === 'quiet', controls: s.panel === 'controls', picking: s.panel === 'pick', looking: s.panel === 'look', recording: s.panel === 'rec', writing: s.panel === 'write', reliving: s.panel === 'moment', sharing: s.panel === 'share',
+      prev: () => this.go(-1), next: () => this.go(1), showControls: (e) => { const b = e.currentTarget.getBoundingClientRect(), w = Math.floor((e.clientX - b.left) / b.width * (s.frame ? 390 : 0) / 13.2 - 1.3); this.open('controls', { win: s.frame && e.detail !== 0 ? Math.max(0, Math.min(26, w)) : null }); }, hush: () => this.open('quiet', { pick: null }), look: () => this.open('look'), leave: () => this.leave(),
+      rec: () => { this.open('rec', { sec: 0, pick: s.pick ?? 0, end: s.end ?? s.pick ?? 0 }); this.t = setInterval(() => this.setState((q) => ({ sec: q.sec + 1 })), 1000); },
+      clock: Math.floor(s.sec / 60) + ':' + String(s.sec % 60).padStart(2, '0'), bars: HS.map((h, i) => ({ h: h + '%', d: 0.7 + (i % 5) * 0.16 + 's' })),
+      save: () => this.keep(true, 'This is the line I needed today. I’ve been busy, but not with much I’d call living.'), write: () => this.open('write'), draft: s.draft, type: (e) => this.setState({ draft: e.target.value }), saveText: () => { if (s.draft.trim()) this.keep(false, s.draft.trim()); },
+      mText: m.text, mWhen: m.when, mVoice: m.voice, share: () => this.open('share', { posted: false, card: s.time }),
+      quote, quoteSize: quote.length > 170 ? '25px' : quote.length > 100 ? '30px' : '36px', cSky: C.sky, cInk: C.ink, cSun: C.sun, c0: C.b[1], c1: C.b[0], c2: C.b[2], c3: C.b[3], cardDark: card.d, cardLit: card.l, cardPink: card.p,
+      restyle: () => this.setState({ card: (s.card + 1) % 4 }), post: () => this.setState({ posted: true }), postNote: s.posted ? 'In the app, Instagram opens here with your card ready.' : 'Your Story card',
+      themes: [{ name: 'Follow sky', bg: T.sky, ink: T.ink, on: s.theme < 0, ring: s.theme < 0 ? '#FF5470' : 'transparent', pick: () => this.setState({ theme: -1 }) }].concat(THEMES.map(([name, b, k], i) => ({ name, bg: b, ink: k, on: i === s.theme, ring: i === s.theme ? '#FF5470' : 'transparent', pick: () => this.setState({ theme: i }) }))).concat({ name: s.frame ? 'Bare page' : 'Window', bg: '#4A3558', ink: '#fff', on: !s.frame, ring: 'transparent', pick: () => this.setState({ frame: !s.frame }) }),
+      smaller: () => this.setState({ size: Math.max(17, s.size - 2) }), larger: () => this.setState({ size: Math.min(29, s.size + 2) }), swapFace: () => this.setState({ serif: !s.serif }), swapAlign: () => this.setState({ just: !s.just }), swapLead: () => this.setState({ lead: (s.lead + 1) % 3 })
+    };
+  }
+}
+</script>
+</body>
+</html>

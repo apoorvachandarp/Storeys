@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Double-click to rebuild Reader from the latest code and reinstall it on the iPhone.
+# Double-click to rebuild Storeys from the latest code and reinstall it on the iPhone.
 # Signing is renewed each time, so the free 7-day limit starts again.
 # It installs over the existing app, so books and moments are kept. It never uninstalls.
 
@@ -32,7 +32,7 @@ fail() {
 }
 field() { security cms -D -i "$1" 2>/dev/null | plutil -extract "$2" raw -o - - 2>/dev/null; }
 
-print "Refreshing Reader on your iPhone\n"
+print "Refreshing Storeys on your iPhone\n"
 
 [[ -n $PHONE ]] || fail "Put your iPhone's identifier in $HERE/.phone-id first. Find it with: xcrun devicectl list devices"
 
@@ -71,5 +71,5 @@ xcrun devicectl device install app --device "$PHONE" "$BUILT" >>"$LOG" 2>&1 \
   || fail "The install failed. Unlock the iPhone and try again."
 
 until_local="$(date -j -f "%Y-%m-%dT%H:%M:%SZ %z" "$expires +0000" "+%A %d %B, %H:%M" 2>/dev/null)"
-print "\n✓ Done. Reader works until ${until_local:-$expires}."
+print "\n✓ Done. Storeys works until ${until_local:-$expires}."
 finish 0

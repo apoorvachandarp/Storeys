@@ -4,7 +4,7 @@
 
 ![The same street in the morning, afternoon, evening and at night](docs/screenshots/four-skies.png)
 
-> **Status:** early development, version 0.1. It isn't on the App Store, so for now you build it yourself with Xcode. On the phone, the app is still called "Reader".
+> **Status:** early development, version 0.1. It isn't on the App Store, so for now you build it yourself with Xcode.
 
 **Contents:** [Why Storeys](#why-storeys) · [Screenshots](#screenshots) · [How to use it](#how-to-use-it) · [Charms](#charms) · [Privacy](#privacy) · [Install](#install) · [Limits](#limits) · [For developers](#for-developers) · [Credits](#credits) · [Licence](#licence)
 
@@ -34,7 +34,7 @@ These use the four included classics and made-up example notes.
 
 <img src="docs/screenshots/welcome.png" width="200" alt="The first screen"> <img src="docs/screenshots/new-building.png" width="200" alt="Walden has become a building with 48 windows">
 
-Tap **Add your first book**, then open an EPUB from your phone or start with one of the free classics: *Walden*, *The Time Machine*, *Frankenstein* or *Alice in Wonderland*. Later, tap **+** in the Library. You can also send an EPUB to the app from Files or Mail.
+Tap **Add your first book**, then open an EPUB, PDF or comic from your phone or start with one of the free classics: *Walden*, *The Time Machine*, *Frankenstein* or *Alice in Wonderland*. Later, tap **+** in the Library. You can also send a book to the app from Files or Mail.
 
 The book becomes a building with 12 to 48 windows, depending on its length.
 
@@ -68,6 +68,14 @@ Jumping around never lights a window or loses your place. After a jump, a bar at
 The passage gets a pink underline with a small button at the end. Tap it to hear or read your thought again. If the phone hears a word wrongly, tap **Edit**.
 
 In a hurry? Open the controls and tap the red microphone. The thought is attached to the page you're on.
+
+#### Comics, scans and PDFs
+
+- **A PDF with text** becomes a normal book. Its lines flow to fit your screen, so you can change the type and search it. Page numbers and running titles are removed, and pictures stay in place.
+- **Comics and scans without text** are shown as whole pages. Hold **anywhere** on a page to pin a spoken or written thought to that exact spot, and tap another spot to move the pin.
+- **Panel by panel:** double-tap a panel to fill the screen with it, then swipe to move to the next one. Wide panels are shown in two steps, and after the last panel the page turns by itself. Double-tap again to see the whole page. You can also start it from the controls.
+- **Speech bubbles:** tap one to enlarge it. Tap anywhere else to put it back.
+- **To look closer anywhere,** pinch, then drag to move around.
 
 ### 4. Find it again
 
@@ -152,9 +160,10 @@ With a free Apple account, the app stops opening after 7 days. Run it from Xcode
 
 ## Limits
 
-- **EPUB only.** PDF and MOBI don't work yet.
+- **EPUB and PDF only.** MOBI doesn't work yet.
+- **PDFs are converted once, when you add them.** Tables and formulas can lose their layout, and a scan is only as readable as the text stored in it. PDFs with a password can't be opened.
 - **No copy-protected books,** such as most bought from Kindle or Apple Books.
-- **No fixed-layout books,** such as comics, and no scans without text.
+- **Comics open left to right,** including manga.
 - **iPhone only,** upright. There is no iPad layout or Android app yet.
 - **No sync** between devices.
 
@@ -179,6 +188,8 @@ Where things are:
 | `app/src/core.ts` | The rules: windows, progress, charms and finding passages. No browser code, so all of it can be tested. |
 | `app/src/app.ts` | What the app knows and everything it can do |
 | `app/src/engine.ts` | Opens and measures books, shows pages, tracks positions |
+| `app/src/convert.ts`, `pdftext.ts` | Turns PDFs and comics into EPUBs when they are added |
+| `app/src/panels.ts` | Finds the panels and speech bubbles on a comic page |
 | `app/src/ui/` | The screens |
 | `app/src/store.ts`, `backup.ts` | Saving, backing up and restoring |
 | `app/ios/App/App/VoicePlugin.swift` | Recording and speech to text |
@@ -190,6 +201,7 @@ Progress is measured in characters of text, not pages. That's why changing the t
 ## Credits
 
 - [foliate-js](https://github.com/johnfactotum/foliate-js) by John Factotum displays the books (MIT).
+- [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla reads PDFs (Apache 2.0).
 - The included classics are in the public domain and were prepared from [Project Gutenberg](https://www.gutenberg.org) editions. This project isn't connected with Project Gutenberg.
 - The bundled typefaces come from [Fontsource](https://fontsource.org), under the SIL Open Font License.
 

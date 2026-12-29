@@ -7,12 +7,21 @@ export interface Book {
   pos: number; start: number; lang: string; spans: Span[]
   /** The furthest place reached by reading. The windows up to here are lit. */ far: number
   /** Pages marked by hand. */ marks?: { at: number; text: string; made: number }[]
+  /** Marks the file a converted book came from. */ print?: string
   /** Taken off the shelf, with its notes and progress kept. */ gone?: boolean
 }
 export interface Moment {
   id: string; book: string; section: number; start: number; end: number; quote: string; before: string; after: string
   /** a `mark` is highlighted words without a note */ kind: 'voice' | 'text' | 'mark'; text: string; state: 'waiting' | 'done' | 'failed'; seconds?: number; levels?: number[]; at: number; relived: number
+  /** where on a picture the moment is pinned, 0 to 1 across and down */ spot?: Spot
 }
+/** A page that is a picture stands in the text as a block of blank characters, one for each small part of it.
+ * Positions, windows and progress then work the same for pictures and words. */
+export const CELL = '\u2800', COLS = 24, ROWS = 36, CELLS = COLS * ROWS, /** reading time of a picture, as words */ PICTURE_WORDS = 200
+export interface Spot { x: number; y: number }
+export const cellAt = ({ x, y }: Spot) => Math.min(ROWS - 1, Math.max(0, Math.floor(y * ROWS))) * COLS + Math.min(COLS - 1, Math.max(0, Math.floor(x * COLS)))
+/** Whether two copies are the same book. Pictures have no words to compare, so those carry a `print` of their file. */
+export const sameBook = (a: Pick<Book, 'chars' | 'words' | 'print'>, b: Pick<Book, 'chars' | 'words' | 'print'>) => a.chars === b.chars && a.words === b.words && (a.print ?? '') === (b.print ?? '')
 export interface Session { book: string; start: number; ms: number }
 
 export const PITCH = 20
@@ -124,6 +133,14 @@ export function frontRow(order: string[], books: Book[], incoming = ''): string[
   }
   for (const b of [...books].sort((x, y) => lastUsed(y) - lastUsed(x))) if (row.length < 5 && !row.includes(b.id)) row.push(b.id)
   return row
+}
+
+/** Gives every book a colour of its own, changing as few as it can. */
+export function distinct(row: { id: string; color: number }[], colors = 5): Map<string, number> {
+  const out = new Map<string, number>(), used = new Set<number>()
+  for (const b of row) if (!used.has(b.color)) { used.add(b.color); out.set(b.id, b.color) }
+  for (const b of row) if (!out.has(b.id)) { let c = 0; while (used.has(c) && c < colors - 1) c++; used.add(c); out.set(b.id, c) }
+  return out
 }
 
 /** Text made easy to compare without changing its length, so positions still fit. */

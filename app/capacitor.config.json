@@ -1,6 +1,6 @@
 {
   "appId": "dev.eveningstreet.reader",
-  "appName": "Reader",
+  "appName": "Storeys",
   "webDir": "dist",
   "ios": { "contentInset": "never", "backgroundColor": "#200E2B", "scrollEnabled": false },
   "experimental": { "ios": { "spm": { "swiftToolsVersion": "6.2" } } }

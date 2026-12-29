@@ -1,5 +1,6 @@
 // The only file that knows about foliate-js. Everything outside talks in character positions
 // ("offsets") counted from the start of the book, so another engine could replace it.
+import { bubbleAt, panelsOf, type Box, type Pixels } from './panels'
 import { BlobReader, BlobWriter, TextWriter, ZipReader, configure } from '@zip.js/zip.js'
 // @ts-ignore no types
 import { EPUB } from '../vendor/foliate-js/epub.js'
@@ -8,14 +9,16 @@ import '../vendor/foliate-js/paginator.js'
 // @ts-ignore no types
 import { Overlayer } from '../vendor/foliate-js/overlayer.js'
 import { faceCss, faceOf, family } from './fonts'
-import { findAll, findQuote, namesIn, sentenceAt, squash, type Chapter, type Found, type Moment, type Span } from './core'
+import { CELL, CELLS, PICTURE_WORDS, cellAt, findAll, findQuote, namesIn, sentenceAt, squash, type Chapter, type Found, type Moment, type Span, type Spot } from './core'
 
 configure({ useWebWorkers: false })
 type Any = any
 
 export class BookError extends Error {}
+/** A book of pictures, which has to be converted before it can be measured. */
+export class PictureBook extends BookError {}
 
-async function openEpub(file: Blob): Promise<Any> {
+export async function openEpub(file: Blob): Promise<Any> {
   let entries
   try { entries = await new ZipReader(new BlobReader(file)).getEntries() } catch { throw new BookError('That file isn’t an EPUB, or it’s damaged.') }
   const map = new Map(entries.map((e) => [e.filename, e as Any]))
@@ -74,17 +77,19 @@ class TextMap {
 }
 
 export interface Measured { title: string; author: string; lang: string; words: number; chars: number; start: number; /** where a new reader begins, past the title pages */ begin: number; sections: number[]; chapters: Chapter[] }
-const name = (x: Any): string => !x ? '' : typeof x === 'string' ? x : Array.isArray(x) ? x.map(name).filter(Boolean).join(', ') : x.name ? name(x.name) : String(Object.values(x)[0] ?? '')
+export const name = (x: Any): string => !x ? '' : typeof x === 'string' ? x : Array.isArray(x) ? x.map(name).filter(Boolean).join(', ') : x.name ? name(x.name) : String(Object.values(x)[0] ?? '')
+
+const isDark = (bg: string) => [1, 3, 5].reduce((a, i) => a + parseInt(bg.slice(i, i + 2), 16), 0) < 300
 
 /** Reads through a new book once: its title, length, chapters and where the story starts and ends. */
 export async function measure(file: Blob, progress?: (f: number) => void): Promise<Measured> {
   const book = await openEpub(file)
-  if (book.rendition?.layout === 'pre-paginated') throw new BookError('This is a fixed-layout book, like a comic. Those aren’t supported yet.')
+  if (book.rendition?.layout === 'pre-paginated') throw new PictureBook('This book is made of pictures.')
   const toc: { label: string; index: number; anchor: Any }[] = []
   const walk = (items: Any[] | undefined, depth: number) => { for (const t of items ?? []) { try { const r = t.href && book.resolveHref(t.href); if (r && r.index >= 0) toc.push({ label: squash(t.label ?? ''), ...r }) } catch { /* a broken entry */ } if (depth < 1) walk(t.subitems, depth + 1) } }
   walk(book.toc, 0)
   const sections: number[] = [], chapters: Chapter[] = []
-  let chars = 0, words = 0, start = 0, end = Infinity, scan = false
+  let chars = 0, words = 0, start = 0, end = Infinity, scan = false, pictures = 0
   for (const [i, s] of book.sections.entries()) {
     if (s.linear === 'no') { sections.push(0); continue }
     let doc: Document
@@ -98,11 +103,13 @@ export async function measure(file: Blob, progress?: (f: number) => void): Promi
     // The Internet Archive's automatic scans open with a notice of their own
     if (i < 4 && /produced in EPUB format by the Internet Archive/i.test(text)) { scan = true; words = 0; start = chars + m.length }
     else words += (text.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) ?? []).length + (text.match(/[\u3040-\u30ff\u3400-\u9fff]/g) ?? []).length / 2
-    chars += m.length; sections.push(m.length)
+    if (text.includes(CELL)) words += (text.split(CELL).length - 1) / CELLS * PICTURE_WORDS
+    chars += m.length; sections.push(m.length); pictures += doc.querySelectorAll('img,image').length
     progress?.((i + 1) / book.sections.length)
     if (i % 8 === 7) await new Promise((ok) => setTimeout(ok))
   }
   if (scan && words < 150) throw new BookError('This file only has a few pictures of the book, not its words. Look for another copy, such as one from Project Gutenberg or Standard Ebooks.')
+  if (pictures && words < Math.max(1, pictures) * 25 && (pictures > 2 || !words)) throw new PictureBook('This book is made of pictures.')
   if (!chars || !words) throw new BookError('There’s no text in this book to read.')
   const last = Math.min(chars, end)
   // Most good files mark where the story begins. Otherwise skip short title pages at the front.
@@ -133,6 +140,7 @@ export interface Handlers {
   web(url: string): void
 }
 
+interface Stop { /** which panel */ n: number; x: number; y: number; w: number; h: number; z: number; tx: number; ty: number }
 export class Reader {
   private book: Any; private el: Any; private map: TextMap | null = null; private index = -1; private base: number[] = []
   private moments: Moment[] = []; private pick: Span | null = null; private look!: Look & { gap: string }; private sizes: number[] = []; private chars = 1; private lang = 'en'; private chapters: Chapter[] = []
@@ -141,13 +149,15 @@ export class Reader {
   constructor(private host: HTMLElement, private on: Handlers) {
     this.gestures(host.closest<HTMLElement>('[data-page]') ?? host, host.parentElement ?? host)
   }
-  async open(file: Blob, info: { sections: number[]; chars: number; lang: string; chapters: Chapter[] }, look: Look, moments: Moment[], at: number) {
+  async open(file: Blob, info: { sections: number[]; chars: number; words: number; lang: string; chapters: Chapter[] }, look: Look, moments: Moment[], at: number) {
     this.book = await openEpub(file)
     if (this.dead) return
     this.sizes = info.sections; this.chars = info.chars; this.lang = info.lang; this.chapters = info.chapters; this.look = this.fit(look); this.moments = moments
     let sum = 0; this.base = info.sections.map((n) => (sum += n) - n)
     const el = (this.el = document.createElement('foliate-paginator') as Any)
-    el.setAttribute('margin', '14px'); el.setAttribute('gap', this.look.gap); el.setAttribute('max-inline-size', '720px')
+    // A book with nothing but pictures gives them the whole page
+    this.whole = Math.abs((info.sections.reduce((a, n) => a + n, 0) / CELLS) * PICTURE_WORDS - info.words) < 1
+    el.setAttribute('margin', this.whole ? '0px' : '14px'); el.setAttribute('gap', this.gap()); el.setAttribute('max-inline-size', '720px')
     el.addEventListener('load', (e: Any) => this.loaded(e.detail.doc, e.detail.index))
     el.addEventListener('create-overlayer', (e: Any) => { const o = new Overlayer(); e.detail.attach(o); this.paint(o) })
     el.addEventListener('relocate', (e: Any) => this.moved(e.detail))
@@ -156,6 +166,8 @@ export class Reader {
     await this.goTo(at)
     if (this.blank && !this.dead) { while (this.turning) await new Promise((ok) => setTimeout(ok, 16)); await this.turn(1) } // never open on an empty page
   }
+  private whole = false
+  private gap() { return this.whole ? '0%' : this.look.gap }
   close() { this.dead = true; try { this.el?.destroy() } catch { /* nothing was open */ } this.host.replaceChildren(); this.book?.destroy?.() }
 
   private fit(l: Look) { return { ...l, size: Math.round(l.size * faceOf(l.font).fit * 10) / 10, gap: ['3.5%', '6.5%', '11%'][l.margin] ?? '6.5%' } }
@@ -179,8 +191,14 @@ export class Reader {
        .st-mid{text-align:center!important;text-align-last:center!important}.st-head{text-align:start!important}
        a{text-decoration-thickness:1px}
        img,svg{max-width:100%;object-fit:contain}
+       figure{margin:1em 0!important;text-align:center!important;break-inside:avoid}figcaption{font-size:.85em!important}
+       .st-pic{position:relative;height:calc(100vh - 2px);width:100%;display:flex;align-items:center;justify-content:center;break-after:column;break-inside:avoid;overflow:hidden}.st-pic:last-child{break-after:auto}
+       .st-fig{position:relative;flex:none;width:min(100%,calc((100vh - ${this.whole ? 2 : 30}px)*var(--r)))}.st-fig img{display:block;width:100%!important;height:100%!important;max-height:none!important;${isDark(l.bg) ? 'filter:brightness(.88)' : ''}}
+       .st-cells{position:absolute;left:0;top:0;width:100%;font-size:1px!important;line-height:1px!important;letter-spacing:0!important;word-spacing:0!important;word-break:break-all;color:transparent!important;pointer-events:none}
        .st-end{white-space:nowrap}
-       .st-mark{display:inline-block;width:22px;height:22px;margin:0 1px 0 4px;border-radius:50%;background:${l.line}!important;vertical-align:-4px;line-height:0;text-indent:0}`,
+       .st-pin,.st-ring{position:absolute!important;margin:0!important;width:30px!important;height:30px!important;display:flex!important;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(calc(1/var(--z,1)))}
+       .st-pin{border:2.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}.st-ring{border-radius:50%;border:4px solid ${l.line};box-shadow:0 0 0 2.5px #fff,inset 0 0 0 2.5px #fff;pointer-events:none}
+       .st-mark:not(.st-pin){margin:0 1px 0 4px;width:22px;height:22px}.st-mark{display:inline-block;border-radius:50%;background:${l.line}!important;vertical-align:-4px;line-height:0;text-indent:0}`,
     ]
   }
   private loaded(doc: Document, index: number) {
@@ -209,7 +227,7 @@ export class Reader {
   private inSection(m: Moment) { return m.section === this.index }
   /** The place a moment belongs to, found again by its words if the text around it has changed. */
   private place(m: Moment): Span | null {
-    const t = this.map!
+    const t = this.map!; if (m.spot) return [m.start, m.end]
     if (squash(t.text(m.start, m.end)) === squash(m.quote)) return [m.start, m.end]
     return findQuote(t.text(0, t.length), m.quote, m.before, m.after, m.start)
   }
@@ -219,7 +237,12 @@ export class Reader {
     for (const m of doc.querySelectorAll('.st-mark')) m.remove()
     for (const s of doc.querySelectorAll('.st-end')) { const p = s.parentNode!; s.replaceWith(...s.childNodes); p.normalize() }
     this.map = new TextMap(doc)
-    for (const m of this.moments.filter((x) => x.kind !== 'mark' && this.inSection(x))) {
+    for (const m of this.moments.filter((x) => x.spot && this.inSection(x))) {
+      const fig = doc.querySelectorAll<HTMLElement>('.st-fig')[Math.floor(m.start / CELLS)]; if (!fig) continue
+      const b = doc.createElement('span'); b.className = 'st-mark st-pin'; b.dataset.m = m.id; b.style.left = `${m.spot!.x * 100}%`; b.style.top = `${m.spot!.y * 100}%`
+      b.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 22 22" fill="#fff"><path d="${m.kind === 'voice' ? 'M8 5.5l8 5.5-8 5.5z' : 'M6 6.5h10v2H6zM6 10h10v2H6zM6 13.5h6v2H6z'}"/></svg>`; fig.append(b)
+    }
+    for (const m of this.moments.filter((x) => x.kind !== 'mark' && !x.spot && this.inSection(x))) {
       const at = this.place(m); if (!at) continue
       const r = this.map.range(at[1] - 1, at[1]), n = r.endContainer as Text, cut = r.endOffset
       const tail = n.data.slice(0, cut).search(/\S+\s*$/), word = cut - tail > 16 ? cut - 1 : tail, /* Chinese and Japanese have no spaces */ a = doc.createRange(), box = doc.createElement('span'), b = doc.createElement('span')
@@ -232,7 +255,7 @@ export class Reader {
   private overlay() { return this.el?.getContents()[0]?.overlayer }
   private paint(o = this.overlay()) {
     if (!o || !this.map) return
-    const map = this.map, spots = (mark: boolean) => this.moments.filter((x) => (x.kind === 'mark') === mark && this.inSection(x)).map((x) => this.place(x)).filter((x): x is Span => !!x), own = spots(false), kept = spots(true)
+    const map = this.map, spots = (mark: boolean) => this.moments.filter((x) => (x.kind === 'mark') === mark && !x.spot && this.inSection(x)).map((x) => this.place(x)).filter((x): x is Span => !!x), own = spots(false), kept = spots(true)
     const cuts = [...new Set(own.flat())].sort((a, b) => a - b), color = this.look.line, size = this.look.size
     o.add('lines', map.range(0, 1), () => {
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('fill', color)
@@ -248,6 +271,9 @@ export class Reader {
   }
   /** Marks the chosen words. Drawn like a highlighter pen, so the letters stay sharp on light and dark pages. */
   private showPick() {
+    const doc = this.map?.doc; doc?.querySelector('.st-ring')?.remove()
+    const at = this.pick && this.spot && this.local(this.pick), fig = at && doc!.querySelectorAll('.st-fig')[Math.floor(at[0] / CELLS)]
+    if (this.spot && fig) { const g = doc!.createElement('span'); g.className = 'st-ring'; g.style.left = `${this.spot.x * 100}%`; g.style.top = `${this.spot.y * 100}%`; fig.append(g); this.overlay()?.remove('pick'); return }
     const o = this.overlay(), p = this.pick && this.local(this.pick), map = this.map; if (!o || !map) return
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(this.look.bg.slice(i, i + 2), 16)) as [number, number, number]
     o.element.style.mixBlendMode = r + g + b < 380 ? 'lighten' : 'multiply'
@@ -260,13 +286,117 @@ export class Reader {
     return box
   }
   private local([a, b]: Span): Span | null { const o = this.base[this.index] ?? 0, n = this.sizes[this.index] ?? 0; return a < o + n && b > o ? [Math.max(0, a - o), Math.min(n, b - o)] : null }
-  setPick(p: Span | null) { this.pick = p; this.showPick() }
+  private spot: Spot | null = null
+  setPick(p: Span | null) { this.pick = p; if (!p) this.spot = null; this.showPick() }
+  /** Whether these characters stand for a picture. */
+  isPicture([a]: Span) { const p = this.local([a, a + 1]); return !!p && !!this.map && this.map.text(p[0], p[0] + 1) === CELL }
+  /** The place on a picture under a finger, as a position in the book. */
+  private spotAt(x: number, y: number): Span | null {
+    const at = this.inDoc(x, y), pic = at && this.map?.doc.elementFromPoint(...at)?.closest('.st-pic'); if (!at || !pic) return null
+    const all = [...this.map!.doc.querySelectorAll('.st-pic')], q = pic.querySelector('.st-fig')!.getBoundingClientRect(), in01 = (n: number) => Math.round(Math.max(0.01, Math.min(0.99, n)) * 1e4) / 1e4
+    this.spot = { x: in01((at[0] - q.left) / q.width), y: in01((at[1] - q.top) / q.height) }
+    const a = (this.base[this.index] ?? 0) + all.indexOf(pic) * CELLS + cellAt(this.spot); return [a, a + 1]
+  }
+  // ---- looking closer at a picture
+  private z = 1; private zx = 0; private zy = 0
+  get zoomed() { return this.z > 1 }
+  private frame() { return (this.map?.doc.defaultView?.frameElement as HTMLElement | null)?.getBoundingClientRect() }
+  /** From a place on the screen to the same place inside the book's own page. */
+  private inDoc(x: number, y: number): [number, number] | null { const f = this.frame(); return f ? [(x - f.left) / this.z, (y - f.top) / this.z] : null }
+  private zoom(z: number, x: number, y: number, smooth = false) {
+    if (!this.el) return
+    this.z = z < 1.04 ? 1 : Math.min(5, z); const w = this.host.clientWidth, h = this.host.clientHeight
+    this.zx = Math.min(0, Math.max(w - w * this.z, x)); this.zy = Math.min(0, Math.max(h - h * this.z, y))
+    Object.assign(this.el.style, { transformOrigin: '0 0', transition: smooth ? 'transform .22s ease-out' : 'none', transform: this.z === 1 && !smooth ? 'none' : `translate(${this.zx}px,${this.zy}px) scale(${this.z})` })
+    this.map?.doc.documentElement.style.setProperty('--z', String(this.z))
+  }
+  /** Changes the size while the place under the finger stays put. */
+  private zoomAt(z: number, x: number, y: number, smooth = false) { const h = this.host.getBoundingClientRect(), k = Math.min(5, Math.max(1, z)), u = x - h.left, v = y - h.top; this.zoom(k, u - ((u - this.zx) / this.z) * k, v - ((v - this.zy) / this.z) * k, smooth) }
+  private flat() { this.unguide(); this.drop(); if (this.z > 1) this.zoom(1, 0, 0) }
+  // ---- panel by panel, and speech bubbles
+  private known = new Map<string, { panels?: Box[]; pixels?: Pixels }>()
+  /** The picture on this page, and where it sits inside the book's own page. */
+  private figure() {
+    if (!this.isPicture([this.now.start, 0])) return null
+    const pic = this.map!.doc.querySelectorAll('.st-pic')[Math.floor((this.now.start - (this.base[this.index] ?? 0)) / CELLS)], img = pic?.querySelector('img'); if (!img?.naturalWidth) return null
+    let known = this.known.get(img.src); if (!known) { if (this.known.size > 3) this.known.delete(this.known.keys().next().value!); this.known.set(img.src, (known = {})) }
+    return { img, q: pic!.querySelector('.st-fig')!.getBoundingClientRect(), known }
+  }
+  private pixels(img: HTMLImageElement, w: number): Pixels {
+    const c = document.createElement('canvas'), h = Math.round((w * img.naturalHeight) / img.naturalWidth); c.width = w; c.height = h
+    const x = c.getContext('2d', { willReadFrequently: true })!; x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h); return { w, h, data: x.getImageData(0, 0, w, h).data }
+  }
+  /** A stop on the way through a page: a panel, or half of a wide one, in the page's own measurements. */
+  private guide: { stops: Stop[]; i: number } | null = null
+  /** Set while a page turns, so the next page starts at its first panel, or its last when going back. */
+  private onward: 0 | 1 | -1 = 0
+  private shade: HTMLElement | null = null; private glance = 0
+  get guided() { return !!this.guide }
+  private stops(): Stop[] {
+    const f = this.figure(), fr = this.frame(), h = this.host.getBoundingClientRect(); if (!f || !fr) return []
+    const W = h.width, H = h.height, ox = (fr.left - h.left - this.zx) / this.z + f.q.left, oy = (fr.top - h.top - this.zy) / this.z + f.q.top
+    f.known.panels ??= panelsOf(this.pixels(f.img, 420))
+    return f.known.panels.flatMap((b, n) => {
+      const x = ox + b.x * f.q.width, y = oy + b.y * f.q.height, w = b.w * f.q.width, t = b.h * f.q.height, fit = Math.min((W - 12) / w, (H - 12) / t, 3.4)
+      // A panel as wide as the page would hardly grow, so it's shown larger in two steps, left then right
+      const k = fit < 1.5 && w > t * 0.75 ? Math.min((H - 12) / t, 1.9) : fit, two = w * k > W * 1.2, z = two ? k : fit, at = (cx: number): Stop => ({ n, x, y, w, h: t, z, tx: W / 2 - cx * z, ty: H / 2 - (y + t / 2) * z })
+      return two ? [at(x + (W / 2 - 6) / z), at(x + w - (W / 2 - 6) / z)] : [at(x + w / 2)]
+    })
+  }
+  private show(i: number) {
+    const g = this.guide!, s = g.stops[i]; g.i = i; this.drop()
+    this.shade ??= (() => { const d = document.createElement('div'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:absolute;left:0;top:0;border-radius:3px;pointer-events:none;opacity:0;box-shadow:0 0 0 3000px rgba(12,8,18,.86)'; this.host.append(d); return d })()
+    const move = 'cubic-bezier(.35,.05,.2,1)', d = this.shade.style
+    if (!s) { d.opacity = '0'; this.zoom(1, 0, 0, true); return }
+    this.z = s.z; this.zx = s.tx; this.zy = s.ty
+    Object.assign(this.el.style, { transformOrigin: '0 0', transition: `transform .34s ${move}`, transform: `translate(${s.tx}px,${s.ty}px) scale(${s.z})` }); this.map?.doc.documentElement.style.setProperty('--z', String(s.z))
+    const place = () => { d.width = `${s.w * s.z}px`; d.height = `${s.h * s.z}px`; d.transform = `translate(${s.x * s.z + s.tx}px,${s.y * s.z + s.ty}px)` }
+    if (d.opacity === '0') { d.transition = 'none'; place(); void this.shade.offsetWidth }
+    d.transition = `transform .34s ${move},width .34s ${move},height .34s ${move},opacity .3s`; place(); d.opacity = '1'
+  }
+  /** Starts going panel by panel, from a place on the screen or from the first panel. False when the page has no panels. */
+  startGuide(x?: number, y?: number): boolean {
+    this.drop(); const stops = this.stops(); if (!stops.length) return false
+    let i = 0; const p = x === undefined ? null : this.inHost(x, y!)
+    if (p) { const far = (s: Stop) => Math.hypot(Math.max(s.x - p[0], 0, p[0] - s.x - s.w), Math.max(s.y - p[1], 0, p[1] - s.y - s.h)) * 1000 + Math.abs((this.host.clientWidth / 2 - s.tx) / s.z - p[0]); i = stops.reduce((b, s, k) => (far(s) < far(stops[b]!) ? k : b), 0) }
+    this.guide = { stops, i }; this.show(i); return true
+  }
+  private unguide() { clearTimeout(this.glance); this.guide = null; this.shade?.remove(); this.shade = null }
+  stopGuide() { this.unguide(); this.drop(); this.zoom(1, 0, 0, true) }
+  /** The next or previous panel. False when the page has to turn instead. */
+  step(dir: 1 | -1): boolean { const g = this.guide; if (!g || this.turning || !g.stops[g.i + dir]) return false; this.show(g.i + dir); return true }
+  private arrive() {
+    const dir = this.onward; this.onward = 0; this.unguide(); if (!dir || !this.isPicture([this.now.start, 0])) return
+    // A moment to see the whole page, then on to its first panel. A page without panels is a stop of its own.
+    this.guide = { stops: [], i: 0 }; const start = this.now.start
+    this.glance = window.setTimeout(() => { if (this.dead || !this.guide || this.now.start !== start || this.lifted) return; const stops = this.stops(); this.guide = { stops, i: 0 }; if (stops.length) this.show(dir > 0 ? 0 : stops.length - 1) }, 420)
+  }
+  private inHost(x: number, y: number): [number, number] { const h = this.host.getBoundingClientRect(); return [(x - h.left - this.zx) / this.z, (y - h.top - this.zy) / this.z] }
+  /** A speech bubble held up for reading, and the place on the screen it came from. */
+  private lifted: { el: HTMLElement; x: number; y: number } | null = null
+  private lift(x: number, y: number): boolean {
+    const f = this.figure(), at = this.inDoc(x, y), fr = this.frame(); if (!f || !at || !fr) return false
+    const u = (at[0] - f.q.left) / f.q.width, v = (at[1] - f.q.top) / f.q.height; if (u < 0 || v < 0 || u > 1 || v > 1) return false
+    f.known.pixels ??= this.pixels(f.img, 900); const b = bubbleAt(f.known.pixels, u, v); if (!b) return false
+    const h = this.host.getBoundingClientRect(), z = this.z, w0 = b.w * f.q.width * z, h0 = b.h * f.q.height * z, x0 = fr.left - h.left + (f.q.left + b.x * f.q.width) * z, y0 = fr.top - h.top + (f.q.top + b.y * f.q.height) * z
+    const k = Math.min(Math.max(2.5 / Math.sqrt(z), 1.25), (h.width - 24) / w0, (h.height - 60) / h0), w = w0 * k, t = h0 * k, in_ = (n: number, size: number, all: number) => Math.max(12, Math.min(all - size - 12, n)), X = in_(x0 + w0 / 2 - w / 2, w, h.width), Y = in_(y0 + h0 / 2 - t / 2, t, h.height)
+    // Cut out along the bubble's own outline
+    const mask = document.createElement('canvas'); mask.width = b.mw; mask.height = b.mh; const m = mask.getContext('2d')!, d = m.createImageData(b.mw, b.mh); b.mask.forEach((on, i) => { d.data[i * 4 + 3] = on * 255 }); m.putImageData(d, 0, 0)
+    const c = document.createElement('canvas'), dpr = Math.min(3, devicePixelRatio); c.width = Math.round(w * dpr); c.height = Math.round(t * dpr); const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'
+    g.drawImage(mask, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.drawImage(f.img, b.x * f.img.naturalWidth, b.y * f.img.naturalHeight, b.w * f.img.naturalWidth, b.h * f.img.naturalHeight, 0, 0, c.width, c.height)
+    this.drop(); const el = document.createElement('div'); el.className = 'fill'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'pointer-events:none;background:rgba(12,8,18,.5)'
+    c.style.cssText = `position:absolute;left:${X}px;top:${Y}px;width:${w}px;height:${t}px;filter:drop-shadow(0 5px 14px rgba(0,0,0,.45))`; el.append(c); this.host.append(el)
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { el.animate([{ backgroundColor: 'transparent' }, {}], 200); c.animate([{ transformOrigin: '0 0', transform: `translate(${x0 - X}px,${y0 - Y}px) scale(${1 / k})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.2,1.2,.4,1)' }) }
+    this.lifted = { el, x, y }; return true
+  }
+  private drop() { this.lifted?.el.remove(); this.lifted = null }
   setMoments(m: Moment[]) { this.moments = m; if (this.map) { this.marks(); this.paint() } }
-  setLook(l: Look) { const gap = this.look?.gap; this.look = this.fit(l); const wide = this.el && gap !== this.look.gap; if (wide) this.el.setAttribute('gap', this.look.gap); this.el?.setStyles(this.css()); if (wide) this.el.render(); this.big(); if (this.map) this.paint() }
+  setLook(l: Look) { const gap = this.look?.gap; this.look = this.fit(l); const wide = this.el && gap !== this.look.gap; if (wide) this.el.setAttribute('gap', this.gap()); this.el?.setStyles(this.css()); if (wide) this.el.render(); this.big(); if (this.map) this.paint() }
   /** What a passage says, with a little of the text either side for finding it again. */
   passage([a, b]: Span) {
     const p = this.local([a, b]); if (!p || !this.map) return null
     const [x, y] = p, t = this.map
+    if (t.text(x, x + 1) === CELL) return { section: this.index, start: x, end: x + 1, quote: '', before: '', after: '', spot: this.spot ?? { x: 0.93, y: 0.05 } }
     return { section: this.index, start: x, end: y, quote: t.text(x, y), before: t.text(Math.max(0, x - 40), x), after: t.text(y, y + 40) }
   }
   /** Names in the part of the book being read. */
@@ -309,7 +439,7 @@ export class Reader {
   private charNear(x: number, y: number): number | null {
     const t = this.map; if (!t) return null
     for (const d of [0, 6, -6, 12, -12]) {
-      const el = t.doc.elementFromPoint(x, y + d); if (!el || el === t.doc.body || el === t.doc.documentElement) continue
+      const el = t.doc.elementFromPoint(x, y + d); if (!el || el === t.doc.body || el === t.doc.documentElement || el.closest('.st-pic')) continue
       let best = -1, dist = 16
       for (const n of t.nodes) {
         if (!el.contains(n) || !n.data.trim()) continue
@@ -340,38 +470,68 @@ export class Reader {
   private gestures(target: HTMLElement, sheet: HTMLElement) {
     // The frame around the page turns pages too. Buttons and panels look after themselves.
     const ours = (e: Event) => e.target === target || sheet.contains(e.target as Node)
-    const frame = () => (this.map?.doc.defaultView?.frameElement as HTMLElement | null)?.getBoundingClientRect()
+    const frame = () => this.frame()
+    let two: { id: number; x: number; y: number; far: number; z: number } | null = null, zx = 0, zy = 0, tapAt = 0, tapTimer = 0, tx = 0, ty = 0
+    const onPicture = () => this.isPicture([this.now.start, 0])
     const near = (x: number, y: number) => { const f = frame(); return f ? this.sentenceNear(x - f.left, y - f.top) : null }
     /** For holding: a finger beside a short line or between paragraphs still means the nearest sentence. */
     const closest = (x: number, y: number) => { const l = target.getBoundingClientRect().left + 44; for (const d of [0, 18, -18, 36, -36, 60, -60]) for (const at of [x, (x + l) / 2, l]) { const s = near(at, y + d); if (s) return s } return null }
-    let id: number | null = null /* iOS uses negative ids too */, x0 = 0, y0 = 0, held = false, timer = 0, drag: Drag | null = null, asked = false, dir: 1 | -1 = 1, px = 0, pt = 0, speed = 0
+    let id: number | null = null /* iOS uses negative ids too */, x0 = 0, y0 = 0, held = false, timer = 0, drag: Drag | null = null, asked = false, dir: 1 | -1 = 1, px = 0, py = 0, pt = 0, speed = 0
     const end = () => { clearTimeout(timer); id = null }
     target.addEventListener('pointerdown', (e) => {
       if (!ours(e)) return
-      if (!e.isPrimary) { end(); drag?.end(false); drag = null; return }
+      if (!e.isPrimary) {
+        if (id !== null && !held && !two && onPicture() && !this.turning) { this.unguide(); this.drop(); two = { id: e.pointerId, x: e.clientX, y: e.clientY, far: Math.max(20, Math.hypot(e.clientX - px, e.clientY - py)), z: this.z } }
+        clearTimeout(timer); if (!two) id = null; drag?.end(false); drag = null; return
+      }
+      two = null; zx = this.zx; zy = this.zy; py = e.clientY
       id = e.pointerId; x0 = px = e.clientX; y0 = e.clientY; pt = e.timeStamp; speed = 0; held = asked = false; drag = null; clearTimeout(timer)
-      timer = window.setTimeout(() => { const s = closest(x0, y0); if (id !== null && s) { held = true; const o = this.base[this.index] ?? 0; const f = frame(), at = f && this.charNear(x0 - f.left, y0 - f.top); this.on.hold([o + s[0], o + s[1]], typeof at === 'number' ? this.wordAt(at) : '') } }, 420)
+      timer = window.setTimeout(() => { const up = this.lifted, spot = id !== null && this.spotAt(up?.x ?? x0, up?.y ?? y0); this.drop(); if (spot) { held = true; this.on.hold(spot, ''); return } const s = closest(x0, y0); if (id !== null && s) { held = true; const o = this.base[this.index] ?? 0; const f = frame(), at = f && this.charNear(x0 - f.left, y0 - f.top); this.on.hold([o + s[0], o + s[1]], typeof at === 'number' ? this.wordAt(at) : '') } }, 420)
     })
     target.addEventListener('pointermove', (e) => {
+      if (two && (e.pointerId === two.id || e.pointerId === id)) { // two fingers: the picture follows both
+        const ax = px, ay = py, bx = two.x, by = two.y; if (e.pointerId === id) { px = e.clientX; py = e.clientY } else { two.x = e.clientX; two.y = e.clientY }
+        const cx = (px + two.x) / 2, cy = (py + two.y) / 2; this.zx += cx - (ax + bx) / 2; this.zy += cy - (ay + by) / 2
+        this.zoomAt((two.z * Math.hypot(two.x - px, two.y - py)) / two.far, cx, cy); return
+      }
       if (e.pointerId !== id || held) return
+      if (this.guide && this.zoomed) { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(timer); return }
+      py = e.clientY; if (this.zoomed) { px = e.clientX; if (Math.hypot(px - x0, py - y0) > 10) clearTimeout(timer); this.zoom(this.z, zx + px - x0, zy + py - y0); return }
       const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.hypot(dx, dy) > 10) clearTimeout(timer)
       if (e.timeStamp > pt) { speed = speed * 0.4 + ((e.clientX - px) / (e.timeStamp - pt)) * 0.6; px = e.clientX; pt = e.timeStamp }
       if (!asked && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { asked = true; dir = dx < 0 ? 1 : -1; drag = this.on.drag(dir) }
       const h = target.getBoundingClientRect(); drag?.move((e.clientX - h.left) / h.width)
     })
-    target.addEventListener('pointercancel', (e) => { if (e.pointerId !== id) return; end(); drag?.end(false); drag = null })
+    target.addEventListener('pointercancel', (e) => { two = null; if (e.pointerId !== id) return; end(); drag?.end(false); drag = null })
     target.addEventListener('contextmenu', (e) => { if (ours(e)) e.preventDefault() })
     target.addEventListener('pointerup', (e) => {
+      if (two && (e.pointerId === two.id || e.pointerId === id)) { two = null; end(); return }
       if (e.pointerId !== id) return
       end(); if (held) return
       const dx = e.clientX - x0, dy = e.clientY - y0, along = dx * -dir, fast = speed * -dir
       if (drag) { drag.end(fast > 0.25 || (along > 60 && fast > -0.25)); drag = null; return }
+      if (Math.hypot(dx, dy) > 14) this.drop()
+      if (this.zoomed && !this.guide && Math.hypot(dx, dy) > 14) { // pulling past the edge of an enlarged picture turns the page
+        const w = this.host.clientWidth, over = dx < 0 ? zx <= w - w * this.z + 2 : zx >= -2; if (over && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) this.on.swipe(dx < 0 ? 1 : -1); return
+      }
       if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) return this.on.swipe(dx < 0 ? 1 : -1)
       if (Math.hypot(dx, dy) > 14) return
-      const f = frame(), t = f && this.map!.doc.elementFromPoint(e.clientX - f.left, e.clientY - f.top), mark = t?.closest('.st-mark') as HTMLElement | null
+      const f = this.inDoc(e.clientX, e.clientY), t = f && this.map!.doc.elementFromPoint(...f), mark = t?.closest('.st-mark') as HTMLElement | null
       if (mark) return this.on.moment(mark.dataset.m!)
       const a = t?.closest('a[href]')
       if (a) return void this.follow(a.getAttribute('href')!)
+      if (t?.closest('.st-pic')) {
+        const was = this.spot, h = this.host.getBoundingClientRect(), x = e.clientX, y = e.clientY, side = (x - h.left) / h.width, at = this.spotAt(x, y); if (at && this.on.sentence(at)) return
+        this.spot = was
+        const up = !!this.lifted, edge = side > 0.86 || side < 0.14
+        // Bubbles first. Tapping anywhere else puts an enlarged one back. The edges of the screen always turn.
+        if ((up || !edge) && this.lift(x, y)) { clearTimeout(tapTimer); tapAt = 0; return }
+        if (up) { this.drop(); tapAt = 0; return }
+        if (edge && (!this.zoomed || this.guide)) return this.on.tap(side > 0.5 ? h.width : 0, h.width)
+        clearTimeout(tapTimer)
+        if (e.timeStamp - tapAt < 300 && Math.hypot(x - tx, y - ty) < 40) { tapAt = 0; if (this.guide || this.zoomed) return this.stopGuide(); if (!this.startGuide(x, y)) this.zoomAt(2.4, x, y, true); return }
+        tapAt = e.timeStamp; tx = x; ty = y; tapTimer = window.setTimeout(() => { if (!this.dead) this.on.tap(h.width / 2, h.width) }, 300); return
+      }
       const s = near(e.clientX, e.clientY), o = this.base[this.index] ?? 0
       if (s && this.on.sentence([o + s[0], o + s[1]])) return
       const m = s && this.momentAt(s[0]); if (m) return this.on.moment(m.id)
@@ -395,8 +555,10 @@ export class Reader {
     const a = o + (straight ? this.edge(page - 1) : t.offset(range.startContainer, range.startOffset)), b = o + (straight ? this.edge(page) : t.offset(range.endContainer, range.endOffset))
     const lastOf = page >= pages - 2, end = lastOf ? o + this.sizes[index]! : Math.max(a, b)
     this.blank = a >= b && ![...t.doc.querySelectorAll('img,svg,image,video,hr,canvas')].some((x) => { const q = x.getBoundingClientRect(); return !x.closest('.st-mark') && q.width > 2 && Math.floor((q.left + 1) / this.el.size) === page - 1 })
+    if (this.guide && a !== this.now.start && !this.onward) this.onward = a > this.now.start ? 1 : -1
     this.now = { start: a, end, turned: this.turning > 0 && reason !== 'anchor', last: end >= this.chars - 1 }
     this.waiters.splice(0).forEach((f) => f())
+    if (this.onward && !this.blank) this.arrive()
     this.on.page(this.now)
   }
   /** The first character on a page of this section. The engine's own answer overshoots in verse. */
@@ -420,6 +582,8 @@ export class Reader {
   /** Goes to the next or previous page and resolves as soon as it can be seen. */
   async turn(dir: 1 | -1, smooth = false): Promise<void> {
     if (!this.el || this.turning) return
+    if (this.guide) this.onward = dir
+    this.flat()
     this.el.toggleAttribute('animated', smooth)
     // Some books leave empty pages between parts. Step over them.
     for (let i = 0; i < 4 && !(dir < 0 ? this.el.atStart : this.el.atEnd); i++) {
@@ -433,7 +597,7 @@ export class Reader {
   }
   /** Moves the pages themselves with the finger, then on to the next page or back again. */
   slide(dir: 1 | -1): Drag | null {
-    const el = this.el; if (!el || this.turning || el.scrollProp !== 'scrollLeft' || el.getAttribute('dir') === 'rtl') return null
+    const el = this.el; if (!el || this.turning || this.zoomed || el.scrollProp !== 'scrollLeft' || el.getAttribute('dir') === 'rtl') return null
     let from: number | null = null, gone = 0, over = false; const size = el.size
     return {
       move: (x) => { if (over) return; from ??= x; const want = Math.max(0, (from - x) * dir) * size; el.scrollBy((want - gone) * dir, 0); gone = Math.min(size, want) },
@@ -448,6 +612,7 @@ export class Reader {
   }
   get busy() { return this.turning !== 0 }
   async goTo(at: number) {
+    this.onward = 0; this.flat()
     at = Math.max(0, Math.min(this.chars - 1, at))
     let i = this.sizes.length - 1; while (i > 0 && (this.base[i]! > at || !this.sizes[i])) i--
     await this.el.goTo({ index: i, anchor: (doc: Document) => { const t = this.map?.doc === doc ? this.map : new TextMap(doc), s = t.text(0, t.length); let x = at - this.base[i]!
@@ -455,4 +620,10 @@ export class Reader {
       while (x < s.length - 1 && /\s/.test(s[x]!)) x++ // a space at a page break belongs to the page before
       return t.range(x, x + 1) } })
   }
+}
+
+/** The picture a moment is pinned to, for showing it away from the book. */
+export async function pictureAt(file: Blob, section: number, start: number): Promise<Blob | null> {
+  const book = await openEpub(file)
+  try { const s = book.sections[section], src = (await s.createDocument()).querySelectorAll('.st-pic img')[Math.floor(start / CELLS)]?.getAttribute('src'); return src ? await book.loadBlob(decodeURI(s.resolveHref(src)), 'image/jpeg') : null } finally { book.destroy?.() }
 }

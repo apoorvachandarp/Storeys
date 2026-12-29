@@ -25,7 +25,7 @@ export const note = (b: Book) => { const s = shape(b); return b.status === 'want
 export const readName = (b: Book) => (b.status === 'want' ? 'Start' : b.status === 'finished' ? 'Read again' : 'Keep reading')
 export function Sun({ down = 0 }) {
   const t = T(), z = S.W / 390, night = S.time === 3
-  return <div aria-hidden="true" class="sky" style={`position:absolute;left:${t.x * z}px;top:${t.y * z + S.T / 2 + down}px;width:${t.d}px;height:${t.d}px;border-radius:50%;background:${night ? 'none' : t.sun};box-shadow:${night ? 'inset 24px -8px 0 0 #FFF0BF' : 'none'}`} />
+  return <div aria-hidden="true" class={night ? 'sky' : 'sky sun'} style={`position:absolute;left:${t.x * z}px;top:${t.y * z + S.T / 2 + down}px;width:${t.d}px;height:${t.d}px;border-radius:50%;background:${night ? 'none' : t.sun};${night ? 'box-shadow:inset 24px -8px 0 0 #FFF0BF' : ''}`} />
 }
 export const said = (m: Moment) => m.text || (m.kind === 'mark' ? `“${m.quote.replace(/\s+/g, ' ').trim()}”` : '') || (m.state === 'waiting' ? 'Writing down what you said…' : 'Your recording. The words couldn’t be made out.')
 export const Wave = ({ m, h, thin = false }: { m: Moment; h: number; thin?: boolean }) => <div class="wave" aria-hidden="true" style={`height:${h}px;${thin ? 'gap:2px' : ''}`}>{(m.levels ?? []).map((l, i) => <i class={S.playing && i / 44 < S.prog ? 'on' : ''} style={`height:${l * 100}%`} />)}</div>
@@ -37,3 +37,20 @@ export function when(t: number) {
   return `${day ? 'Today' : y ? 'Yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })}, ${part}`
 }
 export const Head = ({ title, back, children, size = 36 }: { title: string; back?: () => void; children?: ComponentChildren; size?: number }) => <div class="row" style={`height:56px;padding:0 10px 0 ${back ? 6 : 22}px;justify-content:space-between`}><div class="row">{back && <Icon label="Back" d={I.back} on={back} />}<h1 style={`font-size:${size}px`}>{title}</h1></div><div class="row">{children}</div></div>
+
+const STARS: [number, number, number][] = [[8, 14, 3], [22, 7, 2], [36, 22, 3], [50, 9, 2], [61, 27, 3], [90, 6, 3], [92, 33, 2], [14, 36, 2], [28, 45, 2], [47, 40, 3], [75, 47, 2], [5, 55, 3], [58, 56, 2], [84, 60, 3], [38, 62, 2], [68, 12, 2], [18, 26, 2], [80, 40, 2]]
+const BIRD = 'M0 6q9-11 16 0q7-11 16 0', CLOUD = 'M14 44a16 16 0 0 1 4-31 26 26 0 0 1 49-6 19 19 0 0 1 24 37z'
+/** A few birds going the same way. `top` is where they fly, `secs` how long they take to cross. */
+const Flock = ({ top, secs, late, size, ink, at }: { top: number; secs: number; late: number; size: number; ink: string; at: number }) => <div class="cross" style={`top:${top}%;left:${at}%;--secs:${secs}s;--late:-${late}s`}>{[[0, 0, 0], [34, 15, .35], [62, -7, .7]].map(([x, y, d]) => <svg width={32 * size} height={14 * size} viewBox="-2 -4 36 14" class="flap" style={`position:absolute;left:${x! * size}px;top:${y! * size}px;animation-delay:-${d}s`} fill="none" stroke={ink} stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d={BIRD} /></svg>)}</div>
+const Cloud = ({ top, secs, late, size, at, fade = 1 }: { top: number; secs: number; late: number; size: number; at: number; fade?: number }) => <svg class="cross" width={106 * size} height={50 * size} viewBox="0 -8 106 54" style={`top:${top}%;left:${at}%;opacity:${fade};--secs:${secs}s;--late:-${late}s`} fill="#fff"><path d={CLOUD} /></svg>
+/** What moves in the sky behind the street: birds and clouds by day, stars by night. It holds still if the phone asks for less motion. */
+export function Alive() {
+  const n = S.time, t = T(); return <div aria-hidden="true" class="fill" style="pointer-events:none" key={n}>
+    {n === 3 && STARS.map(([x, y, d], i) => <i class="star" style={`left:${x}%;top:${y}%;width:${d}px;height:${d}px;--secs:${(2.6 + (i % 5) * 0.8).toFixed(1)}s;--late:-${((i * 1.7) % 5).toFixed(1)}s`} />)}
+    {n === 3 && <><i class="shoot" /><i class="shoot" style="top:30%;left:78%;animation-delay:11s;animation-duration:23s" /></>}
+    {n === 2 && STARS.slice(0, 6).map(([x, y], i) => <i class="star" style={`left:${x}%;top:${y * 0.6 + 12}%;width:2px;height:2px;--secs:${3 + i * 0.6}s;--late:-${i}s;opacity:.7`} />)}
+    {n === 0 && <><Cloud top={20} secs={120} late={70} size={0.8} at={58} fade={0.75} /><Cloud top={47} secs={160} late={20} size={1.1} at={6} fade={0.6} /><Flock top={30} secs={30} late={12} size={0.9} ink={t.ink} at={44} /><Flock top={17} secs={44} late={38} size={0.6} ink={t.ink} at={20} /></>}
+    {n === 1 && <><Cloud top={17} secs={95} late={60} size={1.05} at={8} /><Cloud top={34} secs={130} late={20} size={1.35} at={56} fade={0.9} /><Cloud top={52} secs={110} late={90} size={0.75} at={22} fade={0.8} /><Flock top={27} secs={36} late={8} size={0.75} ink={t.ink} at={38} /></>}
+    {n === 2 && <><Cloud top={30} secs={150} late={40} size={1.2} at={4} fade={0.28} /><Flock top={22} secs={34} late={10} size={0.9} ink={t.ink} at={30} /><Flock top={36} secs={48} late={30} size={0.6} ink={t.ink} at={12} /></>}
+  </div>
+}

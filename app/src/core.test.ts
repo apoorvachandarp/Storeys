@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addSpan, addTime, charmProgress, findAll, findQuote, frontRow, namesIn, chapterName, sentenceAt, windowCount, windowFill, windowOf, windowStart, type Book } from './core'
+import { distinct, CELLS, cellAt, sameBook, addSpan, addTime, charmProgress, findAll, findQuote, frontRow, namesIn, chapterName, sentenceAt, windowCount, windowFill, windowOf, windowStart, type Book } from './core'
+import { bubbleAt, panelsOf } from './panels'
 describe('windows', () => {
   it('counts match the design', () => { expect(windowCount(70000)).toBe(36); expect(windowCount(210000)).toBe(48); expect(windowCount(560000)).toBe(48); expect(windowCount(500)).toBe(12); for (let w = 0; w < 5e5; w += 7000) expect(windowCount(w) % 6).toBe(0) })
   it('every window start falls in its own window', () => { for (const n of [12, 27, 60]) for (const c of [997, 632111]) for (let w = 0; w < n; w++) expect(windowOf(windowStart(w, c, n), c, n)).toBe(w) })
@@ -47,4 +48,28 @@ describe('finding words', () => {
   it('ignores accents, capitals, line endings and quote marks', () => { expect(findAll(t, 'cafe', 9)).toHaveLength(2); expect(findAll(t, 'the cafe was shut', 9)[0]!.at).toBe(0); expect(findAll(t, "don't go", 9)[0]!.hit).toBe('Don’t go'); expect(findAll(t, '(', 9)).toEqual([]); expect(findAll(t, '.*', 9)).toEqual([]) })
   it('positions match the text', () => { for (const f of findAll(t, 'poirot', 9)) expect(t.slice(f.at, f.at + f.length)).toBe('Poirot') })
   it('collects names', () => expect(namesIn(t)).toEqual(['Poirot', 'Marple']))
+})
+describe('pictures', () => {
+  it('every spot has a place in the text', () => { expect(cellAt({ x: 0, y: 0 })).toBe(0); expect(cellAt({ x: 1, y: 1 })).toBe(CELLS - 1); expect(cellAt({ x: 0.5, y: 0.25 })).toBe(9 * 24 + 12) })
+  it('two comics of the same length are not the same book', () => { const a = { chars: 864, words: 200 }; expect(sameBook({ ...a, print: 'x' }, { ...a, print: 'y' })).toBe(false); expect(sameBook({ ...a, print: 'x' }, { ...a, print: 'x' })).toBe(true); expect(sameBook(a, a)).toBe(true) })
+})
+
+describe('the street', () => {
+  it('gives five books five colours and leaves the rest alone', () => {
+    const got = distinct([['a', 1], ['b', 2], ['c', 2], ['d', 3], ['e', 4]].map(([id, color]) => ({ id: id as string, color: color as number })))
+    expect([...got.values()].sort()).toEqual([0, 1, 2, 3, 4]); expect(got.get('b')).toBe(2); expect(got.get('c')).toBe(0)
+  })
+})
+describe('comic pages', () => {
+  const page = (paper: number) => { const w = 420, h = 640, data = new Uint8ClampedArray(w * h * 4).fill(paper); const box = (l: number, t: number, r: number, b: number, c: number) => { for (let y = t; y < b; y++) for (let x = l; x < r; x++) data.fill(c, (y * w + x) * 4, (y * w + x) * 4 + 3) }; return { w, h, data, box } }
+  for (const paper of [255, 0]) it(`finds panels in reading order on ${paper ? 'white' : 'black'} paper`, () => {
+    const p = page(paper); p.box(12, 12, 408, 200, 120); p.box(12, 212, 204, 420, 90); p.box(216, 212, 408, 420, 140); p.box(12, 432, 408, 628, 110)
+    const got = panelsOf(p); expect(got.length).toBe(4); expect(got[1]!.x).toBeLessThan(0.1); expect(got[2]!.x).toBeGreaterThan(0.45); expect(got[1]!.y).toBeCloseTo(got[2]!.y, 1); expect(got[3]!.y).toBeGreaterThan(0.6)
+  })
+  it('finds no panels on a page that is one picture', () => { const p = page(110); expect(panelsOf(p)).toEqual([]) })
+  it('finds a bubble with lettering, and not a blank shape', () => {
+    const p = page(110); p.box(100, 100, 220, 160, 255); for (let i = 0; i < 9; i++) p.box(112 + i * 11, 118, 119 + i * 11, 127, 20); p.box(100, 300, 220, 360, 255)
+    const b = bubbleAt(p, 160 / 420, 142 / 640)!; expect(b.x * 420).toBeGreaterThan(90); expect(b.w * 420).toBeLessThan(140)
+    expect(bubbleAt(p, 160 / 420, 330 / 640)).toBeNull(); expect(bubbleAt(p, 0.9, 0.9)).toBeNull()
+  })
 })

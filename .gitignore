@@ -5,6 +5,7 @@ phone-backup/
 # Dependencies and builds
 node_modules/
 dist/
+app/public/pdf/
 build/
 DerivedData/
 *.log
