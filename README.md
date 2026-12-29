@@ -4,7 +4,9 @@
 
 ![The same street in the morning, afternoon, evening and at night](docs/screenshots/four-skies.png)
 
-> **Status:** early development. It isn't in any app store yet, so for now you build it yourself. All four versions share the same code, features and design.
+**[Open Storeys in your browser](https://apoorvachandarp.github.io/Storeys/)**
+
+> **Status:** early development. The website is ready to use. The apps aren't in any app store yet, so for now you build those yourself. All four versions share the same code, features and design.
 
 **Contents:** [Why Storeys](#why-storeys) · [Screenshots](#screenshots) · [How to use it](#how-to-use-it) · [Charms](#charms) · [Privacy](#privacy) · [Install](#install) · [Limits](#limits) · [For developers](#for-developers) · [Credits](#credits) · [Licence](#licence)
 
@@ -234,6 +236,8 @@ npm run web
 This puts a complete website in `app/dist`, which works on any static web host over HTTPS. Once opened, it works offline and can be installed from the browser's menu. It needs Chrome or Edge 123, or Safari 18, or later. Firefox 128 or later should work too, but hasn't been tested yet.
 
 On the website, your library lives in that one browser, and clearing the browser's data deletes it. Make a backup now and then.
+
+**In Safari, or any browser on an iPhone or iPad,** add Storeys to your Home Screen (**Share**, then **Add to Home Screen**) or to the Dock (**File**, then **Add to Dock**) before you add books. These browsers can clear a website you haven't opened for a week. The Home Screen copy has its own library, so books you already added in the browser need a backup and restore.
 
 ### Moving between devices
 

@@ -85,4 +85,7 @@ export const DEVICE = !TOUCH ? 'computer' : /iPhone/.test(about) || Math.min(scr
 export const TAP = TOUCH ? 'Tap' : 'Click'
 /** Where books and notes are kept, as said to the reader. */
 export const KEPT = isPhone || isDesk ? `on this ${DEVICE}` : 'in this browser'
+/** Safari, and every browser on an iPhone or iPad, clears a website that hasn't been opened for a week of browsing. One on the Home Screen or in the Dock is left alone, but starts with its own empty library. */
+export const FRAGILE = !isPhone && !isDesk && /AppleWebKit/.test(about) && !/Chrome|Chromium|Android/.test(about) && !matchMedia('(display-mode: standalone)').matches
+export const KEEPER = TOUCH ? 'tap Share, then Add to Home Screen' : 'choose File, then Add to Dock'
 export const store = isPhone ? phone : web

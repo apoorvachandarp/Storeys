@@ -2,8 +2,12 @@
 // Speech to text and the dictionary are kept the first time they are used.
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+// The licences of everything the website hands out
+const parts = [...Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies).filter((n) => !/\/(android|ios)$/.test(n)).map((n) => [n, `node_modules/${n}`]), ['foliate-js', 'vendor/foliate-js'], ['Transformers.js', 'node_modules/@huggingface/transformers'], ['ONNX Runtime', 'node_modules/onnxruntime-web']]
+const texts = parts.map(([n, d]) => { const f = readdirSync(d).find((x) => /^licen[cs]e/i.test(x)); if (!f) console.warn(`No licence text in ${d}`); return f ? `${n}\n\n${readFileSync(`${d}/${f}`, 'utf8').trim()}` : `${n}: ${JSON.parse(readFileSync(`${d}/package.json`, 'utf8')).license}` })
+writeFileSync('dist/licences.txt', ['Storeys includes these open-source parts. The licences for PDF.js and WordNet are also in pdf/LICENSE and dict/LICENSE. The speech model is Whisper base by OpenAI, under the Apache License 2.0.', ...texts].join('\n\n' + '='.repeat(72) + '\n\n') + '\n')
 const all = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').slice(5))
-const later = /^(speech|dict|pdf|classics)\//, now = all.filter((f) => !later.test(f) && f !== 'sw.js' && !f.endsWith('.map') && !/\.woff$/.test(f)).sort()
+const later = /^(speech|dict|pdf|classics)\/|^licences\.txt$/, now = all.filter((f) => !later.test(f) && f !== 'sw.js' && !f.endsWith('.map') && !/\.woff$/.test(f)).sort()
 const version = createHash('sha256').update(now.map((f) => f + createHash('sha256').update(readFileSync(`dist/${f}`)).digest('hex')).join()).digest('hex').slice(0, 12)
 const kept = createHash('sha256').update(all.filter((f) => later.test(f)).sort().map((f) => f + readFileSync(`dist/${f}`).length).join()).digest('hex').slice(0, 12)
 writeFileSync('dist/sw.js', `const APP = 'storeys-app-${version}', KEEP = 'storeys-keep-${kept}', FILES = ${JSON.stringify(now)}
