@@ -9,6 +9,7 @@ export interface Book {
   /** Pages marked by hand. */ marks?: { at: number; text: string; made: number }[]
   /** Marks the file a converted book came from. */ print?: string
   /** Taken off the shelf, with its notes and progress kept. */ gone?: boolean
+  /** Read from the reader's own file instead of a copy. Its size and date show whether it was changed since. */ link?: { name: string; size: number; at: number }
 }
 export interface Moment {
   id: string; book: string; section: number; start: number; end: number; quote: string; before: string; after: string

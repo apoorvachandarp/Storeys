@@ -48,6 +48,13 @@ Tablets work both ways up:
 
 Tap **Add your first book**, then open an EPUB, PDF or comic from your device or start with one of the free classics: *Walden*, *The Time Machine*, *Frankenstein* or *Alice in Wonderland*. Later, tap **+** in the Library, or **Add a book** on a computer or tablet. You can also send a book to the app from Files, Mail or another app. On a computer, drop the file anywhere in the window.
 
+**Copy or link:** on the website in Chrome or Edge on a computer, you can choose how new books are kept.
+
+- **Copy in Storeys** is the usual way. The book opens any time, even if you move or delete your file.
+- **Link to my file** takes no extra space. Leave the file where it is. After you close Storeys, your browser may ask before it opens your files again. If a file is moved or changed, Storeys helps you find it, and your notes and progress are safe.
+
+PDFs and comics are always copied, because they're turned into a book first. To switch a book later, click the pencil next to its name.
+
 The book becomes a building with 12 to 48 windows, depending on its length.
 
 ### 2. Read
@@ -164,7 +171,7 @@ A charm sits on your building and walks along the progress bar as you read. Tap 
 
 ## Privacy
 
-- Books, notes, recordings and progress are stored on your own device. On the website, that means inside your browser.
+- Books, notes, recordings and progress are stored on your own device. On the website, that means inside your browser. If you link to a book instead of copying it, Storeys only reads your file and never changes or deletes it.
 - There is no account and no tracking, and nothing you add is uploaded.
 - Speech is turned into words on your device, and the dictionary works offline too.
 - **iPhone and iPad:** Apple's own speech recognition does the listening, and may download its own language files the first time.

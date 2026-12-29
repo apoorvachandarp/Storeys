@@ -8,22 +8,23 @@ import { fromPdf, fromPictures, isPdf, printOf } from './convert'
 import { merge, notesText, pack, sendBackup, sendNotes, unpack } from './backup'
 import { CHARMS, THEMES, TIMES, isDark, CLASSICS, LINES, QUESTIONS } from './theme'
 import { audioName, define, speechToFetch, stayAwake, voice } from './voice'
-import { DEVICE, TOUCH, isAndroid, isIOS, isPhone, openedFile, shell, store, type Edges } from './store'
+import { CAN_LINK, DEVICE, LinkError, TOUCH, isAndroid, isIOS, isPhone, links, openedFile, shell, store, type Edges, type Handle } from './store'
 import { meaning, type Meaning } from './dict'
 import { around } from './around'
 
 export interface Type { size: number; font: string; bold: boolean; align: Align; lead: number; margin: number; para: 'book' | 'indent' | 'space'; hyphens: boolean; spacing: number; openings: boolean; turn: 'slide' | 'fold' | 'instant' }
 export const PLAIN: Type = { size: 21, font: 'gentium', bold: false, align: 'justify', lead: 2, margin: 1, para: 'book', hyphens: true, spacing: 0, openings: true, turn: 'slide' }
 export const LEADS = [1.25, 1.38, 1.55, 1.75, 2]
-export interface Settings extends Type { theme: number; frame: boolean; /** has been told how comics work */ comics: boolean; /** show notes on the page */ notes: boolean; /** say where you are with page numbers instead of a percentage */ pages: boolean; /** ask for a thought after reading */ prompt: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; returned: boolean; seen: string[]; street: string[] }
+export interface Settings extends Type { theme: number; frame: boolean; /** has been told how comics work */ comics: boolean; /** show notes on the page */ notes: boolean; /** say where you are with page numbers instead of a percentage */ pages: boolean; /** ask for a thought after reading */ prompt: boolean; /** open new books from their own files instead of keeping copies */ link: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; returned: boolean; seen: string[]; street: string[] }
 interface Draft { id: string; book: string; passage: Pick<Moment, 'section' | 'start' | 'end' | 'quote' | 'before' | 'after' | 'spot'> }
 export const S = {
   ready: false, books: [] as Book[], moments: [] as Moment[], sessions: [] as Session[], draft: null as Draft | null,
-  set: { ...PLAIN, theme: -1, frame: true, comics: false, notes: true, pages: false, prompt: true, ask: '', open: '', charm: 'dog', returned: false, seen: ['dog'], street: [] } as Settings,
+  set: { ...PLAIN, theme: -1, frame: true, comics: false, notes: true, pages: false, prompt: true, link: false, ask: '', open: '', charm: 'dog', returned: false, seen: ['dog'], street: [] } as Settings,
   time: skyAt(Date.now()), W: innerWidth, H: innerHeight, T: 0, B: 0,
   tab: 'library' as 'library' | 'moments' | 'journey' | 'reader' | 'welcome' | 'choose' | 'built' | 'finish' | 'replay' | 'words',
   sel: '', all: false, finding: false, find: '', q: '', charms: false, charmView: 'dog', months: false, jsel: 6, busy: '', toast: '', justLit: null as null | { id: string; from: number },
   edit: '', name: '', by: '', removing: false,
+  /** a linked book whose file can't be used */ lost: null as { id: string; why: 'gone' | 'changed' } | null, /** linked books the last search couldn't look inside */ shut: 0,
   tabLook: 0, tabList: 0, word: '', fixing: '', visit: 0, look: '', found: [] as Found[], looking: false,
   book: '', panel: 'quiet' as 'quiet' | 'controls' | 'list' | 'search' | 'pick' | 'look' | 'rec' | 'write' | 'moment' | 'share' | 'define', meaning: null as Meaning | null, page: null as Page | null, pick: null as Span | null, back: null as number | null, win: null as number | null,
   m: '', text: '', secs: 0, levels: [] as number[], playing: false, prog: 0, card: 2, ri: 0, recWhy: '' as '' | 'page' | 'words', editing: false,
@@ -108,7 +109,7 @@ export async function start() {
   set({ charmView: S.set.charm })
   seat()
   set({ ready: true, tab: shelf().length ? 'library' : 'welcome', sel: latest() })
-  const o = bookOf(S.set.open); if (o && !o.gone && Date.now() - o.openedAt < 12 * 36e5) openBook(o.id)
+  const o = bookOf(S.set.open); if (o && !o.gone && Date.now() - o.openedAt < 12 * 36e5 && (!o.link || (await links.allowed(nameIn(o.id))))) openBook(o.id)
   around()
   await voice.listen({ level: (l, s) => { if (S.panel === 'rec' || S.recWhy === 'words') { S.levels.push(l); if (S.levels.length > 600) S.levels = S.levels.filter((_, i) => i % 2); set({ secs: s }) } }, interrupted: (x) => { void keepVoice(x, true) } })
   void recover()
@@ -125,7 +126,51 @@ export function bars() {
 }
 
 // ---- books
-export async function addBook(file: Blob, from?: { title: string; author: string }): Promise<Book | null> {
+const nameIn = (id: string) => `books/${id}.epub`
+/** The book itself, from the copy or from the reader's own file. */
+async function bookFile(b: Book, ask = false): Promise<Blob> {
+  if (b.link && ask && !(await links.ask(nameIn(b.id)))) throw new LinkError('ask', b.link.name)
+  const f = await store.getFile(nameIn(b.id)); if (!b.link) return f
+  const { size, lastModified: at } = f as File
+  if (size !== b.link.size || at !== b.link.at) {
+    // Saved again since. New details about the book are fine, but other words would put every note in the wrong place.
+    const m = await measure(f).catch(() => null); if (!m || !sameBook(b, { ...m, print: b.print })) throw new LinkError('changed', b.link.name)
+    update(b.id, { link: { ...b.link, size, at } }); void save()
+  }
+  return f
+}
+/** Keeps a copy of the book, or only remembers where its file is. */
+async function putBook(id: string, file: Blob, h?: Handle): Promise<Book['link']> {
+  if (!h) { await store.putFile(nameIn(id), file); return undefined }
+  await links.put(nameIn(id), h); return { name: h.name, size: file.size, at: (file as File).lastModified }
+}
+const locked = async () => { const o: Book[] = []; for (const b of shelf()) if (b.link && !(await links.allowed(nameIn(b.id)))) o.push(b); return o }
+/** Asks for the linked files the browser has closed off. Usually one answer opens them all. */
+async function unlock() { for (const b of await locked()) if (!(await links.ask(nameIn(b.id)))) return }
+export const searchLocked = async () => { await unlock(); void searchAll(S.find) }
+const BOOKS = [{ description: 'Books', accept: { 'application/epub+zip': ['.epub'], 'application/pdf': ['.pdf'] } }]
+const pickHandle = async (types = BOOKS): Promise<Handle | null> => { try { return (await (window as any).showOpenFilePicker({ types }))[0] ?? null } catch { return null } }
+/** Points a book at the reader's file. It has to hold the same words, or every note would be in the wrong place. */
+export async function linkBook(id: string, open = false) {
+  const b = bookOf(id), h = b && (await pickHandle([{ description: 'Books', accept: { 'application/epub+zip': ['.epub'] } } as (typeof BOOKS)[number]])); if (!b || !h) return
+  set({ busy: 'Checking the file…' })
+  try {
+    const f = await h.getFile(), m = await measure(f).catch(() => null); set({ busy: '' })
+    if (!m || !sameBook(b, { ...m, print: b.print })) return say(`${f.name} isn’t the same edition of ${b.title}, so your notes wouldn’t fit it.`)
+    update(id, { link: await putBook(id, f, h) }); set({ lost: null, edit: '', editing: false }); await save(true)
+    if (open) openBook(id); else say(`${b.title} now opens from ${f.name}.`)
+  } catch (e) { console.error(e); set({ busy: '' }); say('That file couldn’t be read.') }
+}
+/** The other way round: the file can then be moved or deleted. */
+export async function copyBook(id: string) {
+  const b = bookOf(id); if (!b?.link) return
+  try { await putBook(id, new Blob([await (await bookFile(b, true)).arrayBuffer()], { type: 'application/epub+zip' })); update(id, { link: undefined }); set({ edit: '', editing: false }); await save(true); say(`Storeys now keeps its own copy of ${b.title}.`) } catch (e) { set({ edit: '', editing: false }); unopened(b, e) }
+}
+function unopened(b: Book, e: unknown) {
+  if (!(e instanceof LinkError)) { console.error(e); return say(e instanceof BookError ? e.message : 'This book couldn’t be opened.') }
+  if (e.why === 'ask') say(`Your browser needs your permission to read ${e.file}. Open the book again and choose Allow.`); else set({ lost: { id: b.id, why: e.why } })
+}
+export async function addBook(file: Blob, from?: { title: string; author: string }, h?: Handle | null): Promise<Book | null> {
   if (S.busy) return null
   set({ busy: 'Building it…' })
   const id = crypto.randomUUID()
@@ -140,10 +185,12 @@ export async function addBook(file: Blob, from?: { title: string; author: string
     // Some files, mostly automatic scans, don't say what they are. Start from the file's name.
     const title = from?.title ?? (m.title || fileTitle(name))
     const same = S.books.find((b) => sameBook(b, { ...m, print }) && (print || b.title === title || !m.title))
-    if (same?.gone) { await store.putFile(`books/${same.id}.epub`, file); update(same.id, { gone: undefined, addedAt: Date.now() }); seat(same.id); set({ busy: '', sel: same.id }); await save(true); return bookOf(same.id)! }
+    // A PDF or a comic has just been turned into something else, so that has to be kept
+    const own = h && S.set.link && !print ? h : undefined; if (h && S.set.link && print) say('PDFs and comics are turned into a book first, so Storeys keeps its own version of this one.')
+    if (same?.gone) { update(same.id, { link: await putBook(same.id, file, own), gone: undefined, addedAt: Date.now() }); seat(same.id); set({ busy: '', sel: same.id }); await save(true); return bookOf(same.id)! }
     if (same) { set({ busy: '', sel: same.id }); say(`${same.title} is already on your street.`); return null }
-    await store.putFile(`books/${id}.epub`, file)
-    const b: Book = { id, title, author: from?.author ?? m.author, words: m.words, chars: m.chars, sections: m.sections, chapters: m.chapters, lang: m.lang, start: m.start, pos: m.begin, color: S.books.length % 5, status: 'want', addedAt: Date.now(), openedAt: 0, spans: m.begin ? [[0, m.begin]] : [], far: m.begin, ...(print && { print }) }
+    const link = await putBook(id, file, own)
+    const b: Book = { id, title, author: from?.author ?? m.author, words: m.words, chars: m.chars, sections: m.sections, chapters: m.chapters, lang: m.lang, start: m.start, pos: m.begin, color: S.books.length % 5, status: 'want', addedAt: Date.now(), openedAt: 0, spans: m.begin ? [[0, m.begin]] : [], far: m.begin, ...(print && { print }), ...(link && { link }) }
     S.books = [...S.books, b]; seat(id); set({ busy: '', sel: id }); await save(true); if (!isPhone) void navigator.storage?.persist?.().catch(() => {}); return b
   } catch (e) {
     console.error(e); set({ busy: '' }); say(e instanceof BookError ? e.message : 'That book couldn’t be added. Check that your ' + DEVICE + ' has free space.'); return null
@@ -176,17 +223,17 @@ async function opened(url: string) {
   await addFile(f); lastUrl = ''; if (url.startsWith('file:')) void store.delFile(url)
 }
 /** A book or a backup from outside: dropped on the window, or opened with this app. */
-export async function addFile(f: File) {
+export async function addFile(f: File, h?: Handle | null) {
   if (S.recWhy) await keep(); if (S.tab === 'reader') leave()
   S.edit = ''; S.finding = S.charms = false
   if (/\.zip$/i.test(f.name)) return restore(f)
-  const b = await addBook(f); if (b) shown(b)
+  const b = await addBook(f, undefined, h); if (b) shown(b)
 }
 // ---- keeping it safe
 export async function backUp() {
   if (S.busy) return
-  set({ busy: 'Packing your library…' })
-  try { const { file, missing } = await pack({ books: S.books, moments: S.moments, sessions: S.sessions, set: S.set }, (f) => set({ busy: `Packing your library, ${Math.round(f * 100)}%` })); set({ busy: '' }); if (missing) say(`${missing} ${missing === 1 ? 'file' : 'files'} couldn’t be read, so the backup is without ${missing === 1 ? 'it' : 'them'}.`); await sendBackup(file) } catch (e) { set({ busy: '' }); if (!/cancel/i.test(String(e))) { console.error(e); say('The backup couldn’t be made. Check that your ' + DEVICE + ' has free space.') } }
+  await unlock(); set({ busy: 'Packing your library…' })
+  try { const { file, missing } = await pack({ books: S.books, moments: S.moments, sessions: S.sessions, set: S.set }, (f) => set({ busy: `Packing your library, ${Math.round(f * 100)}%` }), bookFile); set({ busy: '' }); if (missing) say(`${missing} ${missing === 1 ? 'file' : 'files'} couldn’t be read, so the backup is without ${missing === 1 ? 'it' : 'them'}.`); await sendBackup(file) } catch (e) { set({ busy: '' }); if (!/cancel/i.test(String(e))) { console.error(e); say('The backup couldn’t be made. Check that your ' + DEVICE + ' has free space.') } }
 }
 export async function restore(file: Blob) {
   if (S.busy) return
@@ -194,9 +241,10 @@ export async function restore(file: Blob) {
   try {
     const { kept, read } = await unpack(file), m = merge(S, kept); let lost = 0
     for (const b of kept.books) {
+      delete b.link // The backup holds the book itself
       const here = m.newBooks.includes(b) ? b : S.books.find((n) => n.gone && (n.id === b.id || sameBook(n, b))); if (!here || b.gone) continue
       const f = await read(`books/${b.id}.epub`); if (f) await store.putFile(`books/${here.id}.epub`, f); else { lost++; if (here === b) b.gone = true }
-      if (f && here !== b) m.books = m.books.map((x) => (x.id === here.id ? { ...x, gone: undefined } : x))
+      if (f && here !== b) m.books = m.books.map((x) => (x.id === here.id ? { ...x, gone: undefined, link: undefined } : x))
     }
     for (const x of m.newMoments) if (x.kind === 'voice') { const f = await read(audioName(x.id)); if (f) await store.putFile(audioName(x.id), f); else lost++ }
     Object.assign(S, { books: m.books, moments: m.moments, sessions: m.sessions }); seat(); await save(true)
@@ -215,7 +263,8 @@ export function shown(b: Book) {
   if (!b.author) editBook(b.id)
   S.set.seen = [...S.set.seen, 'cat']; set({ tab: 'built', sel: b.id }); void save()
 }
-export const pickFile = (after: (b: Book) => void) => {
+export const pickFile = async (after: (b: Book) => void) => {
+  if (CAN_LINK && S.set.link) { const h = await pickHandle(); if (h) { const b = await addBook(await h.getFile(), undefined, h); if (b) after(b) } return }
   const i = document.createElement('input'); i.type = 'file'; i.accept = '.epub,.pdf,application/epub+zip,application/pdf'
   i.onchange = async () => { const f = i.files?.[0]; if (f) { const b = await addBook(f); if (b) after(b) } }
   i.click()
@@ -251,12 +300,12 @@ export async function mountReader(el: HTMLElement | null, from: HTMLElement | nu
   host = el; reader?.close(); reader = null; if (!el) return
   const b = cur(), r = (reader = new Reader(el, { page: onPage, tap: onTap, drag: pull, swipe: (d) => { if (S.panel === 'quiet') void turn(d) }, hold: (s, word) => { if (['quiet', 'controls', 'pick', 'moment'].includes(S.panel)) { buzz(); stopSound(); reader?.setPick(s); set({ panel: 'pick', pick: s, word }) } }, sentence: stretch, moment: showMoment, link: (o) => jump(o), web: (u) => { if (confirm(`This link opens the web:\n${u}`)) window.open(u, '_blank') } }))
   try {
-    await r.open(await store.getFile(`books/${b.id}.epub`), b, look(), onPaper(b.id), wanted.at)
+    await r.open(await bookFile(b, true), b, look(), onPaper(b.id), wanted.at)
     if (wanted.moment && reader === r) { const m = wanted.moment; wanted.moment = ''; showMoment(m) }
     if (wanted.then && reader === r) { const t = wanted.then; wanted.then = ''; if (t === 'speak') void record(); else if (t === 'find') { set({ panel: 'search', editing: true }); void searchBook(S.look) } else set({ panel: 'write', text: '', editing: true }) }
     if (wanted.show && reader === r) { r.setPick(wanted.show); wanted.show = null }
     awake()
-  } catch (e) { console.error(e); if (reader === r) { leave(); say(e instanceof BookError ? e.message : 'This book couldn’t be opened.') } }
+  } catch (e) { if (reader === r) { leave(); unopened(b, e) } }
 }
 function onPage(p: Page) {
   if (putBack) return
@@ -497,7 +546,7 @@ async function transcribe(id: string) {
   try { const t = squash(await voice.transcribe(id, names)); patch(id, { text: t, state: t ? 'done' : 'failed' }) } catch (e) { console.warn('transcribe', e); patch(id, { state: 'failed' }) }
   void save()
 }
-export const pictureOf = async (m: Moment) => { try { return await pictureAt(await store.getFile(`books/${m.book}.epub`), m.section, m.start) } catch (e) { console.warn(e); return null } }
+export const pictureOf = async (m: Moment) => { try { return await pictureAt(await bookFile(bookOf(m.book)!), m.section, m.start) } catch (e) { console.warn(e); return null } }
 export const retry = (id: string) => void transcribe(id)
 async function recover() {
   for (const x of await voice.recover().catch(() => [])) if (!S.moments.some((m) => m.id === x.id)) {
@@ -542,13 +591,13 @@ export const openSearch = () => { stopSound(); set({ finding: true, find: '', in
 export const closeSearch = () => { dive++; set({ finding: false, inside: [], diving: false }); bars() }
 /** Books and notes answer at once. After a short pause it also looks through the pages of every book, the latest first. */
 export async function searchAll(find: string) {
-  const mine = ++dive, q = squash(find); set({ find, inside: [], diving: q.length > 2, row: 0 }); if (q.length < 3) return
+  const mine = ++dive, q = squash(find); let shut = 0; set({ find, inside: [], shut, diving: q.length > 2, row: 0 }); if (q.length < 3) return
   await new Promise((ok) => setTimeout(ok, 320)); const go = () => mine === dive && S.finding
   for (const b of [...shelf()].sort((x, y) => lastUsed(y) - lastUsed(x))) {
     if (!go()) return
-    try { const found = await findIn(b, () => store.getFile(`books/${b.id}.epub`), q, go, 100); if (found.length && go()) set({ inside: [...S.inside, { book: b.id, found }] }) } catch (e) { console.warn(e) }
+    try { const found = await findIn(b, () => bookFile(b), q, go, 100); if (found.length && go()) set({ inside: [...S.inside, { book: b.id, found }] }) } catch (e) { if (e instanceof LinkError && e.why === 'ask') shut++; else console.warn(e) }
   }
-  if (go()) set({ diving: false })
+  if (go()) set({ diving: false, shut })
 }
 /** Opens a book with its own search already filled in. */
 export const searchInside = (id: string) => { S.look = squash(S.find); S.tabList = 0; openBook(id, undefined, '', 'find') }
@@ -571,7 +620,7 @@ export async function findLine(next = false) {
   const read = [...shelf()].sort((a, b) => lastUsed(b) - lastUsed(a)).filter((b) => b.far - b.start > 4000).slice(0, 5), n = today() + S.lines, key = `${n},${read.map((b) => b.id).join()}`; if (key === lining) return; lining = key
   for (let i = 0; i < read.length; i++) {
     const b = read[(n + i) % read.length]!
-    try { const l = await lineIn(b, () => store.getFile(`books/${b.id}.epub`), Math.floor(n / read.length)); if (lining !== key) return; if (l && l.text !== S.line?.text) return set({ line: { ...l, book: b.id, classic: -1 } }) } catch (e) { console.warn(e) }
+    try { const l = await lineIn(b, () => bookFile(b), Math.floor(n / read.length)); if (lining !== key) return; if (l && l.text !== S.line?.text) return set({ line: { ...l, book: b.id, classic: -1 } }) } catch (e) { console.warn(e) }
   }
   const [classic, text] = LINES[n % LINES.length]!; set({ line: { text, book: '', classic, at: 0, length: 0 } })
 }
@@ -579,13 +628,14 @@ export async function findLine(next = false) {
 export async function openLine(l: Line) {
   if (l.book) return openBook(l.book, l.at, '', '', [l.at, l.at + l.length])
   const c = CLASSICS[l.classic]!, b = shelf().find((x) => x.title === c.title && x.author === c.author); if (!b) return addClassic(c.file, c.title, c.author)
-  const [f] = await findIn(b, () => store.getFile(`books/${b.id}.epub`), l.text, () => true, 1).catch(() => []); openBook(b.id, f?.at, '', '', f ? [f.at, f.at + f.length] : null)
+  const [f] = await findIn(b, () => bookFile(b), l.text, () => true, 1).catch(() => []); openBook(b.id, f?.at, '', '', f ? [f.at, f.at + f.length] : null)
 }
 // ---- getting around
 export const go = (tab: State['tab']) => { stopSound(); set({ tab, all: false, finding: false, charms: false, justLit: null, sel: street().some((b) => b.id === S.sel) ? S.sel : latest() }); bars() }
 /** One step back. False when there is nowhere left to go. */
 export function back(): boolean {
   if (S.busy) return true
+  if (S.lost) { set({ lost: null }); return true }
   if (S.edit) { closeEdit(); return true }
   if (S.finding) { closeSearch(); return true }
   if (S.charms) { set({ charms: false }); bars(); return true }

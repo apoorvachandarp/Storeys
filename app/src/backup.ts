@@ -13,11 +13,11 @@ async function hand(name: string, data: Blob) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000)
 }
 /** Builds the backup. `missing` counts files that should be there but couldn't be read. */
-export async function pack(k: Kept, progress: (f: number) => void): Promise<{ file: Blob; missing: number }> {
-  const zip = new ZipWriter(new BlobWriter('application/zip'), { level: 0 }), names = [...k.books.filter((b) => !b.gone).map((b) => `books/${b.id}.epub`), ...k.moments.filter((m) => m.kind === 'voice').map((m) => `audio/${m.id}.m4a`)]
+export async function pack(k: Kept, progress: (f: number) => void, bookFile: (b: Book) => Promise<Blob>): Promise<{ file: Blob; missing: number }> {
+  const zip = new ZipWriter(new BlobWriter('application/zip'), { level: 0 }), names: [string, () => Promise<Blob>][] = [...k.books.filter((b) => !b.gone).map((b): [string, () => Promise<Blob>] => [`books/${b.id}.epub`, () => bookFile(b)]), ...k.moments.filter((m) => m.kind === 'voice').map((m): [string, () => Promise<Blob>] => { const n = `audio/${m.id}.m4a`; return [n, () => store.getFile(n)] })]
   let missing = 0
   await zip.add('state.json', new TextReader(JSON.stringify({ app: 'evening-street', v: 3, ...k })))
-  for (const [i, n] of names.entries()) { let b: Blob | null = null; try { b = await store.getFile(n) } catch { missing++ } if (b) await zip.add(n, new BlobReader(b)); progress((i + 1) / names.length) }
+  for (const [i, [n, get]] of names.entries()) { let b: Blob | null = null; try { b = await get() } catch { missing++ } if (b) await zip.add(n, new BlobReader(b)); progress((i + 1) / names.length) }
   return { file: await zip.close(), missing }
 }
 export const sendBackup = (file: Blob) => hand(`Storeys backup ${day()}.zip`, file)

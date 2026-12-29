@@ -64,13 +64,32 @@ const kv = async <T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequ
   const d = await db()
   return new Promise<T>((ok, no) => { const t = d.transaction('kv', mode), r = f(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result) }; t.onerror = () => { d.close(); no(t.error) } })
 }
+/** A link to a file on the reader's own computer. Only Chrome, Edge and their relatives give these out. */
+export interface Handle { kind: string; name: string; getFile(): Promise<File>; queryPermission(o: { mode: 'read' }): Promise<PermissionState>; requestPermission(o: { mode: 'read' }): Promise<PermissionState> }
+/** `ask`: the browser wants the reader's permission first. `gone`: moved, renamed or deleted. `changed`: no longer the same text. */
+export class LinkError extends Error { constructor(public why: 'ask' | 'gone' | 'changed', public file: string) { super(`${file}: ${why}`) } }
+/** The browser forgets its permission when nothing holds on to the link, so they're held for as long as the page is open. */
+const held = new Map<string, Handle>()
+const linkOf = async (n: string) => { const h = held.get(n) ?? (await kv<Handle | undefined>('readonly', (s) => s.get('link:' + n))); if (h) held.set(n, h); return h }
+export const links = {
+  /** Remembers where the file is, and lets go of the copy if there was one. */
+  put: async (n: string, h: Handle) => { await kv('readwrite', (s) => { s.delete('file:' + n); return s.put(h, 'link:' + n) }); held.set(n, h) },
+  allowed: async (n: string) => { const h = await linkOf(n); return !h || (await h.queryPermission({ mode: 'read' })) === 'granted' },
+  /** Has to come straight from a click or a key. */
+  ask: async (n: string) => { const h = await linkOf(n); try { return !h || (await h.queryPermission({ mode: 'read' })) === 'granted' || (await h.requestPermission({ mode: 'read' })) === 'granted' } catch { return false } },
+}
 const web: Store = {
   load: async () => (await kv<string>('readonly', (s) => s.get('state'))) ?? null,
   save: async (j) => { await kv('readwrite', (s) => s.put(j, 'state')) },
   // Kept as plain bytes, because Safari can't keep a Blob in a private window
-  putFile: async (n, b) => { const data = await b.arrayBuffer(); await kv('readwrite', (s) => s.put({ type: b.type, data }, 'file:' + n)) },
-  getFile: async (n) => { const b = await kv<Blob | { type: string; data: ArrayBuffer } | undefined>('readonly', (s) => s.get('file:' + n)); if (!b) throw new Error('Missing file ' + n); return b instanceof Blob ? b : new Blob([b.data], { type: b.type }) },
-  delFile: async (n) => { await kv('readwrite', (s) => s.delete('file:' + n)) },
+  putFile: async (n, b) => { const data = await b.arrayBuffer(); await kv('readwrite', (s) => { s.delete('link:' + n); return s.put({ type: b.type, data }, 'file:' + n) }); held.delete(n) },
+  getFile: async (n) => {
+    const h = await linkOf(n)
+    if (h) { if ((await h.queryPermission({ mode: 'read' })) !== 'granted') throw new LinkError('ask', h.name); try { return await h.getFile() } catch { throw new LinkError('gone', h.name) } }
+    const b = await kv<Blob | { type: string; data: ArrayBuffer } | undefined>('readonly', (s) => s.get('file:' + n)); if (!b) throw new Error('Missing file ' + n); return b instanceof Blob ? b : new Blob([b.data], { type: b.type })
+  },
+  // A linked file belongs to the reader, so only the link is forgotten
+  delFile: async (n) => { await kv('readwrite', (s) => { s.delete('link:' + n); return s.delete('file:' + n) }); held.delete(n) },
 }
 /** Inside the iPhone or Android app, with its own folder for files. */
 export const isPhone = Capacitor.isNativePlatform()
@@ -85,6 +104,8 @@ export const DEVICE = !TOUCH ? 'computer' : /iPhone/.test(about) || Math.min(scr
 export const TAP = TOUCH ? 'Tap' : 'Click'
 /** Where books and notes are kept, as said to the reader. */
 export const KEPT = isPhone || isDesk ? `on this ${DEVICE}` : 'in this browser'
+/** Whether the website can open a book from where it already is, instead of keeping a copy. */
+export const CAN_LINK = !isPhone && !isDesk && !TOUCH && 'showOpenFilePicker' in window
 /** Safari, and every browser on an iPhone or iPad, clears a website that hasn't been opened for a week of browsing. One on the Home Screen or in the Dock is left alone, but starts with its own empty library. */
 export const FRAGILE = !isPhone && !isDesk && /AppleWebKit/.test(about) && !/Chrome|Chromium|Android/.test(about) && !matchMedia('(display-mode: standalone)').matches
 export const KEEPER = TOUCH ? 'tap Share, then Add to Home Screen' : 'choose File, then Add to Dock'

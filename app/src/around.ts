@@ -1,10 +1,10 @@
 // Everything around the app that a computer or an Android phone has and an iPhone doesn't: keys, a back button, dropped files.
 import { App as Phone } from '@capacitor/app'
 import { S, addFile, back, canFull, closer, desk, fullScreen, hush, openBook, openSearch, save, set, street, turn } from './app'
-import { isAndroid, isDesk, isPhone } from './store'
+import { isAndroid, isDesk, isPhone, type Handle } from './store'
 
 interface Desk { onOpen(f: (x: { name: string; data: Uint8Array<ArrayBuffer> }) => void): void }
-declare global { interface Window { desk?: Desk; launchQueue?: { setConsumer(f: (x: { files: { getFile(): Promise<File> }[] }) => void): void } } }
+declare global { interface Window { desk?: Desk; launchQueue?: { setConsumer(f: (x: { files: Handle[] }) => void): void } } }
 
 export function around() {
   if (isAndroid) void Phone.addListener('backButton', () => { if (!back()) void save(true).then(() => Phone.minimizeApp()) })
@@ -19,12 +19,12 @@ export function around() {
   // Dropping a book anywhere adds it
   let gone = 0; const lift = () => { clearTimeout(gone); if (S.dropping) set({ dropping: false }) }
   addEventListener('dragover', (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; clearTimeout(gone); gone = window.setTimeout(lift, 180); if (!S.dropping && e.dataTransfer?.types.includes('Files')) set({ dropping: true }) })
-  addEventListener('drop', (e) => { e.preventDefault(); lift(); const f = e.dataTransfer?.files[0]; if (f) void addFile(f) })
+  addEventListener('drop', (e) => { e.preventDefault(); lift(); const f = e.dataTransfer?.files[0], h = (e.dataTransfer?.items[0] as any)?.getAsFileSystemHandle?.() as Promise<Handle | null> | undefined; if (f) void Promise.resolve(h).catch(() => null).then((x) => addFile(f, x)) })
   // Holding is for choosing words, so the browser's own menu would only get in the way
   addEventListener('contextmenu', (e) => { if (!(e.target as Element).closest?.('input,textarea')) e.preventDefault() })
   document.addEventListener('fullscreenchange', () => { set({ full: !!document.fullscreenElement }); wake() })
   window.desk?.onOpen((x) => void addFile(new File([x.data], x.name)))
-  window.launchQueue?.setConsumer((x) => { void x.files[0]?.getFile().then(addFile) })
+  window.launchQueue?.setConsumer((x) => { const h = x.files[0]; void h?.getFile().then((f) => addFile(f, h)) })
   if (!isDesk) {
     // The browser's back button goes back inside the app first
     history.pushState('in', ''); addEventListener('popstate', () => { if (back()) history.pushState('in', ''); else history.back() })

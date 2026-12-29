@@ -1,6 +1,6 @@
 // Search: books, what you said, the words you marked, and the pages of every book.
 import type { ComponentChildren } from 'preact'
-import { S, T, bookOf, closeSearch, desk, openBook, pct, searchAll, searchInside, set, shelf, visit } from '../app'
+import { S, T, bookOf, closeSearch, desk, openBook, pct, searchAll, searchInside, searchLocked, set, shelf, visit } from '../app'
 import { lastUsed, plain, squash, type Book, type Moment } from '../core'
 import { TOUCH } from '../store'
 import { I, P, when } from './bits'
@@ -46,6 +46,7 @@ export function Search() {
     <button class="tool" style={big ? '' : 'height:48px;font-weight:700;font-size:16px'} onClick={closeSearch}>Close</button></div>
   const list = <div id="hits" role="listbox" aria-label="What was found" class="scroll grow" style={`padding:6px 0 ${big ? 14 : 40}px`}>
     {groups.map((g) => <div role="group" aria-label={g.name}><h2 class="cut" style="padding:16px var(--side) 6px;font-size:15px;color:#D9CDE6">{g.name}</h2>{g.rows.map((r) => { n++; const k = n, on = k === at && (big || !!q); return <button key={r.key} id={`hit${k}`} role="option" aria-selected={on} class="row line" style={`width:100%;min-height:${r.art ? 58 : 46}px;padding:7px var(--side);gap:14px;text-align:left;${on && big ? 'background:rgba(255,255,255,.16)' : ''}`} onClick={r.run}>{r.art}<span class="grow"><span style="display:block;font:600 17px/1.3 Gabarito,sans-serif">{r.main}</span>{r.sub && <span class="cut" style="display:block;margin-top:2px;font-size:14px;color:#E6DDF0">{r.sub}</span>}</span>{r.end && <span style="flex:none;font-weight:600;font-size:14px;color:#E6DDF0">{r.end}</span>}</button> })}</div>)}
+    {q.length > 2 && !S.diving && S.shut > 0 && <div style="padding:16px var(--side) 4px"><button class="mid" onClick={() => void searchLocked()}>Look inside {S.shut === 1 ? '1 linked book' : `${S.shut} linked books`} too</button><p style="margin-top:8px;font-size:15px;line-height:1.4;color:#E6DDF0">Your browser asks for permission first.</p></div>}
     {q && S.diving && <p role="status" style="padding:16px var(--side);color:#E6DDF0">Looking inside your books…</p>}
     {q && !rows.length && !S.diving && <div style="padding:22px var(--side)"><p style="font:600 19px/1.35 Gabarito,sans-serif">Nothing matches “{squash(S.find)}”</p><p style="margin:6px 0 16px;line-height:1.4;color:#E6DDF0">{q.length < 3 ? 'Type one more letter to look inside your books too.' : 'Try fewer words, or part of a name.'}</p><button class="mid" onClick={() => { closeSearch(); set({ tab: 'choose' }) }}>Add a book</button></div>}
   </div>
