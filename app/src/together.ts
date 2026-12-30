@@ -553,9 +553,15 @@ export const nameClub = (r: Room, club: string) => { r.club = cleanName(club, 30
 /** Finds the book for a room: on the shelf already, or a free classic that can be added by itself. Otherwise the reader adds it. */
 async function bringBook(r: Room) {
   let b = sameHere(r.copy); const c = CLASSICS.find((x) => x.file === r.copy.classic)
-  if (!b && c && !alike(r.copy)) { const q = await fetch(`./classics/${c.file}.epub`).catch(() => null); if (q?.ok) b = (await addBook(await q.blob(), { title: c.title, author: c.author })) ?? sameHere(r.copy) }
+  if (!b && c && !alike(r.copy)) {
+    onWay.add(r.id); set({})
+    try { const q = await fetch(`./classics/${c.file}.epub`).catch(() => null); if (q?.ok) b = (await addBook(await q.blob(), { title: c.title, author: c.author })) ?? sameHere(r.copy) } finally { onWay.delete(r.id); set({}) }
+  }
   if (b) useBook(r, b)
 }
+const onWay = new Set<string>()
+/** The free classic is being added this very moment, so nobody has to look for a copy. */
+export const coming = (r: Room) => onWay.has(r.id)
 /** A book was added. If a room was waiting for it, that's where it goes. */
 export function added(b: Book) { const r = CAN && rooms().find((x) => !bookOf(x.book) && !x.moved && (sameBook(b, x.copy) || alike(x.copy)?.id === b.id)); if (r) useBook(r, b) }
 export function useBook(r: Room, b: Book) {
