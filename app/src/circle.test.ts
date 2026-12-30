@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addressOf, deviceLink, from64, inviteLink, keyOf, lock, lockUp, newSelf, openUp, random, readInvite, to64, unlock, vouch, vouched } from './lock'
-import { apart, askNow, circles, cleanName, mate, paint, readAsk, readDays, together7, dayText, inOrder, named, opens, planOf, questionNo, readFeel, readHere, readNote, sameLine, sealed, splitPlace, placeOf, tintOf, TINTS, type Person, type Room, type Theirs } from './circle'
+import { apart, askNow, bookAt, bookId, circles, crews, goes, goodRoom, here, there, cleanName, mate, paint, readAsk, readDays, together7, dayText, inOrder, named, opens, planOf, questionNo, readFeel, readHere, readNote, sameLine, sealed, splitPlace, placeOf, tintOf, TINTS, type Person, type Room, type Theirs } from './circle'
 import { dayKey, sentenceAt } from './core'
 
 const note = (o: Partial<Theirs> = {}): Theirs => ({ id: 'note-0001', by: 'maya-0001', book: 'b', section: 0, start: 100, end: 140, quote: 'q', before: '', after: '', kind: 'text', text: 't', state: 'done', at: 5, relived: 0, from: { section: 0, start: 100, end: 140, o: 0.1, c: [1000, 200] }, ...o })
@@ -106,5 +106,40 @@ describe('friends', () => {
   })
   it('keeps ledges apart', () => {
     expect(apart([10, 100], 30)).toEqual([10, 100]); expect(apart([50, 50, 50], 30)).toEqual([50, 80, 110]); expect(apart([90, 95], 30, 100)).toEqual([70, 100]); expect(apart([100, 20, 25], 20)).toEqual([100, 20, 40]); expect(apart([], 10)).toEqual([])
+  })
+})
+describe('book clubs with several books', () => {
+  const few = (id: string, made: number, o: Partial<Room> = {}) => room({ id, made, who: 'few', ...o })
+  it('keeps the books of one club together, and its first one in front', () => {
+    const a = few('hall-a', 5), b = few('hall-b', 2), a2 = few('a-two', 1, { hall: 'hall-a' }), a3 = few('a-three', 9, { hall: 'hall-a' })
+    expect(crews([a3, a, room(), b, a2]).map((l) => l.map((r) => r.id))).toEqual([['hall-a', 'a-two', 'a-three'], ['hall-b']])
+    // The first book has gone: the others still belong together
+    expect(crews([a2, a3]).map((l) => l.map((r) => r.id))).toEqual([['a-two', 'a-three']])
+  })
+  it('lets everybody decide about their own notes only', () => {
+    const mine = [{ id: 'm1' }, { id: 'm2', re: 't1' }], theirs = [{ id: 't1' }, { id: 't2', re: 'm1' }, { id: 't3', re: 'm2' }]
+    expect([...goes(mine, theirs, true, true)].sort()).toEqual(['m1', 'm2', 't1', 't2', 't3']); expect([...goes(mine, theirs, false, false)]).toEqual([])
+    // An answer never goes without what it answers, however long the thread is
+    expect([...goes(mine, theirs, true, false)]).toEqual(['m1']); expect([...goes(mine, theirs, false, true)]).toEqual(['t1'])
+    expect([...goes([{ id: 'a', re: 'b' }, { id: 'b', re: 'a' }], [], true, true)]).toEqual(['a', 'b']) // Two that answer each other: it ends, and both come
+    expect([...goes([{ id: 'a', re: 'gone' }], [], true, true)]).toEqual(['a'])
+  })
+  it('finds the book somebody put up, and nothing else', () => {
+    const r = 'abcdefghij_klmnop-qrst'; expect(bookAt(bookId(r, 'me-000001'))).toBe(r); expect(bookAt(bookId(r, 'a-b-c'))).toBe(r); for (const x of ['', 'book-', `book-${r}`, `book-short-me`, `next-${r}-me`, `book-${r}!-me`]) expect(bookAt(x)).toBeUndefined()
+  })
+  it('tells apart who is in the club and who reads this book', () => {
+    const r = few('hall', 1, { people: [person('me-000001', 1), person('maya-0001', 2, { moved: true }), person('sam-00001', 3), person('leo-00001', 4, { left: true })] })
+    expect(there(r).map((p) => p.id)).toEqual(['maya-0001', 'sam-00001']); expect(here(r).map((p) => p.id)).toEqual(['sam-00001']); expect(here({ ...r, moved: 'y' }).map((p) => p.id)).toEqual(['maya-0001', 'sam-00001'])
+  })
+  it('has one colour for somebody in every book', () => { const r = few('hall', 1, { people: [person('me-000001', 1), person('maya-0001', 2, { tint: 3 })] }); expect(tintOf(r, 'maya-0001')).toBe(TINTS[3]) })
+  it('takes only what makes sense from an ask', () => {
+    const secret = random(16), hall = random(16).slice(0, 22), copy = { title: 'Walden', author: 'Thoreau', chars: 9, words: 2 }, id = 'next-12345678', ask = (x: object) => readAsk(id, 'maya-0001', { secret, copy, ...x })!
+    expect(ask({ club: 'Us', join: true, hall })).toMatchObject({ club: 'Us', join: true, hall }); expect(ask({ club: 'Us', join: 1, hall: '../x' })).not.toHaveProperty('join'); expect(ask({ club: 'Us', hall: '../x' })).not.toHaveProperty('hall'); expect(ask({ join: true, hall })).not.toHaveProperty('join')
+    expect(ask({ bring: false }).bring).toBe(false); expect(ask({ bring: 'yes' })).not.toHaveProperty('bring')
+  })
+  it('reads a club back from a copy, and never a half-made one', () => {
+    const base = { ...few('room-id-0001', 1), secret: random(16), copy: { title: 'Walden', author: 'Thoreau', chars: 9, words: 2 } }, back = goodRoom({ ...base, hall: 'hall-id-0001', draft: true, posted: 5, calls: ['pal-000001', 7, null], bring: false, opened: { 'note-0001': 5, x: 'y' } })!
+    expect(back).toMatchObject({ hall: 'hall-id-0001', calls: ['pal-000001'], bring: false, opened: { 'note-0001': 5 } }); expect(back.draft).toBeUndefined(); expect(back.posted).toBeUndefined()
+    expect(goodRoom({ ...base, hall: '<b>', calls: 'x', bring: 'no', opened: [] })).toMatchObject({ hall: undefined, calls: [], bring: undefined }); expect(goodRoom({ ...base, id: 5 })).toBeNull()
   })
 })

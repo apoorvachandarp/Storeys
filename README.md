@@ -40,6 +40,10 @@ Reading with friends:
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/library-friends.png" width="190" alt="The Library with five books. Friends' charms stand on ledges beside the buildings."> | <img src="docs/screenshots/friends.png" width="190" alt="The Friends page: Maya, Noor and a book club at their windows, and the two books shared with Maya below"> | <img src="docs/screenshots/together.png" width="190" alt="The street shared with Noor, who would like to read Emma with you: Join, or Not now"> | <img src="docs/screenshots/book-club.png" width="190" alt="One building with four readers standing on ledges at different floors, and a flag where they'll meet"> |
 
+| A club with two books | A book moves to the club |
+|:---:|:---:|
+| <img src="docs/screenshots/club-books.png" width="190" alt="The street of a book club with two books, and a plot to add another"> | <img src="docs/screenshots/move-book.png" width="190" alt="Read Walden in Thursday Club? It says who is told, and asks whether the shared note comes along"> |
+
 <img src="docs/screenshots/together-note.png" width="190" alt="Maya's note hanging from its line, and Maya's cat further along the progress bar"> <img src="docs/screenshots/computer-together.png" width="620" alt="The Friends page on a computer: everyone at their window along the top, the street shared with Maya, and a noticeboard on the pavement">
 
 On a computer or tablet, your street, moments and week share one screen, and the controls are around the page:
@@ -178,11 +182,13 @@ Open the controls, then **Appearance** (on a computer or tablet, it's above the 
 
 **The building is yours, and friends stand outside it.** The windows show your own reading and notes, and your charm is on the roof. A friend's charm stands on a ledge at the floor they've reached. A window in their colour is a note they left you, and an envelope is one that waits further on.
 
-**A book club** is one book for up to eight people. Choose **Invite**, then **A book club**. Give it a name and send its link to everyone. If you've already begun the book, turn on **Start afresh** to begin on the first page with the others. Your earlier place comes back when you leave the club.
+**A book club** is for up to eight people, and can read several books. Choose **Invite**, then **A book club**. Give it a name and send its link to everyone. If you've already begun the book, turn on **Start afresh** to begin on the first page with the others. Your earlier place comes back when you stop reading it there. For the next book, anyone in the club can choose **Add a book**, and the others join with one tap.
 
-**A book you share with a friend can become a club too.** Choose the book, then **Make it a book club**. Your friend is asked first, because their notes go along. After a yes, the book moves from your shared library to the club, and you can invite up to six more people. This can't be undone.
+**A book is shared in one place at a time:** with one friend or in one club. You can still choose it for somebody else. Storeys then asks whether to move it or to make a book club for all of you, and tells the friend you shared it with. The notes you'd shared go back to being just yours, unless you turn on **Bring the notes you shared**.
 
-- Notes and answers you two shared open for everyone, each when they get to its page.
+**A book you share with a friend can become a club too.** Choose the book, then **Make it a book club**. Your friend is asked first. After a yes, the book moves from your shared library to the club, and you can invite up to six more people. If they don't answer, choose **Don't wait**. They can still join later.
+
+- Each of you decides whether the notes you've shared go along. Those open for everyone, each when they get to the page.
 - Notes just for you stay just for you.
 - Each of you can carry on or start afresh.
 - You stay friends, with your shared library for the next book.
@@ -199,7 +205,9 @@ Open the controls, then **Appearance** (on a computer or tablet, it's above the 
 | Stop sharing one book | Choose the book, then **Stop sharing** |
 | End it with a friend | The button with both your charms, then **End it**. Your shared library goes. Your books, progress and notes stay in your own. |
 | Let more people read a book you share | Choose the book, then **Make it a book club** |
-| Leave a book club | **Leave the club**, next to the book |
+| Add a book to a club | **Add a book**, on the club's street |
+| Stop reading one book of a club | Choose the book, then **Stop reading it**. You stay in the club. |
+| Leave a book club | **Leave the club**, next to its book or in its settings, behind the button with everyone's charms |
 | Keep everything after the last page | **Keep it as a file**, in your shared library |
 
 A note further on in the book stays closed, so nothing is given away. You only see that it's waiting. Once you've both finished, you hear each other's last words.
@@ -298,7 +306,7 @@ npm run desktop
 cd desktop && npm install && npm run windows
 ```
 
-The installer is `app/desktop/out/Storeys-Setup-2.1.0.exe`. It isn't signed yet, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
+The installer is `app/desktop/out/Storeys-Setup-2.2.0.exe`. It isn't signed yet, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
 
 ### Website
 

@@ -2,7 +2,7 @@
 import { Share } from '@capacitor/share'
 import { dayKey, sameBook, signName, windowOf, type Book, type Moment } from './core'
 import { S, addBook, bookOf, charmIds, comeBack, count, dropAudio, fileOf, go, leave, offsetOf, reader, refresh, removeQuietly, save, say, set, shelf, showMoment, startAfresh, update, visit } from './app'
-import { askNow, circles, dayText, fitKey, goodId, here, inOrder, mate, nameOf, opens, others, paint, personOf, placeOf, planOf, readAsk, readCopy, readDays, readFeel, readHere, readNote, readPlan, readingNow, sameCopy, sameLine, sealed, shareWith, splitPlace, tintOf, together7, withWhom, cleanName, type Ask, type Copy, type Here, type Person, type Room, type Theirs } from './circle'
+import { askNow, bookAt, bookId, circles, crews, dayText, fitKey, goes, goodId, here, inOrder, mate, nameOf, opens, others, paint, personOf, placeOf, planOf, readAsk, readCopy, readDays, readFeel, readHere, readNote, readPlan, readingNow, sameCopy, sameLine, sealed, shareWith, splitPlace, there, tintOf, together7, withWhom, cleanName, type Ask, type Copy, type Here, type Person, type Room, type Theirs } from './circle'
 import { placeIn, type OnPage } from './engine'
 import { addressOf, deviceLink, inviteLink, keyOf, lock, lockUp, newSelf, openUp, random, readInvite, unlock, vouch, vouched, type Invite, type Self } from './lock'
 import { readDress, type Dress } from './charm'
@@ -15,23 +15,27 @@ import { Line, RELAY, SITE, ask } from './wire'
 export const CAN = !!RELAY
 /** The charm for two can only be earned where reading together works. */
 export const charmList = () => (CAN ? CHARMS : CHARMS.filter((c) => c.id !== 'lovebirds'))
-export interface Inviting { book: string; who: Room['who']; /** the name of a book club */ club: string; gift: boolean; old: boolean; /** from the first page again */ fresh: boolean; busy: boolean; room: string; link: string; why: string }
+export interface Inviting { book: string; who: Room['who']; /** the name of a book club */ club: string; gift: boolean; old: boolean; /** from the first page again */ fresh: boolean; /** what was shared with somebody before comes along */ bring: boolean; /** a friend to invite once it's a club, by the room we share */ call?: string; busy: boolean; room: string; link: string; why: string }
 export interface Host { name: string; charm: string; look?: Dress; copy: Copy; who: Room['who']; club: string; gift: boolean; tz: number | null }
 export interface Joining { invite: Invite; state: 'look' | 'ready' | 'full' | 'gone' | 'off' | 'busy' | 'browser'; host: Host | null; /** from the first page again */ fresh?: boolean }
 
 // ---- which rooms there are
 const inRoom = (id: string) => S.rooms.find((r) => r.id === id)
 export const live = (r: Room) => !r.left && !r.leaving
-export const rooms = () => (CAN ? S.rooms.filter((r) => live(r) && !r.from) : [])
+export const rooms = () => (CAN ? S.rooms.filter((r) => live(r) && !r.from && !r.draft) : [])
 /** The room for a book. A book has one at a time. */
 export const roomOf = (book: string) => (book ? rooms().find((r) => r.book === book) : undefined)
+/** The friend took the book somewhere else, and I haven't put it away yet. Nothing new is shared here. */
+export const stood = (r: Room) => r.who === 'one' && !r.moved && there(r).length > 0 && !here(r).length
 /** With other people in mind, not just the reader's own devices. */
-export const sharedOf = (book: string) => { const r = roomOf(book); return r && r.who !== 'self' ? r : undefined }
-const around = (book: string) => S.rooms.filter((r) => r.book === book && !r.leaving && !r.from)
+export const sharedOf = (book: string) => { const r = roomOf(book); return r && r.who !== 'self' && !stood(r) ? r : undefined }
+/** My copy of a book: the very same text, or at least one with the same name. */
+export const mineOf = (c: Copy) => sameHere(c) ?? alike(c)
+const around = (book: string) => S.rooms.filter((r) => r.book === book && !r.leaving && !r.from && !r.draft)
 /** Finished together. It stays on the friend's street, even after someone has stopped sharing it. */
-const kept = (r: Room) => !!r.left && !r.leaving && !r.over && !!bookOf(r.book)?.finishedAt && others(r).some((p) => p.done)
+const kept = (r: Room) => r.who === 'one' && !!r.left && !r.leaving && !r.over && !!bookOf(r.book)?.finishedAt && others(r).some((p) => p.done)
 /** The one that's open on the Friends page. There's always one. */
-export const chosen = () => { const r = CAN ? S.rooms.find((x) => x.id === S.rsel && (live(x) || kept(x))) : undefined; if (r?.moved) return friendOf(r)?.last ?? r; return r ?? friends()[0]?.last ?? clubs()[0] }
+export const chosen = () => { const r = CAN ? S.rooms.find((x) => x.id === S.rsel && !x.draft && (live(x) || kept(x))) : undefined; if (r?.moved) return (r.who === 'few' ? clubOf(r) : friendOf(r))?.last ?? r; return r ?? friends()[0]?.last ?? clubs()[0]?.last }
 const touched = (r: Room) => Math.max(r.made, r.readAt, bookOf(r.book)?.openedAt ?? 0)
 const answered = (r: Room) => S.moments.filter((m) => m.room === r.id && m.ask !== undefined).map((m) => m.ask!)
 const state = (r: Room) => { const b = bookOf(r.book); return { far: b?.far ?? 0, done: !!b && (b.status === 'finished' || !!b.finishedAt), answered: answered(r) } }
@@ -49,17 +53,39 @@ export function friends(): Friend[] {
   if (!CAN) return []; const t = Date.now(), all = circles(S.rooms.filter((r) => r.who === 'one' && !r.over && (live(r) || kept(r)))); paint(all)
   const list = all.map((l): Friend => {
     const books = l.filter((r) => !r.moved), by = [...(books.length ? books : l)].sort((a, b) => recent(b) - recent(a)), met = [...l].sort((a, b) => recent(b) - recent(a)).filter((r) => mate(r)?.name), r = met[0], p = r && mate(r)
-    return { rooms: books, all: l, last: by.find((x) => !kept(x)) ?? by[0]!, p, name: p?.name ?? (by[0]!.gift ? 'Your gift' : 'Your invite'), charm: p?.charm ?? 'cat', look: p?.look, tint: tintOf(l[0]!, mate(l[0]!)?.id ?? '').card, now: books.find((x) => { const m = mate(x); return live(x) && m && readingNow(m, t) }), asks: l.flatMap((x) => (here(x).length ? x.asks ?? [] : []).map((a) => ({ in: x, a }))), news: l.flatMap((x) => missed(x.book)), ended: !!p && !l.some((x) => live(x) && (here(x).length || !others(x).length)) }
+    return { rooms: books, all: l, last: by.find((x) => !kept(x)) ?? by[0]!, p, name: p?.name ?? (by[0]!.gift ? 'Your gift' : 'Your invite'), charm: p?.charm ?? 'cat', look: p?.look, tint: tintOf(l[0]!, mate(l[0]!)?.id ?? '').card, now: books.find((x) => { const m = mate(x); return live(x) && m && readingNow(m, t) }), asks: l.flatMap((x) => (there(x).length ? x.asks ?? [] : []).map((a) => ({ in: x, a }))), news: l.flatMap((x) => missed(x.book)), ended: !!p && !l.some((x) => live(x) && (there(x).length || !others(x).length)) }
   })
   const rank = (f: Friend) => (f.now ? 0 : f.asks.length ? 1 : f.news.length ? 2 : f.p ? 3 : 4); return list.sort((a, b) => rank(a) - rank(b) || recent(b.last) - recent(a.last))
 }
 export const friendOf = (r: Room) => friends().find((f) => f.all.includes(r))
-export const clubs = () => rooms().filter((r) => r.who === 'few').sort((a, b) => touched(b) - touched(a))
-export const clubName = (r: Pick<Room, 'club' | 'copy'>) => r.club || `${titleOf(r.copy)} club`
+export interface Club {
+  /** Where the members meet, and where books are put up. It's the club's first book, and stays when that one is done. A second device may only have a single book. */ hall?: Room
+  /** the books I read with them */ rooms: Room[]; all: Room[]; /** the book last read */ last: Room; name: string; /** everybody else in it */ them: Person[]; now?: Room; /** books somebody has put up */ asks: { in: Room; a: Ask }[]; /** the club's other books, which I don't read */ rest: { in: Room; a: Ask }[]; news: Theirs[]
+}
+export const hallOf = (r: Room) => (r.who !== 'few' ? undefined : r.hall ? S.rooms.find((x) => x.id === r.hall && live(x)) : r)
+/** The club's books that I'm not in, each of them once. */
+function offers(hall: Room): Ask[] {
+  const out: Ask[] = [], mine = S.rooms.filter((x) => live(x) && !x.moved && (x === hall || x.hall === hall.id))
+  for (const a of [...(hall.moved ? [{ id: hall.id, by: hall.maker, secret: hall.secret, copy: hall.copy }] : []), ...(hall.asks ?? [])]) if (!out.some((x) => x.id === a.id) && !mine.some((x) => x.id === a.id || sameBook(x.copy, a.copy))) out.push(a)
+  return out
+}
+const wants = (hall: Room) => offers(hall).filter((a) => a.id !== hall.id && !hall.no?.includes(a.id))
+export function clubs(): Club[] {
+  return crews(rooms()).map((all): Club => {
+    const hall = all.find((r) => !r.hall), books = all.filter((r) => !r.moved), last = [...(books.length ? books : all)].sort((a, b) => touched(b) - touched(a))[0]!, asks = hall ? wants(hall) : [], list = (l: Ask[]) => l.map((a) => ({ in: hall!, a }))
+    return { hall, rooms: books, all, last, name: clubName(hall ?? last), them: there(hall ?? last), now: books.find((r) => here(r).some((p) => readingNow(p, Date.now()))), asks: list(asks), rest: hall ? list(offers(hall).filter((a) => !asks.includes(a))) : [], news: books.flatMap((r) => missed(r.book)) }
+  }).sort((a, b) => touched(b.last) - touched(a.last))
+}
+export const clubOf = (r: Room) => clubs().find((c) => c.all.includes(r))
+export const clubName = (r: Room) => { const h = hallOf(r) ?? r; return h.club || r.club || `${titleOf(h.copy)} club` }
+/** Where a book is shared now, for a list to choose from. */
+export const whereNow = (book: string) => { const r = sharedOf(book); return !r ? '' : r.who === 'few' ? `in ${clubName(r)}` : here(r)[0]?.name ? `with ${here(r)[0]!.name}` : 'in an open invite' }
+/** What I've shared of a book in the place where it is now. */
+export const sharedNotes = (r: Room) => S.moments.filter((m) => m.room === r.id && m.kind !== 'mark').length
 /** What a friend is up to, in one line. */
 export function doing(f: Friend): string {
   const r = f.last, t = titleOf(r.copy), p = mate(r), n = f.news.length; if (!f.p) return `To ${t}, not opened yet`; if (f.ended) return 'Doesn’t read with you any more'
-  if (f.now) return `Reading ${titleOf(f.now.copy)} now${n ? `, and left you ${n === 1 ? 'a note' : `${n} notes`}` : ''}`; if (f.asks.length) { const a = f.asks[0]!.a, x = titleOf(a.copy); return a.club === undefined ? `Wants to read ${x} with you` : `Wants to make ${x} a book club` } if (!f.rooms.length) return 'No books together just now'; if (n) return n === 1 ? 'Left you a note' : `Left you ${n} notes`
+  if (f.now) return `Reading ${titleOf(f.now.copy)} now${n ? `, and left you ${n === 1 ? 'a note' : `${n} notes`}` : ''}`; if (f.asks.length) { const a = f.asks[0]!.a, x = titleOf(a.copy); return a.club === undefined ? `Wants to read ${x} with you` : a.join ? `Invites you to ${a.club || 'a book club'}` : `Wants to make ${x} a book club` } if (!f.rooms.length) return 'No books together just now'; if (n) return n === 1 ? 'Left you a note' : `Left you ${n} notes`
   if (p?.done && bookOf(r.book)?.finishedAt) return `You both finished ${t}`; if (r.asking) return `Asked to read ${t}`; if (r.paused) return `${t} is paused`; if (!here(r).length && !kept(r)) return `Has left ${t}`
   if (p?.done) return `Finished ${t}`
   return p?.here && !p.here.hid && p.here.p > 0.004 ? `${Math.round(100 * p.here.p)}% into ${t}` : p?.here && !p.here.hid ? `Hasn’t started ${t} yet` : `Reading ${t} with you`
@@ -83,7 +109,7 @@ export function theirWindows(b: Book, n = count(b)): Map<number, { tint: string;
   return out
 }
 /** How many things are waiting for the reader. */
-export const waiting = () => rooms().reduce((k, r) => k + missed(r.book).length + (r.asks?.length ?? 0), 0)
+export const waiting = () => rooms().reduce((k, r) => k + missed(r.book).length + (r.who !== 'few' ? r.asks?.length ?? 0 : r.hall ? 0 : wants(r).length), 0)
 
 // ---- notes by others
 /** Everything others left that is open now, in the order of the pages. */
@@ -138,7 +164,7 @@ export const look = () => { const f = CAN && S.ready && !away ? front() : '', fr
 export function tune() {
   if (!CAN) return
   // At least one book per friend stays connected, because that's where they'd ask for the next one
-  const first = new Set(circles(S.rooms.filter(live)).map((c) => [...c].sort((a, b) => touched(b) - touched(a))[0]!.id)), rank = (r: Room) => (r.leaving || r.id === front() ? 0 : first.has(r.id) || r.asking || r.from ? 1 : r.moved ? 3 : state(r).done && others(r).every((p) => p.done) ? 3 : 2)
+  const first = new Set(circles(S.rooms.filter(live)).map((c) => [...c].sort((a, b) => touched(b) - touched(a))[0]!.id)), rank = (r: Room) => (r.leaving || r.id === front() ? 0 : first.has(r.id) || r.asking || r.from || r.draft || (r.who === 'few' && !r.hall) ? 1 : r.moved ? 3 : state(r).done && others(r).every((p) => p.done) ? 3 : 2)
   const want = away ? [] : S.rooms.filter((r) => !r.left && (!r.paused || r.leaving)).sort((a, b) => rank(a) - rank(b) || touched(b) - touched(a)).slice(0, 12)
   for (const [id, l] of lines) if (!want.some((r) => r.id === id)) { l.close(); lines.delete(id); forget(id) }
   for (const { id } of want) if (!lines.has(id)) lines.set(id, new Line(id, {
@@ -152,6 +178,8 @@ const forget = (id: string) => { for (const k of flying.keys()) if (k.startsWith
 export function awake() {
   const now = () => { clearTimeout(gone); if (document.hidden) { for (const r of rooms()) tellPlace(r, true); gone = window.setTimeout(() => { away = true; tune() }, 120000) } else { away = false; tune(); for (const l of lines.values()) l.now(); for (const r of rooms()) tellPlace(r) } }
   if (!CAN) return
+  // Somebody closed the app while a room was being made. The book never left its old place.
+  S.rooms = S.rooms.filter((r) => !r.draft)
   document.addEventListener('visibilitychange', now); addEventListener('pageshow', now); tune()
   setInterval(() => { if (document.hidden) return; for (const r of rooms()) { tellPlace(r); if (r.dirty.length) void flush(r.id) } if (S.tab === 'together' || S.tab === 'reader') set({}) }, 20000)
   const read = () => { const h = location.hash; if (!/^#(join|device)=/.test(h)) return; history.replaceState(history.state, '', location.pathname + location.search); void openInvite(h) }
@@ -166,10 +194,10 @@ async function take(r: Room, m: any) {
     if (r.born && r.born !== m.born) resend(r)
     delete r.make; r.born = m.born; if (r.leaving) return void lines.get(r.id)?.send({ t: 'bye', take: r.leaving === 'take' })
     r.seats = m.seats; r.maker = m.maker; await people(r, m.people); await events(r, m.evs, false); more(r, m)
-    told.delete(r.id); tellPlace(r); asking(r); agreed(r); void sign(r); return
+    told.delete(r.id); tellPlace(r); asking(r); agreed(r); void sign(r); order(r); return
   }
   if (m.t === 'ev') { await events(r, m.evs, !catching.has(r.id)); return more(r, m) }
-  if (m.t === 'who') { const was = m.left && personOf(r, m.left); r.seats = m.seats; r.maker = m.maker; await people(r, m.people); if (was && live(r) && !r.moved) quiet(`${was.name || 'Someone'} has left ${r.copy.title}.`); const club = !here(r).length && pending(r); if (club) callOff(club); asking(r); agreed(r); return done(r) }
+  if (m.t === 'who') { const was = m.left && personOf(r, m.left); r.seats = m.seats; r.maker = m.maker; await people(r, m.people); if (was && live(r) && !r.moved) quiet(`${was.name || 'Someone'} has left ${r.copy.title}.`); const club = !there(r).length && pending(r); if (club) callOff(club); asking(r); agreed(r); order(r); return done(r) }
   if (m.t === 'here') { await place(r, m.by, m.d, m.at); return set({}) }
   if (m.t === 'ok') { const k = r.id + m.id; if (flying.get(k)) r.dirty = r.dirty.filter((x) => x !== m.id); flying.delete(k); void save(); return void flush(r.id) }
   if (m.t === 'bad') { r.dirty = r.dirty.filter((x) => x !== m.id); flying.delete(r.id + m.id); if (m.why === 'full') say('This book has as many shared notes as it can hold. New ones stay on this device.', 6000); return void save() }
@@ -220,23 +248,30 @@ function theirs(r: Room, id: string, by: string, x: any, live: boolean, keys: st
   let p = personOf(r, by); if (!p) r.people.push((p = { id: by, name: '', charm: 'cat', tz: null, copy: null, joined: Date.now(), on: false, here: null, left: true }))
   if (id === `me-${by}`) {
     if (!x) return; const first = !p.name, was = p.done; p.name = cleanName(x.name) || 'Your reader'; p.charm = charmIds.includes(x.charm) ? x.charm : 'cat'; p.look = readDress(x.look); p.copy = readCopy(x.copy); if (Number.isFinite(x.tz)) p.tz = x.tz; if (Number.isFinite(x.done)) p.done = x.done; else delete p.done
-    p.moved = goodId(x.moved) || undefined; tidy(r)
+    const stay = p.moved; p.moved = goodId(x.moved) || undefined; p.bring = x.bring === false ? false : undefined; p.as = goodId(x.as) ? x.as : undefined; paintClub(r); tidy(r)
+    // Nobody reads the club's first book here, so its name comes from whoever looks after the club
+    if (r.who === 'few' && by === r.maker && p.copy && !r.book) r.copy = p.copy
+    if (r.from) agreed(r)
     p.keys = [...new Set([...(p.keys ?? []), ...keys])]; p.days = readDays(x.days); if (r.who === 'few' && by === r.maker) r.club = cleanName(x.club, 30) || undefined
-    if (r.moved) return; if (live && first) quiet(`${p.name} is reading ${r.copy.title} with you.`); else if (live && p.done && !was) quiet(`${p.name} finished ${r.copy.title}.`); return
+    if (r.moved) return; if (live && p.moved && !stay && r.who === 'one' && !pending(r)) return quiet(`${p.name} reads ${r.copy.title} somewhere else now.`); if (live && first) quiet(`${p.name} is reading ${r.copy.title} with you.`); else if (live && p.done && !was) quiet(`${p.name} finished ${r.copy.title}.`); return
   }
   if (r.moved && /^(feel|plan)-/.test(id)) return
   if (id.startsWith('feel-')) { r.feels = r.feels.filter((f) => f.id !== id); const f = readFeel(id, by, x); if (f) { r.feels.push(f); if (live && S.moments.some((m) => m.id === f.to)) quiet(`${p.name}: “${f.as}”`) } return }
   if (id === `plan-${by}`) { r.plans = r.plans.filter((q) => q.by !== by); const q = readPlan(by, x); if (q) { r.plans.push(q); if (live) quiet(`${p.name} would like to meet at ${q.label}${by_(q.day)}.`) } return }
   if (id.startsWith('next-')) {
     const a = readAsk(id, by, x), was = r.asks?.some((q) => q.id === id.slice(5)); r.asks = (r.asks ?? []).filter((q) => q.id !== id.slice(5))
-    if (a && r.who === 'one' && !inRoom(a.id) && !r.no?.includes(a.id)) { r.asks.push(a); if (live && !was) quiet(a.club === undefined ? `${p.name} would like to read ${a.copy.title} with you.` : `${p.name} would like to make ${a.copy.title} a book club.`) } return
+    if (a && r.who === 'one' && !inRoom(a.id) && !r.no?.includes(a.id)) { r.asks.push(a); if (live && !was) quiet(a.club === undefined ? `${p.name} would like to read ${a.copy.title} with you.` : a.join ? `${p.name} invites you to ${a.club || 'a book club'}.` : `${p.name} would like to make ${a.copy.title} a book club.`) } return
+  }
+  const at = bookAt(id); if (at) {
+    if (r.who !== 'few' || r.hall) return; const a = readAsk(`next-${at}`, by, x), was = r.asks?.some((q) => q.id === at); r.asks = (r.asks ?? []).filter((q) => q.id !== at || q.by !== by); if (a) r.asks.push(a)
+    if (a && live && !was && wants(r).some((q) => q.id === at)) quiet(`${p.name} added ${a.copy.title} to ${clubName(r)}.`); return twin(r)
   }
   // The book has gone to a club, and so have the notes. Until they've moved too, a note they take back here is taken back there as well.
   if (r.moved) { const c = inRoom(r.moved); if (!x && !p.moved && c) c.notes = c.notes.filter((n) => n.id !== id); return }
   const had = r.notes.find((n) => n.id === id), n = x && readNote(id, by, x)
-  if (!n) { if (had) { r.notes = r.notes.filter((z) => z !== had); r.want = r.want.filter((z) => z !== id); if (had.kind === 'voice') dropAudio(id); if (S.m === id && S.panel === 'moment') set({ panel: 'quiet', pick: null, m: '' }) } return }
+  if (!n) { if (had) { if (had.open && p.moved) (r.opened ??= {})[id] = had.open; r.notes = r.notes.filter((z) => z !== had); r.want = r.want.filter((z) => z !== id); if (had.kind === 'voice') dropAudio(id); if (S.m === id && S.panel === 'moment') set({ panel: 'quiet', pick: null, m: '' }) } return }
   // The words of a recording come a little later than the recording, so a note can arrive twice
-  if (had) Object.assign(had, { ...n, section: had.section, start: had.start, end: had.end, book: had.book }); else r.notes.push(n)
+  if (had) Object.assign(had, { ...n, section: had.section, start: had.start, end: had.end, book: had.book }); else { if (!r.fresh) { const o = S.rooms.find((z) => z.opened?.[id])?.opened![id]; if (o) n.open = o } r.notes.push(n) }
   if (n.kind === 'voice' && !had?.sound && !r.want.includes(id)) r.want.push(id)
   if (!had) { fit(r); if (live) { void sounds(r.id); announce(r, r.notes.find((z) => z.id === id)!) } }
 }
@@ -280,8 +315,8 @@ function fit(r: Room) {
 }
 function refused(r: Room, why: string) {
   if (entering.has(r.id) && !r.born) return void entering.set(r.id, why === 'full' ? 'full' : 'gone')
-  if (why === 'gone') { if (r.leaving) return ended(r); r.make = true; resend(r); return void save() }
-  if (['full', 'wrong', 'out'].includes(why)) { if (r.leaving) return ended(r); r.left = Date.now(); r.notes = r.notes.filter((n) => n.open); tune(); say(`You’re no longer sharing ${r.copy.title}. Your notes are still here.`, 6000); set({}); void save() }
+  if (why === 'gone') { if (r.leaving) return ended(r); r.make = true; delete r.posted; resend(r); return void save() }
+  if (['full', 'wrong', 'out'].includes(why)) { if (r.leaving) return ended(r); r.left = Date.now(); if (r.who === 'few' && !r.hall) for (const x of S.rooms) if (x.hall === r.id && live(x)) leaveRoom(x, 'take'); r.notes = r.notes.filter((n) => n.open); tune(); if (!r.hall || hallOf(r)) say(`You’re no longer sharing ${r.copy.title}. Your notes are still here.`, 6000); set({}); void save() }
 }
 
 // ---- what leaves
@@ -291,14 +326,16 @@ export function mark(r: Room, ...ids: string[]) {
   for (const id of ids) { if (!r.dirty.includes(id)) r.dirty.push(id); if (flying.has(r.id + id)) flying.set(r.id + id, false) }
   clearTimeout(wake.get(r.id)); wake.set(r.id, window.setTimeout(() => void flush(r.id), 60)); void save()
 }
-const resend = (r: Room) => { r.seq = 0; r.up = []; r.dirty = [...new Set([`me-${r.me}`, ...(r.mine ? [`state-${r.me}`] : []), ...r.plans.filter((p) => p.by === r.me).map(() => `plan-${r.me}`), ...r.feels.filter((f) => f.by === r.me).map((f) => f.id), ...S.rooms.filter((x) => x.pal === r.id && x.asking).map((x) => `next-${x.id}`), ...S.moments.filter((m) => m.room === r.id || (r.mine && m.book === r.book)).map((m) => m.id), ...r.dirty])] }
+const resend = (r: Room) => { r.seq = 0; r.up = []; r.dirty = [...new Set([`me-${r.me}`, ...(r.mine ? [`state-${r.me}`] : []), ...r.plans.filter((p) => p.by === r.me).map(() => `plan-${r.me}`), ...r.feels.filter((f) => f.by === r.me).map((f) => f.id), ...S.rooms.filter((x) => (x.pal === r.id && x.asking) || x.calls?.includes(r.id)).map((x) => `next-${x.id}`), ...S.rooms.filter((x) => x.hall === r.id && x.posted).map((x) => bookId(x.id, r.me)), ...S.moments.filter((m) => m.room === r.id || (r.mine && m.book === r.book)).map((m) => m.id), ...r.dirty])] }
 const zone = () => -new Date().getTimezoneOffset()
 const copyOf = (b: Book): Copy => ({ title: b.title, author: b.author, chars: b.chars, words: b.words, ...(b.print && { print: b.print }), ...(!b.print && { classic: CLASSICS.find((c) => c.title === b.title && c.author === b.author)?.file }) })
 function content(r: Room, id: string): ['a' | 'b', object] | null {
   const b = bookOf(r.book)
-  if (id === `me-${r.me}`) return ['a', { v: 1, name: S.set.name, charm: S.set.charm, look: S.set.looks[S.set.charm], tz: zone(), copy: b ? copyOf(b) : r.copy, who: r.who, gift: r.gift, ...(b?.finishedAt && { done: b.finishedAt }), ...(r.who === 'one' && { proof: r.proof, ...(r.place && { days: r.days }), moved: r.moved }), ...(r.who === 'few' && r.maker === r.me && { club: r.club }) }]
-  if (id.startsWith('next-')) { const x = inRoom(id.slice(5)); return x?.asking ? ['a', { secret: x.secret, copy: x.copy, ...(x.from && { club: x.club ?? '' }) }] : null }
-  if (id === `state-${r.me}` && r.moved && r.mine) { const c = inRoom(r.moved); return c ? ['b', { club: { secret: c.secret, me: c.me, token: c.token, own: c.own, fresh: c.fresh } }] : null }
+  if (id === `me-${r.me}`) return ['a', { v: 1, name: S.set.name, charm: S.set.charm, look: S.set.looks[S.set.charm], tz: zone(), copy: b ? copyOf(b) : r.copy, who: r.who, gift: r.gift, ...(b?.finishedAt && { done: b.finishedAt }), ...(r.who === 'one' && { proof: r.proof, ...(r.place && { days: r.days }) }), ...(r.who !== 'self' && { moved: r.moved }), ...(r.who === 'few' && { ...(r.maker === r.me && { club: hallOf(r)?.club ?? r.club }), ...(r.hall && { as: inRoom(r.hall)?.me }), ...(r.bring === false && { bring: false }) }) }]
+  if (id.startsWith('next-')) { const x = inRoom(id.slice(5)), h = x && hallOf(x); /* only to the friend who's asked */ if (x?.asking && x.pal === r.id) return ['a', { secret: x.secret, copy: x.copy, ...(x.from && { club: x.club ?? '', ...(x.bring === false && { bring: false }) }) }]
+    return x && h && live(x) && !x.from && x.calls?.includes(r.id) ? ['a', { secret: x.secret, copy: x.copy, club: clubName(h), join: true, ...(h !== x && { hall: h.secret }) }] : null }
+  const put = bookAt(id); if (put) { const x = inRoom(put); return x && live(x) && !x.moved && !x.draft && x.hall === r.id ? ['a', { secret: x.secret, copy: x.copy }] : null }
+  if (id === `state-${r.me}` && r.moved && r.mine) { const c = r.moved === r.id ? undefined : inRoom(r.moved); return c ? ['b', { club: { secret: c.secret, me: c.me, token: c.token, own: c.own, fresh: c.fresh, who: c.who, hall: c.hall, pal: c.pal, bring: c.bring } }] : null }
   if (id === `state-${r.me}`) return b && r.mine ? ['b', { done: b.status === 'finished' ? b.finishedAt : 0, marks: b.marks ?? [] }] : null
   if (id === `plan-${r.me}`) { const p = r.plans.find((q) => q.by === r.me); return p ? ['a', p] : null }
   if (id.startsWith('feel-')) { const f = r.feels.find((q) => q.id === id); return f ? ['a', { to: f.to, as: f.as }] : null }
@@ -380,7 +417,7 @@ export const marksChanged = (book: string) => { const r = roomOf(book); if (r?.m
 /** Books finished by everyone in the room. */
 export const pairs = () => S.rooms.filter((r) => r.who !== 'self' && !!bookOf(r.book)?.finishedAt && others(r).some((p) => p.done)).length
 /** The book goes, and everything in it. */
-export function bookGone(book: string) { for (const r of S.rooms.filter((x) => x.book === book)) { for (const n of r.notes) if (n.kind === 'voice') dropAudio(n.id); if (live(r)) leaveRoom(r, 'take'); else if (!r.leaving) S.rooms = S.rooms.filter((x) => x !== r) } }
+export function bookGone(book: string) { for (const r of S.rooms.filter((x) => x.book === book)) { for (const n of r.notes) if (n.kind === 'voice') dropAudio(n.id); if (live(r) && r.who === 'few' && !r.hall && !r.from && (there(r).length || S.rooms.some((x) => x.hall === r.id && live(x)))) release(r); else if (live(r)) leaveRoom(r, 'take'); else if (!r.leaving) S.rooms = S.rooms.filter((x) => x !== r) } }
 
 // ---- inviting and joining
 /** Whoever gets an invite may not have an app, so it always leads to the website. */
@@ -402,7 +439,13 @@ const daysOf = (book: string) => [...new Set(S.sessions.filter((s) => s.book ===
 async function make(b: Book, who: Room['who'], x: Partial<Room>, secret = random(16)): Promise<Room> {
   const me = x.me ?? random(9), id = await addressOf(secret); return { id, secret, me, token: random(18), own: random(16), book: b.id, copy: copyOf(b), who, maker: me, seats: who === 'few' ? 8 : 2, made: Date.now(), born: 0, seq: 0, make: true, people: [], notes: [], feels: [], plans: [], dirty: [], up: [], want: [], share: true, show: true, place: true, readAt: b.openedAt, asked: 0, ...(who === 'one' && { proof: [await proofFor(id, me)], days: daysOf(b.id) }), ...x }
 }
-export const invite = (book: string, who: Room['who'] = 'one') => { const r = sharedOf(book); set({ sheet: '', inviting: { book, who: r?.who ?? who, club: '', gift: false, old: false, fresh: false, busy: false, room: r?.id ?? '', link: r && seatsLeft(r) > 0 ? linkOf(r) : '', why: '' } }) }
+const blank: Inviting = { book: '', who: 'one', club: '', gift: false, old: false, fresh: false, bring: false, busy: false, room: '', link: '', why: '' }
+/** For a book that's shared already, this shows its link. A club has one link for all its books. */
+export const invite = (book: string, who: Room['who'] = 'one') => { const s = sharedOf(book), r = s && (hallOf(s) ?? s); set({ sheet: '', way: '', inviting: { ...blank, book, who: r?.who ?? who, room: r?.id ?? '', link: r && seatsLeft(r) > 0 ? linkOf(r) : '' } }) }
+export const inviteMore = (hall: Room) => set({ sheet: '', way: '', inviting: { ...blank, book: hall.book, who: 'few', room: hall.id, link: linkOf(hall) } })
+/** Makes sure the relay has a new room. If it can't be reached, nothing has happened. */
+const settled = async (r: Room) => { tune(); if (await until(() => connected(r) && !r.dirty.includes(`me-${r.me}`), 9000)) return true; S.moments = S.moments.map((m) => (m.room === r.id ? { ...m, room: undefined } : m)); S.rooms = S.rooms.filter((x) => x !== r); tune(); return false }
+const offline = (what: string) => (navigator.onLine ? 'The relay can’t be reached just now. Try again in a minute.' : `You’re offline. ${what} needs a connection, only this once.`)
 /** Notes from before stay private unless they're chosen as part of a gift. */
 const shareOld = (r: Room, v: Inviting) => { if (v.gift && v.old) { S.moments = S.moments.map((m) => (m.book === r.book && m.kind !== 'mark' && m.ask === undefined ? { ...m, room: r.id } : m)); mark(r, ...S.moments.filter((m) => m.room === r.id).map((m) => m.id)) } }
 /** Makes the room on the relay, then the link to it. */
@@ -411,19 +454,19 @@ export async function makeInvite() {
   const had = roomOf(v.book)
   if (had && v.who === 'self') return addDevice(had)
   if (had?.who === 'self' && v.who === 'one') { had.who = 'one'; had.gift = v.gift || undefined; shareOld(had, v); await sign(had); mark(had, `me-${had.me}`); return set({ rsel: had.id, inviting: { ...v, room: had.id, link: linkOf(had) } }) }
-  if (had && had.who !== 'few' && v.who === 'few') return toClub(had, v)
-  if (had) return set({ inviting: { ...v, why: `${b.title} is already shared with ${withWhom(had)}. Leave that first, or choose another book.` } })
+  if (had && pending(had)) return set({ inviting: { ...v, why: `${b.title} waits for ${here(had)[0]?.name || 'your friend'}’s yes. Take that back first.` } })
+  if (had?.who === 'one' && v.who === 'few' && here(had).length) return toClub(had, v)
   set({ inviting: { ...v, busy: true, why: '' } }); void save()
-  const r = await make(b, v.who, { gift: v.gift || undefined, ...(v.who === 'few' && { club: cleanName(v.club, 30) || undefined }), ...(v.who === 'self' && { mine: true }) }); S.rooms = [...S.rooms, r]
-  shareOld(r, v); resend(r); tune(); const ok = await until(() => connected(r) && !r.dirty.includes(`me-${r.me}`), 9000)
-  if (!ok) { S.moments = S.moments.map((m) => (m.room === r.id ? { ...m, room: undefined } : m)); S.rooms = S.rooms.filter((x) => x !== r); tune(); return set({ inviting: { ...v, busy: false, why: navigator.onLine ? 'The relay can’t be reached just now. Try again in a minute.' : 'You’re offline. An invite needs a connection, only this once.' } }) }
-  if (v.fresh) { startAfresh(b.id); tellPlace(r, true) }
+  const r = await make(b, v.who, { gift: v.gift || undefined, ...(v.who === 'few' && { club: cleanName(v.club, 30) || undefined }), ...(v.who === 'self' && { mine: true }), ...(had && { draft: true }) }); S.rooms = [...S.rooms, r]
+  shareOld(r, v); resend(r); if (!(await settled(r))) return set({ inviting: { ...v, busy: false, why: offline('An invite') } })
+  if (had) move(had, r, v.bring); if (v.fresh) { startAfresh(b.id); tellPlace(r, true) }
   await save(true); set({ rsel: r.id, inviting: { ...v, busy: false, room: r.id, link: linkOf(r) } })
 }
 export const linkOf = (r: Room) => (r.who === 'self' ? deviceLink(HOME(), r.secret, r) : inviteLink(HOME(), r.secret))
 /** The same reader on another device: from now on, private notes and bookmarks go along too, locked with a key only the reader has. */
-export function addDevice(r: Room) { r.mine = true; resend(r); void flush(r.id); void save(); told.delete(r.id); tellPlace(r, true); set({ inviting: { book: r.book, who: 'self', club: '', gift: false, old: false, fresh: false, busy: false, room: r.id, link: deviceLink(HOME(), r.secret, r), why: '' } }) }
+export function addDevice(r: Room) { r.mine = true; resend(r); void flush(r.id); void save(); told.delete(r.id); tellPlace(r, true); set({ inviting: { ...blank, book: r.book, who: 'self', room: r.id, link: deviceLink(HOME(), r.secret, r) } }) }
 export const seatsLeft = (r: Room) => r.seats - r.people.filter((p) => !p.left).length
+/** For a club this is its hall, and the other books follow. */
 export const freeSeat = (r: Room, p: Person) => { if (lines.get(r.id)?.send({ t: 'free', id: p.id })) say(`${p.name || 'That reader'} can’t read along any more. The invite works again.`, 5000); else say('This needs a connection.') }
 export const deviceText = (v: Invite) => deviceLink(HOME(), v.secret, v.mine!)
 export const message = (r: Room) => { const t = r.copy.title, me = S.set.name; return r.who === 'self' ? `Storeys: ${t} on my other device` : r.gift ? `I left you some notes in ${t}. They open as you read.` : `Read ${t} with me${me ? `, ${me}` : ''}. We can leave each other notes on the lines.` }
@@ -462,93 +505,144 @@ async function enter(secret: string, copy: Copy, who: Room['who'], x: Partial<Ro
 /** A book is shared with one friend or one club at a time. */
 const taken = (c: Copy) => { const at = sameHere(c), r = at && roomOf(at.id); if (r) say(r.who === 'self' ? `${at.title} is kept in step with your other device. Stop that first, under Friends.` : `You’re already reading ${at.title} with ${withWhom(r)}. A book can be shared with one friend or club at a time.`, 6500); return !!r }
 export async function join() {
-  const j = S.joining, h = j?.host; if (!j || !h || j.state === 'busy' || taken(h.copy)) return
+  const j = S.joining, h = j?.host; if (!j || !h || j.state === 'busy' || (j.invite.mine && taken(h.copy))) return
   set({ joining: { ...j, state: 'busy' } }); void save()
   const v = j.invite, r = await enter(v.secret, h.copy, h.who, { gift: h.gift || undefined, club: h.club || undefined, ...(v.mine && { me: v.mine.me, token: v.mine.token, own: v.mine.own, mine: true }) })
   if (typeof r === 'string') return set({ joining: { ...j, state: r } })
-  S.rsel = r.id; set({ joining: null }); go('together'); await save(true); await bringBook(r); if (j.fresh && bookOf(r.book)) { startAfresh(r.book); tellPlace(r, true); set({}) }
+  const at = v.mine ? undefined : mineOf(h.copy), had = at && roomOf(at.id); if (had && had !== r) move(had, r, S.bring)
+  S.rsel = r.id; set({ joining: null }); go('together'); await save(true); if (!r.book) await bringBook(r); if (j.fresh && bookOf(r.book)) { startAfresh(r.book); tellPlace(r, true); set({}) }
 }
-/** Asks a friend to read another book too. It travels inside a book you already share, so nobody has to send a link. */
-export async function askFor(base: Room, b: Book) {
-  const had = roomOf(b.id); if (had && had.who !== 'self') return say(`${b.title} is already shared with ${withWhom(had)}.`)
-  let r = had; if (r) { r.who = 'one'; r.pal = base.id; await sign(r); mark(r, `me-${r.me}`) } else { r = await make(b, 'one', { pal: base.id }); S.rooms = [...S.rooms, r]; resend(r) }
-  friends(); set({ rsel: r.id, sheet: '', next: '' }); tune(); asking(r); await save(true)
+/** Puts a book up for a friend or a club to read too. It travels inside a room you already share, so nobody has to send a link.
+ *  A book that's shared somewhere else moves here, and only once its new room is there. */
+export async function askFor(base: Room, b: Book, x: { bring?: boolean; fresh?: boolean } = {}): Promise<boolean> {
+  const had = roomOf(b.id), club = base.who === 'few'; let r = had; if (had && pending(had)) { say(`${b.title} waits for ${here(had)[0]?.name || 'your friend'}’s yes. Take that back first.`, 5000); return false }
+  if (r?.who === 'self' && !club) { r.who = 'one'; r.pal = base.id; await sign(r); mark(r, `me-${r.me}`) }
+  else {
+    r = await make(b, club ? 'few' : 'one', { ...(club ? { hall: base.id, share: base.share, show: base.show, place: base.place } : { pal: base.id }), ...(had && { draft: true }) }); S.rooms = [...S.rooms, r]; resend(r)
+    if (had) { if (!(await settled(r))) { say(`${offline('Moving a book')} Nothing has changed.`, 6000); return false } move(had, r, !!x.bring) }
+  }
+  if (x.fresh) { startAfresh(b.id); tellPlace(r, true) }
+  friends(); set({ rsel: r.id, rall: false, sheet: '', next: '' }); tune(); if (club) order(r); else asking(r); await save(true); return true
 }
 /** The ask goes out once there's a room to join, and is taken back when it's been answered or the book isn't shared any more. */
 function asking(r: Room) {
-  const base = r.pal && inRoom(r.pal); if (!base || !live(base) || (!r.asking && r.maker !== r.me)) return
-  const on = live(r) && r.born > 0 && !here(r).length && !others(r).length; if (on !== !!r.asking) { r.asking = on || undefined; mark(base, `next-${r.id}`) }
+  const base = r.pal && inRoom(r.pal); if (r.hall || !base || !live(base) || (!r.asking && r.maker !== r.me)) return
+  const on = live(r) && r.born > 0 && !r.draft && !there(r).length && !others(r).length && (r.who === 'one' || !!r.from); if (on !== !!r.asking) { r.asking = on || undefined; mark(base, `next-${r.id}`) }
 }
-/** Joins a friend in the book they asked for. */
-export async function joinAsk(base: Room, a: Ask) {
-  if (S.going || taken(a.copy)) return; set({ going: a.id })
-  const name = nameOf(base, a.by), r: Awaited<ReturnType<typeof enter>> = (await addressOf(a.secret)) === a.id ? await enter(a.secret, a.copy, 'one', { pal: base.id }) : 'gone'
-  if (r !== 'off') base.asks = base.asks?.filter((x) => x.id !== a.id)
-  if (typeof r === 'string') { say(r === 'off' ? (navigator.onLine ? 'The relay can’t be reached just now. Try again in a minute.' : 'You’re offline. Joining needs a connection, only this once.') : `${name} has taken this back.`, 5000); set({ going: '' }); return void save() }
-  friends(); S.rsel = r.id; set({ going: '' }); await save(true); await bringBook(r)
+/** Keeps a club in order: its books are put up in the hall, nobody stays in a book after leaving the club, and everyone has one colour. */
+function order(r: Room) {
+  if (r.who !== 'few') return; const hall = hallOf(r); if (!hall) return
+  for (const x of S.rooms) if (x.hall === hall.id && live(x) && !x.moved && x.born > 0 && !x.draft) {
+    if (!x.posted) { x.posted = true; mark(hall, bookId(x.id, hall.me)) }
+    if (x.maker === x.me) for (const p of there(x)) if (p.as && personOf(hall, p.as)?.left) lines.get(x.id)?.send({ t: 'free', id: p.id })
+    paintClub(x)
+  }
+  twin(hall)
 }
-// ---- a book for two becomes a book club
+function paintClub(r: Room) { const hall = r.hall && hallOf(r); if (hall) for (const p of r.people) { const i = p.as ? others(hall).findIndex((q) => q.id === p.as) : -1; if (i >= 0) p.tint = i } }
+const joined = new Set<string>()
+/** Two people put up the same book at the same time. Every device picks the same one of the two, and whoever is in the other moves over with all their notes. */
+function twin(hall: Room) {
+  for (const x of S.rooms) if (x.hall === hall.id && live(x) && !x.moved && !x.draft && x.born > 0 && !joined.has(x.id)) {
+    const a = hall.asks?.find((q) => q.id < x.id && sameBook(q.copy, x.copy) && !hall.no?.includes(q.id)); if (!a) continue
+    joined.add(x.id); void addressOf(a.secret).then(async (id) => {
+      const c = id === a.id ? await enter(a.secret, a.copy, 'few', { hall: hall.id, share: x.share, show: x.show, place: x.place }) : 'gone'
+      if (typeof c === 'string') { joined.delete(x.id); if (c === 'gone') hall.no = [...(hall.no ?? []), a.id]; return } const at = S.rsel === x.id; move(x, c, true); if (at) S.rsel = c.id; set({}); void save()
+    })
+  }
+}
+/** Says yes to a book that a friend or somebody in the club has put up, or to a whole club. If my copy is shared somewhere else, it moves. */
+export async function joinBook(base: Room, a: Ask, x: { bring?: boolean; fresh?: boolean } = {}): Promise<boolean> {
+  if (S.going) return false; set({ going: a.id }); const name = nameOf(base, a.by), club = a.club !== undefined || base.who === 'few', b = mineOf(a.copy), had = b && roomOf(b.id), both = a.club !== undefined && !a.join
+  const own = had && pending(had); if (own) callOff(own)
+  const no = (why: 'full' | 'gone' | 'off') => { if (why !== 'off') { base.asks = base.asks?.filter((q) => q.id !== a.id); if (base.who === 'few') base.no = [...(base.no ?? []), a.id] } say(why === 'off' ? offline('Joining') : why === 'full' ? 'Every place in it is taken.' : `${name} has taken this back.`, 5000); set({ going: '' }); void save(); return false }
+  // Back to the club's first book
+  if (a.id === base.id) { delete base.moved; base.seq = 0; if (had) move(had, base, !!x.bring); else await bringBook(base); if (x.fresh && base.book) startAfresh(base.book); mark(base, `me-${base.me}`); lines.get(base.id)?.send({ t: 'more', since: 0 }); return arrived(base) }
+  if ((await addressOf(a.secret)) !== a.id) return no('gone')
+  let hall = base.who === 'few' ? base : undefined
+  if (a.hall) { const id = await addressOf(a.hall), h = inRoom(id) ?? (await enter(a.hall, a.copy, 'few', { moved: id, club: a.club || undefined, pal: base.id })); if (typeof h === 'string') return no(h); hall = h }
+  const c = await enter(a.secret, a.copy, club ? 'few' : 'one', { ...(hall ? { hall: hall.id } : { pal: base.id }), ...(club && { club: a.club || undefined, share: base.share, show: base.show, place: base.place, fresh: ((had || both) && x.fresh) || undefined }) }); if (typeof c === 'string') return no(c)
+  base.asks = base.asks?.filter((q) => q.id !== a.id || base.who === 'few')
+  if (both) { c.bring = !!x.bring; carry(base, c, { id: c.maker, bring: a.bring !== false }) } if (had && !(both && had === base)) move(had, c, !!x.bring)
+  if (!c.book) { S.rsel = c.id; await bringBook(c); if (x.fresh && c.book) { startAfresh(c.book); tellPlace(c, true) } }
+  return arrived(c)
+}
+async function arrived(r: Room) { friends(); S.rsel = r.id; S.rall = false; set({ going: '', sheet: '', next: '' }); order(r); if (S.tab !== 'reader') go('together'); await save(true); return true }
+/** Invites a friend to a club, with one tap on their side. */
+export function call(r: Room, base: Room) { r.calls = [...new Set([...(r.calls ?? []), base.id])]; mark(base, `next-${r.id}`); set({ sheet: '', next: '', rsel: r.id, rall: false }); say(`${mate(base)?.name || 'Your friend'} is invited to ${clubName(r)}.`, 5000); void save(true) }
+
+/** A book I read with one friend goes on to a club with a second one. The first is asked, and the second is invited after a yes. */
+export const clubWith = (at: Room, third: Room, bring: boolean) => toClub(at, { ...blank, book: at.book, who: 'few', bring, call: third.id })
+// ---- a book moves from one place to another
 /** Opens the way there. Nothing happens yet. */
-export const makeClub = (book: string) => set({ sheet: '', inviting: { book, who: 'few', club: '', gift: false, old: false, fresh: false, busy: false, room: '', link: '', why: '' } })
+export const makeClub = (book: string) => set({ sheet: '', way: '', inviting: { ...blank, book, who: 'few' } })
 /** The club that waits for a yes from the friend in this room. */
 export const pending = (r: Room) => S.rooms.find((x) => x.from === r.id && live(x))
-/** A club has more seats, so it's a new room with a new key. The friend is asked first: their notes would be opened to people they haven't chosen. */
+/** A club has more seats, so it's a new room with a new key. The friend is asked first, and nothing moves until they've said yes. */
 async function toClub(base: Room, v: Inviting) {
-  const b = bookOf(v.book)!, them = here(base); if (pending(base)) return set({ inviting: null })
+  const b = bookOf(v.book)!, name = here(base)[0]!.name, third = v.call ? inRoom(v.call) : undefined
   set({ inviting: { ...v, busy: true, why: '' } }); void save()
-  const c = await make(b, 'few', { club: cleanName(v.club, 30) || undefined, from: base.id, pal: base.id, fresh: v.fresh || undefined, share: base.share, show: base.show, place: base.place }); S.rooms = [...S.rooms, c]
-  resend(c); c.dirty = [`me-${c.me}`]; tune(); const ok = await until(() => connected(c) && !c.dirty.includes(`me-${c.me}`), 9000)
-  if (!ok) { S.rooms = S.rooms.filter((x) => x !== c); tune(); return set({ inviting: { ...v, busy: false, why: navigator.onLine ? 'The relay can’t be reached just now. Try again in a minute.' : 'You’re offline. Starting a club needs a connection, only this once.' } }) }
-  if (them.length) { asking(c); await save(true); set({ inviting: null, rsel: base.id, rall: false }); return say(`${them[0]!.name} is asked. It becomes a club when they say yes.`, 6000) }
-  // Nobody to ask: an invite that wasn't opened, or a book on the reader's own devices
-  const alone = base.who === 'one'; carry(base, c); if (alone) { base.over = true; leaveRoom(base, base.notes.length ? 'keep' : 'take') }
-  await save(true); set({ rsel: c.id, inviting: { ...v, busy: false, room: c.id, link: linkOf(c) } })
+  const c = await make(b, 'few', { club: cleanName(v.club, 30) || undefined, from: base.id, pal: base.id, fresh: v.fresh || undefined, bring: v.bring, calls: third ? [third.id] : undefined, share: base.share, show: base.show, place: base.place }); S.rooms = [...S.rooms, c]
+  resend(c); c.dirty = [`me-${c.me}`]; if (!(await settled(c))) return set({ inviting: { ...v, busy: false, why: offline('Starting a club') } })
+  asking(c); await save(true); set({ inviting: null, sheet: '', next: '', rsel: base.id, rall: false }); say(`${name} is asked. ${third ? `When they say yes, ${mate(third)?.name || 'your friend'} is invited too.` : 'It becomes a club when they say yes.'}`, 6000)
 }
-/** The friend has said yes, so everything goes over. */
+/** The friend has said yes, so everything goes over. Their card has to be here first, because it says whether their notes come too. */
 function agreed(c: Room) {
-  const base = c.from && inRoom(c.from); if (!base || !live(c) || !here(c).length) return
-  const name = mate(base)?.name || 'Your friend', at = S.rsel === base.id; carry(base, c); if (at) S.rsel = c.id; if (S.tab !== 'reader') say(`${name} said yes. ${c.copy.title} is a book club now, so you can invite the others.`, 7000)
+  const base = c.from && inRoom(c.from), p = there(c)[0]; if (!base || !live(c) || !p?.name) return
+  const name = mate(base)?.name || 'Your friend', at = S.rsel === base.id, more = !c.calls?.length; carry(base, c, { id: p.id, bring: p.bring !== false }); if (at) S.rsel = c.id; ring(c); if (S.tab !== 'reader') say(`${name} said yes. ${c.copy.title} is a book club now${more ? ', so you can invite the others' : ''}.`, 7000)
 }
-/** Takes along what I shared, and what I've already seen of theirs. Notes that are only mine stay only mine. */
-function carry(base: Room, c: Room) {
-  const them = mate(base), to = c.maker === c.me ? here(c)[0]?.id : c.maker, mine = new Set(S.moments.filter((m) => m.room === base.id).map((m) => m.id)), feels = base.feels.filter((f) => f.by === base.me), plan = base.plans.find((p) => p.by === base.me)
-  delete c.from; delete c.asking; for (const x of S.rooms) if (x !== c && x.from === base.id && live(x)) callOff(x)
-  c.book = base.book; c.asked = base.asked; c.readAt = base.readAt; if (base.mine) c.mine = true
-  S.moments = S.moments.map((m) => (mine.has(m.id) ? { ...m, room: c.id } : m))
+const ring = (c: Room) => { for (const id of c.calls ?? []) { const r = inRoom(id); if (r) mark(r, `next-${c.id}`) } }
+/** The friend doesn't answer, so the club starts without them. They can still come later. */
+export function goAhead(c: Room) { const base = c.from && inRoom(c.from); if (!base) return; const name = mate(base)?.name || 'Your friend'; c.calls = [...(c.calls ?? []), base.id]; move(base, c, c.bring !== false); ring(c); set({ rsel: c.id }); say(`${c.copy.title} is a book club now. ${name} can still join.`, 6000); void save(true) }
+/** Takes the book out of a room that goes on without it. My notes there are only mine again, except those that go along. */
+function letGo(base: Room, go = new Set<string>(), to?: Room): string[] {
+  const mine = S.moments.filter((m) => m.room === base.id).map((m) => m.id), ids = [...mine, ...base.feels.filter((f) => f.by === base.me).map((f) => f.id), ...(base.plans.some((p) => p.by === base.me) ? [`plan-${base.me}`] : [])]
+  S.moments = S.moments.map((m) => (m.room === base.id ? { ...m, room: to && go.has(m.id) ? to.id : undefined } : m)); base.feels = []; base.plans = []; base.moved = to?.id ?? base.id
+  // Notes from someone who had left before can't go along, because only they could send them. They stay on this reader's pages.
+  if (!there(base).length && base.notes.length && base.who === 'one') { if (to?.fresh) for (const n of base.notes) delete n.open; return ids }
+  for (const n of base.notes) { if (n.open) (base.opened ??= {})[n.id] = n.open; if (n.kind === 'voice' && !go.has(n.id)) dropAudio(n.id) } base.notes = []; base.want = []; base.book = ''; return ids
+}
+/** Takes the book over to its new room. With `to`, a friend comes along, and what they bring is here already. */
+function carry(base: Room, c: Room, to?: { id: string; bring: boolean }) {
+  const them = mate(base), theirs = to && them ? base.notes.filter((n) => n.by === them.id) : [], go = goes(S.moments.filter((m) => m.room === base.id), theirs, c.bring !== false, !!to?.bring), feels = to ? base.feels.filter((f) => f.by === base.me && go.has(f.to)) : [], plan = to && base.plans.find((p) => p.by === base.me)
+  delete c.from; delete c.asking; delete c.draft; for (const x of S.rooms) if (x !== c && x.from === base.id && live(x)) callOff(x)
+  c.book = base.book; c.readAt = base.readAt; if (to) c.asked = base.asked; if (base.mine) c.mine = true
   // They're here already, so nobody has to wait for them. The friend's own device sends them to the others.
-  if (to && them) for (const n of base.notes) if (n.by === them.id) { const had = c.notes.find((x) => x.id === n.id), now = { open: c.fresh ? undefined : n.open, sound: n.sound }; if (had) Object.assign(had, now); else c.notes.push({ ...n, by: to, ...now }) }
+  if (to) for (const n of theirs) if (go.has(n.id)) { const had = c.notes.find((x) => x.id === n.id), now = { open: c.fresh ? undefined : n.open, sound: n.sound }; if (had) Object.assign(had, now); else c.notes.push({ ...n, by: to.id, ...now }) }
   c.feels.push(...feels.map((f) => ({ ...f, id: `feel-${f.to}-${c.me}`, by: c.me }))); if (plan) c.plans.push({ ...plan, by: c.me })
-  base.old = [...mine, ...feels.map((f) => f.id), ...(plan ? [`plan-${base.me}`] : [])]; base.feels = []; base.plans = []; base.moved = c.id
-  // Notes from someone who's left can't go along, because only they could send them. They stay on this reader's pages.
-  if (to || !base.notes.length) { base.notes = []; base.book = '' } else if (c.fresh) for (const n of base.notes) delete n.open
-  base.asks = base.asks?.filter((a) => a.id !== c.id)
-  mark(base, `me-${base.me}`, `next-${c.id}`, ...(base.mine ? [`state-${base.me}`] : []))
+  const old = letGo(base, go, c); base.asks = base.asks?.filter((a) => a.id !== c.id); if (to) base.old = old
+  mark(base, `me-${base.me}`, `next-${c.id}`, ...(base.mine ? [`state-${base.me}`] : []), ...(to ? [] : old))
   if (c.fresh && c.book) startAfresh(c.book)
   mark(c, `me-${c.me}`, ...(plan ? [`plan-${c.me}`] : []), ...c.feels.filter((f) => f.by === c.me).map((f) => f.id), ...(c.mine ? [`state-${c.me}`] : []), ...S.moments.filter((m) => m.room === c.id || (c.mine && m.book === c.book)).map((m) => m.id))
   fit(c); tidy(base); tune(); tellPlace(c, true); refresh(); set({}); void save()
 }
+/** The same, on my own. The old room is left behind, unless a friendship or a club still needs it. */
+function move(base: Room, c: Room, bring: boolean) {
+  c.bring = bring; carry(base, c); const at = S.rsel
+  // My other device still has to follow from there
+  if (base.mine) { if (base.who === 'one' && !there(base).length) base.over = true; return }
+  if (base.who === 'one' && !there(base).length) { base.over = true; leaveRoom(base, base.notes.length ? 'keep' : 'take') }
+  else if (base.who === 'few' && (base.hall || (!there(base).length && !S.rooms.some((x) => x.hall === base.id && live(x))))) leaveRoom(base, 'take')
+  S.rsel = at
+}
+/** I don't read this book here any more, but the friendship or the club goes on. */
+export function release(r: Room, how: 'keep' | 'take' = 'take') {
+  const book = r.book, old = letGo(r); comeBack(book); mark(r, `me-${r.me}`, ...(how === 'take' ? old : [])); refresh(); set({ sheet: '', rsel: r.id }); void save(true)
+}
 /** What I shared for two leaves the relay once both have moved. Before that, the friend's device may still need it. */
 function tidy(r: Room) { if (r.moved && r.old && (mate(r)?.moved || r.who === 'self')) { const l = r.old; delete r.old; mark(r, ...l) } }
-/** Says yes to a club. */
-export async function joinClub(base: Room, a: Ask, fresh: boolean) {
-  if (S.going) return; set({ going: a.id }); const name = nameOf(base, a.by), own = pending(base); if (own) callOff(own)
-  const c: Awaited<ReturnType<typeof enter>> = (await addressOf(a.secret)) === a.id ? await enter(a.secret, a.copy, 'few', { pal: base.id, club: a.club || undefined, fresh: fresh || undefined, share: base.share, show: base.show, place: base.place }) : 'gone'
-  if (c !== 'off') base.asks = base.asks?.filter((x) => x.id !== a.id)
-  if (typeof c === 'string') { say(c === 'off' ? (navigator.onLine ? 'The relay can’t be reached just now. Try again in a minute.' : 'You’re offline. Joining needs a connection, only this once.') : `${name} has taken this back.`, 5000); set({ going: '' }); return void save() }
-  carry(base, c); S.rsel = c.id; S.rall = false; set({ going: '', sheet: '' }); if (S.tab !== 'reader') go('together'); await save(true)
-}
 /** Changes one's mind before the friend has answered. */
 export function callOff(c: Room) { const at = S.rsel; c.over = true; leaveRoom(c, 'take'); set({ rsel: at }) }
 /** The reader's other device follows by itself. */
 const along = new Set<string>()
 async function goAlong(base: Room, x: any) {
   if (along.has(base.id) || ![x.secret, x.me, x.token, x.own].every((k) => typeof k === 'string' && /^[\w-]{8,64}$/.test(k))) return; along.add(base.id)
-  const c = await enter(x.secret, base.copy, 'few', { pal: base.id, me: x.me, token: x.token, own: x.own, mine: true, fresh: x.fresh === true || undefined }); if (typeof c === 'string') base.seq = 0; else if (!base.moved) carry(base, c); along.delete(base.id)
+  const c = await enter(x.secret, base.copy, x.who === 'one' ? 'one' : 'few', { pal: goodId(x.pal) ? x.pal : base.id, hall: goodId(x.hall) ? x.hall : undefined, me: x.me, token: x.token, own: x.own, mine: true, fresh: x.fresh === true || undefined, bring: x.bring === false ? false : undefined }); if (typeof c === 'string') base.seq = 0; else if (!base.moved) carry(base, c); along.delete(base.id)
 }
 /** They aren't told. The ask is simply put away. */
-export const notNow = (base: Room, a: Ask) => { base.no = [...(base.no ?? []), a.id]; base.asks = base.asks?.filter((x) => x.id !== a.id); say('It’s been put away.'); void save() }
+export const notNow = (base: Room, a: Ask) => { base.no = [...(base.no ?? []), a.id]; if (base.who === 'one') base.asks = base.asks?.filter((x) => x.id !== a.id); say(base.who === 'one' ? 'It’s been put away.' : `You can still find it under ${clubName(base)}, at the top.`, 5000); set({}); void save() }
 /** Where a friend can be asked for another book: somewhere they still are. */
-export const askIn = (f: Friend) => [...f.all].filter((r) => live(r) && !r.paused && here(r).length).sort((a, b) => recent(b) - recent(a))[0]
+export const askIn = (f: Friend) => [...f.all].filter((r) => live(r) && !r.paused && there(r).length).sort((a, b) => recent(b) - recent(a))[0]
 export const nameClub = (r: Room, club: string) => { r.club = cleanName(club, 30) || undefined; set({}); mark(r, `me-${r.me}`) }
 /** Finds the book for a room: on the shelf already, or a free classic that can be added by itself. Otherwise the reader adds it. */
 async function bringBook(r: Room) {
@@ -574,24 +668,28 @@ export function useBook(r: Room, b: Book) {
 /** The same book on the reader's own phone or computer, whether or not it's shared with someone. */
 export const myDevice = (book: string) => { const r = roomOf(book); if (r?.who === 'self') set({ rsel: r.id, sheet: 'settings' }); else if (r) addDevice(r); else invite(book, 'self') }
 /** Changes what's shared with a friend, in all your books together. */
-export const setFriend = (f: Friend, x: Parameters<typeof setRoom>[1]) => { for (const r of f.all) if (live(r)) setRoom(r, x) }
+export const setAll = (l: Room[], x: Parameters<typeof setRoom>[1]) => { for (const r of l) if (live(r)) setRoom(r, x) }
 /** Ends it with a friend. Everything you share goes, and your books, progress and own notes stay in the Library. */
 export function endFriend(f: Friend, keep: boolean) {
   for (const r of [...f.all]) { r.over = true; if (live(r)) leaveRoom(r, keep ? 'keep' : 'take'); else if (!keep) { for (const n of r.notes) if (n.kind === 'voice') dropAudio(n.id); S.rooms = S.rooms.filter((x) => x !== r) } }
   set({ rsel: '', sheet: '' }); refresh(); void save(true); say(f.p ? `You and ${f.name} don’t share books any more. Yours are all in your Library.` : 'The invite has been taken back.', 6000)
 }
+/** Stops sharing one book. The room where a club meets stays, because everyone's still in it. */
+export const stop = (r: Room, how: 'keep' | 'take') => (r.who === 'few' && !r.hall ? release(r, how) : leaveRoom(r, how))
+/** Leaves a club with all its books. */
+export function leaveClub(c: Club, how: 'keep' | 'take') { const name = c.name; for (const r of [...c.all]) { r.over = true; leaveRoom(r, how) } set({ rsel: '', sheet: '' }); refresh(); void save(true); say(`You’ve left ${name}. Your books and your own notes are in your Library.`, 6000) }
 /** Takes a book that isn't shared any more out of the shared library. */
-export function putAway(r: Room) { r.over = true; if (live(r)) return leaveRoom(r, 'keep'); if (!r.notes.length) S.rooms = S.rooms.filter((x) => x !== r); S.rsel = ''; refresh(); set({}); void save() }
+export function putAway(r: Room) { if (stood(r)) return release(r); r.over = true; if (live(r)) return leaveRoom(r, 'keep'); if (!r.notes.length) S.rooms = S.rooms.filter((x) => x !== r); S.rsel = ''; refresh(); set({}); void save() }
 export function leaveRoom(r: Room, how: 'keep' | 'take') {
   const club = pending(r); if (club) callOff(club)
-  const next = r.who === 'one' && !r.over ? friendOf(r)?.rooms.find((x) => x !== r && live(x)) : undefined
-  r.leaving = how; r.paused = false; asking(r); set({ sheet: '', rsel: next?.id ?? '' }); refresh(); tune(); void save()
+  const next = r.over ? undefined : r.who === 'one' ? friendOf(r)?.rooms.find((x) => x !== r && live(x)) : r.hall ? clubOf(r)?.last : undefined, hall = r.hall ? hallOf(r) : undefined
+  r.leaving = how; r.paused = false; asking(r); if (hall && !r.over) { hall.no = [...(hall.no ?? []), r.id]; mark(hall, bookId(r.id, hall.me)) } for (const id of r.calls ?? []) { const x = inRoom(id); if (x) mark(x, `next-${r.id}`) } set({ sheet: '', rsel: next && next !== r ? next.id : hall?.id ?? '' }); refresh(); tune(); void save()
   // Without a connection it's done as soon as there is one
   lines.get(r.id)?.send({ t: 'bye', take: how === 'take' })
 }
 function ended(r: Room) {
   const keep = r.leaving !== 'take', out = r.notes.filter((n) => !keep || (!n.open && !r.moved)); for (const n of out) if (n.kind === 'voice') dropAudio(n.id)
-  S.moments = S.moments.map((m) => (m.room === r.id ? { ...m, room: undefined } : m)); r.notes = r.notes.filter((n) => !out.includes(n)); r.left = Date.now(); delete r.leaving; if (r.who === 'few') comeBack(r.book); r.token = r.own = ''; r.dirty = []; r.want = []
+  S.moments = S.moments.map((m) => (m.room === r.id ? { ...m, room: undefined } : m)); r.notes = r.notes.filter((n) => !out.includes(n)); r.left = Date.now(); delete r.leaving; comeBack(r.book); r.token = r.own = ''; r.dirty = []; r.want = []
   // A book you finished together stays on the shared street
   if (!r.notes.length && (r.over || !(state(r).done && others(r).some((p) => p.done)))) S.rooms = S.rooms.filter((x) => x !== r); keyring.delete(r.id); tune(); refresh(); set({}); void save()
 }

@@ -6,13 +6,13 @@ import { pickOf, sameBook, type Book, type Moment, type Spot } from './core'
 export interface Copy { title: string; author: string; chars: number; words: number; print?: string; /** the file of a free classic, which can be added without looking for it */ classic?: string }
 /** Where somebody is in the book. `p` is the page they're on and `f` the furthest they've read, both 0 to 1. */
 export interface Here { p: number; f: number; r: boolean; at: number; tz: number; /** they'd rather not say where */ hid?: boolean }
-export interface Person { id: string; name: string; charm: string; /** its colours and shape, when they aren't the usual ones */ look?: Dress; tz: number | null; copy: Copy | null; joined: number; on: boolean; here: Here | null; /** when they finished the book */ done?: number; left?: boolean; /** keys only they have. The same key in two books means it's the same person. */ keys?: string[]; /** the days they read this book, by their own calendar */ days?: string[]; /** they've taken the book to a club */ moved?: boolean }
+export interface Person { id: string; name: string; charm: string; /** its colours and shape, when they aren't the usual ones */ look?: Dress; tz: number | null; copy: Copy | null; joined: number; on: boolean; here: Here | null; /** when they finished the book */ done?: number; left?: boolean; /** keys only they have. The same key in two books means it's the same person. */ keys?: string[]; /** the days they read this book, by their own calendar */ days?: string[]; /** they're still here, but read this book somewhere else now, or not with others at all */ moved?: boolean; /** who they are in the club's hall */ as?: string; /** their colour in the whole club */ tint?: number; /** false when they left their notes behind on the way here */ bring?: boolean }
 /** A note by somebody else. It has its place in this reader's own copy, and `from` is its place in theirs. */
 export interface Theirs extends Moment { by: string; from: { section: number; start: number; end: number; o: number; c: [chars: number, words: number, print?: string] }; /** which copy its place was worked out for */ fit?: string; /** only roughly here, because the copies differ */ rough?: boolean; /** when it was first seen on its page */ open?: number; sound?: 'here' | 'gone' }
 export interface Feel { id: string; to: string; as: string; by: string }
 export interface Plan { p: number; label: string; day: string; set: number; by: string }
 /** A friend would like to read another book. It comes inside a book that's already shared, so it needs no link. */
-export interface Ask { /** where the new room is */ id: string; by: string; secret: string; copy: Copy; /** it's the book they share already, and this would be the club's name */ club?: string }
+export interface Ask { /** where the new room is */ id: string; by: string; secret: string; copy: Copy; /** it's for a book club, and this is its name */ club?: string; /** the club is there already. Otherwise it's the book they share, and it waits for a yes. */ join?: boolean; /** the way into the club's hall, when this isn't it */ hall?: string; /** false when the notes of whoever asks stay behind */ bring?: boolean }
 export interface Room {
   /** its address on the relay */ id: string; secret: string; me: string; token: string; own: string
   /** the book on this device, empty until it's been added */ book: string; copy: Copy
@@ -28,6 +28,9 @@ export interface Room {
   /** the reader's own keys, each signed for this room */ proof?: [key: string, sign: string][]; /** the days the reader read this book */ days?: string[]; /** what a book club is called */ club?: string; /** the friendship is over. Only notes that were kept are still here. */ over?: boolean
   /** a club that waits for a yes from the friend in this room */ from?: string; /** the reader starts afresh in it */ fresh?: boolean
   /** the book went on to this club. What's left is the thread between two friends, for asking about the next book. */ moved?: string; /** what I shared here, taken off the relay once both have moved */ old?: string[]
+  /** For a book club, `moved` can also be the room's own id: I've stopped reading its book, and I'm still in the club. */
+  /** the club's first room, where everyone meets and books are put up. It's left out in the hall itself. */ hall?: string; /** the others in the club can see this book */ posted?: boolean; /** being made. The book is still where it was. */ draft?: boolean
+  /** friends who are invited to this club, by the room we share */ calls?: string[]; /** what I had shared before comes along, or not */ bring?: boolean; /** notes I had opened before their writer took them somewhere else */ opened?: Record<string, number>
 }
 
 export const FEELS = ['Me too', 'Love this', 'Ha!', 'Tell me more']
@@ -38,8 +41,11 @@ export const TINTS: { card: string; line: string; dark: string; pen: [light: str
 ]
 /** Everyone but me, in the order they came. Someone who left keeps their colour, because their notes may still be here. */
 export const others = (r: Room) => r.people.filter((p) => p.id !== r.me).sort((a, b) => a.joined - b.joined)
-export const here = (r: Room) => others(r).filter((p) => !p.left)
-export const tintOf = (r: Room, by: string) => TINTS[(Math.max(0, others(r).findIndex((p) => p.id === by)) + (r.who === 'one' ? r.tint ?? 0 : 0)) % TINTS.length]!
+/** Everyone who hasn't left the room, whether or not they read its book. */
+export const there = (r: Room) => others(r).filter((p) => !p.left)
+/** Everyone who reads this book here. */
+export const here = (r: Room) => there(r).filter((p) => !p.moved || !!r.moved)
+export const tintOf = (r: Room, by: string) => TINTS[(personOf(r, by)?.tint ?? Math.max(0, others(r).findIndex((p) => p.id === by)) + (r.who === 'one' ? r.tint ?? 0 : 0)) % TINTS.length]!
 export const personOf = (r: Room, id: string) => r.people.find((p) => p.id === id)
 export const nameOf = (r: Room, id: string) => personOf(r, id)?.name || 'Your reader'
 /** The other one in a book for two. Someone who left still counts until somebody else has come. */
@@ -55,6 +61,20 @@ export function circles(rooms: Room[]): Room[][] {
   }
   return all.map((c) => c.rooms.sort((a, b) => a.made - b.made))
 }
+/** Every book of a club is a room of its own. They belong together through its first one, which comes first. */
+export function crews(rooms: Room[]): Room[][] {
+  const all = new Map<string, Room[]>(); for (const r of [...rooms].sort((a, b) => a.made - b.made)) if (r.who === 'few') { const k = r.hall ?? r.id; all.set(k, [...(all.get(k) ?? []), r]) }
+  return [...all.values()].map((l) => l.sort((a, b) => Number(!!a.hall) - Number(!!b.hall)))
+}
+/** Which notes come along when a book moves. Everybody decides about their own, and an answer only goes with what it answers. */
+export function goes(mine: Pick<Moment, 'id' | 're'>[], theirs: Pick<Moment, 'id' | 're'>[], bring: boolean, they: boolean): Set<string> {
+  const all = new Map([...mine.map((m) => [m.id, { m, ok: bring }] as const), ...theirs.map((m) => [m.id, { m, ok: they }] as const)])
+  const ok = (id: string) => { let x = all.get(id); for (let i = 0; x && i < 50; i++) { if (!x.ok) return false; x = x.m.re ? all.get(x.m.re) : undefined } return true }
+  return new Set([...all.keys()].filter(ok))
+}
+/** A book that somebody put up in the club's hall: `book-<room>-<who>`. Everyone who reads it says so, so it can be found for as long as anyone does. */
+export const bookId = (room: string, who: string) => `book-${room}-${who}`
+export const bookAt = (id: string) => /^book-([\w-]{22})-[\w-]+$/.exec(id)?.[1]
 /** Every friend gets a colour of their own and keeps it, whichever book it is. With more than seven friends, colours come round again. */
 export function paint(all: Room[][]) {
   const used = new Set<number>()
@@ -145,7 +165,7 @@ export function readNote(id: string, by: string, x: any): Theirs | null {
 }
 export const readPlan = (by: string, x: any): Plan | null => (x && /^\d{4}-\d\d-\d\d$/.test(x.day) && num(x.p) ? { p: part(x.p), label: cleanName(x.label, 120), day: x.day, set: whole(x.set), by } : null)
 export const readFeel = (id: string, by: string, x: any): Feel | null => (x && goodId(x.to) && FEELS.includes(x.as) ? { id, to: x.to, as: x.as, by } : null)
-export const readAsk = (id: string, by: string, x: any): Ask | null => { const copy = readCopy(x?.copy), at = id.slice(5); return copy && goodId(at) && /^[\w-]{22}$/.test(x.secret) ? { id: at, by, secret: x.secret, copy, ...(typeof x.club === 'string' && { club: cleanName(x.club, 30) }) } : null }
+export const readAsk = (id: string, by: string, x: any): Ask | null => { const copy = readCopy(x?.copy), at = id.slice(5); return copy && goodId(at) && /^[\w-]{22}$/.test(x.secret) ? { id: at, by, secret: x.secret, copy, ...(typeof x.club === 'string' && { club: cleanName(x.club, 30), ...(x.join === true && { join: true }), ...(typeof x.hall === 'string' && /^[\w-]{22}$/.test(x.hall) && { hall: x.hall }) }), ...(x.bring === false && { bring: false }) } : null }
 export const readDays = (x: unknown): string[] | undefined => (Array.isArray(x) ? x.filter((d) => typeof d === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(d)).slice(-14) : undefined)
 /** A shared book from a backup. Its notes go through the same checks as when they first arrived. */
 export function goodRoom(r: any): Room | null {
@@ -154,7 +174,7 @@ export function goodRoom(r: any): Room | null {
   const copy = readCopy(r.copy); if (!copy) return null
   const notes = r.notes.flatMap((n: any) => { const x = goodId(n?.by) && readNote(n.id, n.by, { m: { ...n, ...n.from }, o: n.from?.o, c: n.from?.c, re: n.re, ask: n.ask, last: n.last }); return x ? [{ ...x, ...(num(n.open) && { open: n.open }), ...(['here', 'gone'].includes(n.sound) && { sound: n.sound }) }] : [] })
   const list = (x: unknown): any[] => (Array.isArray(x) ? x : []), id = (x: unknown) => (goodId(x) ? (x as string) : undefined), keys = (x: unknown) => list(x).filter((k) => str(k) && k.length < 300).slice(0, 8)
-  return { ...r, copy, notes, book: str(r.book) ? r.book : '', want: list(r.want), people: r.people.filter((p: any) => goodId(p?.id) && str(p.name)).map((p: any) => ({ ...p, charm: str(p.charm) ? p.charm : 'cat', look: readDress(p.look), on: false, keys: keys(p.keys), days: readDays(p.days) })),
-    from: id(r.from), moved: id(r.moved), old: list(r.old).filter(goodId), pal: id(r.pal), same: id(r.same), asking: r.asking === true, no: list(r.no).filter(goodId), asks: list(r.asks).flatMap((a: any) => readAsk(`next-${a?.id}`, String(a?.by), a) ?? []), tint: num(r.tint) && r.tint >= 0 ? Math.floor(r.tint) % TINTS.length : undefined,
+  return { ...r, copy, notes, book: str(r.book) ? r.book : '', want: list(r.want), people: r.people.filter((p: any) => goodId(p?.id) && str(p.name)).map((p: any) => ({ ...p, charm: str(p.charm) ? p.charm : 'cat', look: readDress(p.look), on: false, keys: keys(p.keys), days: readDays(p.days), as: id(p.as), tint: num(p.tint) && p.tint >= 0 ? Math.floor(p.tint) : undefined })),
+    from: id(r.from), hall: id(r.hall), draft: undefined, posted: undefined, calls: list(r.calls).filter(goodId), bring: r.bring === false ? false : undefined, opened: r.opened && typeof r.opened === 'object' ? Object.fromEntries(Object.entries(r.opened).filter(([k, t]) => goodId(k) && num(t))) as Record<string, number> : undefined, moved: id(r.moved), old: list(r.old).filter(goodId), pal: id(r.pal), same: id(r.same), asking: r.asking === true, no: list(r.no).filter(goodId), asks: list(r.asks).flatMap((a: any) => readAsk(`next-${a?.id}`, String(a?.by), a) ?? []), tint: num(r.tint) && r.tint >= 0 ? Math.floor(r.tint) % TINTS.length : undefined,
     proof: Array.isArray(r.proof) ? r.proof.filter((p: any) => Array.isArray(p) && p.length === 2 && p.every(str)).slice(-8) : undefined, days: readDays(r.days), club: str(r.club) ? cleanName(r.club, 30) || undefined : undefined }
 }

@@ -111,13 +111,36 @@ If the keys don't settle it, for example because a friend is still on 2.0, Store
 
 1. Ana chooses **Make it a book club**. Her device makes the club's room and keeps it out of sight (`from` points to the old room). The key goes to Ben in the same `next-<room>` event that asks for a next book, with the club's name in it.
 2. Ben is told what will happen and chooses. **Not now** puts the question away, Ana isn't told, and nothing changes. Ana can take the question back for as long as it's open.
-3. On a yes, Ben's device enters the club and sends Ben's shared notes, answers, reactions, meeting place and recordings there. When Ana's device sees Ben arrive, it does the same with hers. A note can only be sent by its author, and that's why Ben has to be asked: Ana's device couldn't pass on Ben's notes even if it wanted to.
-4. Both already have each other's notes, so those are there at once. Notes that weren't shared are never touched.
+3. On a yes, Ben's device enters the club. When Ana's device sees Ben arrive, it moves the book on Ana's side. Each device sends its own reader's shared notes, but only if that reader turned on **Bring the notes you shared**. A note can only be sent by its author, so nobody can bring somebody else's.
+4. Notes that don't come along go back to being private, and the other one's copy of them is removed.
 5. The old room stays as an empty thread between the two (`moved` points to the club). It keeps them recognised as friends, keeps their days together, and carries the question for the next book. What they'd shared in it is taken off the relay once both have moved.
 
-Special cases: an invite nobody has opened becomes a club straight away, and the old link stops working. If the friend has already left, their notes stay on the reader's own pages but don't go to the club. If the friend leaves while the question is open, it's withdrawn. If both ask at the same time, the first yes counts. The reader's other device gets the club's key in an event only the reader can open, and follows by itself.
+Special cases: an invite nobody has opened becomes a club straight away, and the old link stops working. If Ben doesn't answer, Ana can choose **Don't wait**: the club starts, and Ben's question turns into an invite to it. If the friend leaves while the question is open, it's withdrawn. If both ask at the same time, the first yes counts. The reader's other device gets the club's key in an event only the reader can open, and follows by itself.
 
-There's no way back, because the others may already have read the notes.
+**One place at a time.** Added in 2.2.0. A book is shared with one friend or in one club, never in two places, so a note always has one audience. Sharing it somewhere else is a move, and a move either happens or doesn't:
+
+1. The new room is made first and kept out of sight (`draft`). If the relay can't be reached, it's dropped, and the book is still where it was.
+2. Once the relay has the new room, the device changes the book, its notes and both rooms in one step and saves them together.
+3. The old room is told with `moved`. The friend there sees that the book is read somewhere else now, but not where or with whom, and puts it away with **All right**. In a club, the reader stops with that book and stays a member.
+
+What each reader decides is only about their own notes. The default is not to bring them, because a note written for one person shouldn't reach seven others by accident. An answer goes along only if the note it answers does (`goes` in `circle.ts`). Notes a new audience has already read can't be taken back, and the dialog says who gets them.
+
+| Decision | Solves | Costs | Would change if |
+|---|---|---|---|
+| One place at a time | Nobody has to work out who sees a note | Reading the same book with two separate friends needs a club | Readers often ask for the same book with separate friends |
+| Every reader moves themselves | Works without a server that knows accounts, and nobody's notes are moved by somebody else | For a while, one friend has moved and the other hasn't | The relay had to know who's in which club |
+| Notes stay behind unless brought | No note reaches more people than it was written for | One more switch in the dialog | Nearly everyone turned it on |
+
+**Several books in a club.** Added in 2.2.0. Every book is still a room of its own, so the relay didn't change. The club's first room is its hall (`hall` in the others points to it). It's where members meet, and the invite link is the hall's.
+
+- A book is put up in the hall as `book-<room>-<who>`, locked like everything else, with the key to its room. Everyone who reads the book posts one, so it can be found for as long as anybody reads it.
+- Members join a book by themselves. **Not now** puts it away, and it stays under **Also in this club** in the club's settings.
+- Whoever stops reading the first book stays in the hall with `moved` set to the hall itself, and is still a member.
+- If two people put up the same book at the same moment, the room with the smaller number wins. The others move there with their notes, without being asked.
+- Someone removed from the hall is removed from the club's other books too, each time by the device that made that room.
+- A colour belongs to a person in the whole club, not to one book.
+
+**What gives first:** the relay lets one address make 12 rooms a minute, and a device keeps 12 connections open. A club with more than a dozen books would show the ones it isn't connected to a little late.
 
 **Starting afresh.** For a book club, the place, the lit windows and the reading history move to `was` on the book, and reading starts on the first page. They come back when the reader leaves, unless they've got further in the meantime.
 

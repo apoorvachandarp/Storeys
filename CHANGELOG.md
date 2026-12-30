@@ -1,5 +1,33 @@
 # What's new
 
+## 2.2.0, 30 December 2026
+
+**A book club can read more than one book, and a shared book can move.**
+
+### New
+
+- **Several books in one club.** Anyone in it can choose **Add a book**. The others see it on the noticeboard and join with one tap, or leave it for later. A club with more than one book has a street, like the ones you share with friends.
+- **A book is shared in one place at a time,** with one friend or in one club, so you always know who reads your notes. If you share it somewhere else, Storeys says what that means first, and the friend you shared it with is told. Until the move has worked, nothing changes.
+- **You choose whether your notes come along.** When a book moves, the notes you'd shared go back to being just yours, unless you turn on **Bring the notes you shared**. Everybody decides that for their own notes.
+- **Share a book you already read with somebody.** Choose it for a second friend, and you can move it there, or make a book club for the three of you. If it's in a club already, you can invite the friend to that club.
+- **Don't wait.** If a friend doesn't answer your question about a book club, you can start without them. They can still join later.
+- **Stop reading one book and stay in the club.** You find it again under the club's settings.
+
+### Changed
+
+- **The window you've chosen** at the top of Friends has an orange frame, and its name is on a dark label.
+- When a shared book becomes a club, the notes no longer go along by themselves.
+
+### Fixed
+
+- **The website on an iPhone's or iPad's Home Screen no longer jumps.** The page and iOS kept changing each other's height, so the lower part moved up and down all the time and the charm left the roof.
+- On the Home Screen, the page also stays where it is when the keyboard opens, and titles aren't dark or blurred under the clock.
+- **The free classics on a phone** stand side by side on one street, all equally wide.
+
+### Good to know
+
+- Everyone in a club needs this version to see the books that are added to it. The website updates by itself.
+
 ## 2.1.0, 30 December 2026
 
 **Every friend has a street, every reader has a dog of their own, and all four versions are the same again.** The iPhone, Android and Windows apps go straight from 1.2.0 to 2.1.0, so they also get everything from 2.0.0 below.
@@ -42,8 +70,6 @@
 
 ### Fixed
 
-- **The website on an iPhone's or iPad's Home Screen no longer jumps.** The page and iOS kept changing each other's height, so the lower part moved up and down all the time and the charm left the roof.
-- On the Home Screen, the page also stays where it is when the keyboard opens, and titles aren't dark or blurred under the clock.
 - Changing your charm wasn't told to the people you read with until something else changed.
 - The Library was a blank page for someone who joined a book before adding any of their own.
 - In an invite, a tap on **Read together** could get lost if something on the page changed at that moment.
