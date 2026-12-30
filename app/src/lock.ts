@@ -20,6 +20,18 @@ export const unlock = async (key: CryptoKey, data: Bytes, about: string): Promis
 export const lockUp = async (key: CryptoKey, to: 'a' | 'b', x: unknown, about: string) => `${to}.${to64(await lock(key, inn.encode(JSON.stringify(x)) as Bytes, about))}`
 export const openUp = async (key: CryptoKey, s: string, about: string): Promise<any> => JSON.parse(out.decode(await unlock(key, from64(s.slice(2)), about)))
 
+// ---- being the same person in two books
+/** Made once on each device. The secret half never leaves it. */
+export interface Self { pub: string; key: string }
+const curve = { name: 'ECDSA', namedCurve: 'P-256' }, how = { name: 'ECDSA', hash: 'SHA-256' }
+export async function newSelf(): Promise<Self> { const k = await crypto.subtle.generateKey(curve, true, ['sign', 'verify']); return { pub: to64(new Uint8Array(await crypto.subtle.exportKey('raw', k.publicKey))), key: to64(new Uint8Array(await crypto.subtle.exportKey('pkcs8', k.privateKey))) } }
+/** Signs one's place in a room. It only holds for that room and that reader, so nobody can use it to pass for someone else. */
+export const vouch = async (s: Self, about: string) => to64(new Uint8Array(await crypto.subtle.sign(how, await crypto.subtle.importKey('pkcs8', from64(s.key), curve, false, ['sign']), inn.encode(about))))
+export async function vouched(pub: unknown, sig: unknown, about: string): Promise<boolean> {
+  if (typeof pub !== 'string' || typeof sig !== 'string' || !/^[\w-]{87}$/.test(pub)) return false
+  try { return await crypto.subtle.verify(how, await crypto.subtle.importKey('raw', from64(pub), curve, false, ['verify']), from64(sig), inn.encode(about)) } catch { return false }
+}
+
 // ---- invites
 /** Being the same reader on another device takes more than an invite: who you are, and the key to your private notes. */
 export interface Invite { secret: string; mine?: { me: string; token: string; own: string } }

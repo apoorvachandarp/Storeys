@@ -2,12 +2,13 @@
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { App as Phone } from '@capacitor/app'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
-import { distinct, addSpan, addTime, chapterAt, charmProgress, frontRow, dayKey, lastUsed, pickOf, sameBook, skyAt, squash, windowCount, windowFill, windowOf, windowStart, type Book, type Found, type Moment, type Session, type Span } from './core'
+import { distinct, addSpan, addTime, charmProgress, frontRow, dayKey, lastUsed, pickOf, sameBook, skyAt, squash, windowCount, windowFill, windowOf, windowStart, type Book, type Found, type Moment, type Session, type Span } from './core'
 import { BookError, PictureBook, Reader, findIn, lineIn, measure, pictureAt, type Align, type Drag, type Look, type Page } from './engine'
 import { fromPdf, fromPictures, isPdf, printOf } from './convert'
 import { merge, notesText, pack, sendBackup, sendNotes, unpack } from './backup'
 import { CHARMS, THEMES, TIMES, isDark, CLASSICS, LINES, QUESTIONS } from './theme'
-import { audioName, define, speechToFetch, stayAwake, voice } from './voice'
+import { artOf, someDog, type Dress } from './charm'
+import { audioName, define, recording, speechToFetch, stayAwake, voice } from './voice'
 import { APPLE, CAN_LINK, DEVICE, HOMESCREEN, LinkError, TOUCH, isAndroid, isIOS, isPhone, links, openedFile, shell, store, type Edges, type Handle } from './store'
 import { meaning, type Meaning } from './dict'
 import { around } from './around'
@@ -18,16 +19,16 @@ import { inOrder, type Room, type Theirs } from './circle'
 export interface Type { size: number; font: string; bold: boolean; align: Align; lead: number; margin: number; para: 'book' | 'indent' | 'space'; hyphens: boolean; spacing: number; openings: boolean; turn: 'slide' | 'fold' | 'instant' }
 export const PLAIN: Type = { size: 21, font: 'gentium', bold: false, align: 'justify', lead: 2, margin: 1, para: 'book', hyphens: true, spacing: 0, openings: true, turn: 'slide' }
 export const LEADS = [1.25, 1.38, 1.55, 1.75, 2]
-export interface Settings extends Type { theme: number; frame: boolean; /** has been told how comics work */ comics: boolean; /** show notes on the page */ notes: boolean; /** say where you are with page numbers instead of a percentage */ pages: boolean; /** ask for a thought after reading */ prompt: boolean; /** open new books from their own files instead of keeping copies */ link: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; returned: boolean; seen: string[]; street: string[]; /** what friends see when reading together */ name: string }
+export interface Settings extends Type { theme: number; frame: boolean; /** has been told how comics work */ comics: boolean; /** show notes on the page */ notes: boolean; /** say where you are with page numbers instead of a percentage */ pages: boolean; /** ask for a thought after reading */ prompt: boolean; /** open new books from their own files instead of keeping copies */ link: boolean; /** the book to ask about */ ask: string; /** the book being read, to return to if the phone closes the app */ open: string; charm: string; /** the colours and shape of each charm the reader changed */ looks: Record<string, Dress>; /** they chose a charm or a colour themselves */ dressed?: boolean; returned: boolean; seen: string[]; street: string[]; /** what friends see when reading together */ name: string }
 interface Draft extends Pick<Moment, 're' | 'ask' | 'last'> { id: string; book: string; passage: Pick<Moment, 'section' | 'start' | 'end' | 'quote' | 'before' | 'after' | 'spot'> }
 export const S = {
   ready: false, books: [] as Book[], moments: [] as Moment[], sessions: [] as Session[], draft: null as Draft | null,
-  set: { ...PLAIN, theme: -1, frame: true, comics: false, notes: true, pages: false, prompt: true, link: false, ask: '', open: '', charm: 'dog', returned: false, seen: ['dog'], street: [], name: '' } as Settings,
+  set: { ...PLAIN, theme: -1, frame: true, comics: false, notes: true, pages: false, prompt: true, link: false, ask: '', open: '', charm: 'dog', looks: {}, returned: false, seen: ['dog'], street: [], name: '' } as Settings,
   time: skyAt(Date.now()), W: innerWidth, H: innerHeight, T: 0, B: 0,
-  /** books shared with other people, or with the reader's own devices */ rooms: [] as Room[], /** the one on the Together page */ rsel: '', joining: null as Joining | null, inviting: null as Inviting | null,
-  /** what's open on top of the Together page */ sheet: '' as '' | 'settings' | 'leave' | 'plan' | 'paste' | 'answer' | 'install' | 'away', paste: '', plan: { p: 0, label: '', day: '' }, /** the note being answered in writing */ replying: '',
+  /** books shared with other people, or with the reader's own devices */ rooms: [] as Room[], /** the one that's open on the Friends page */ rsel: '', /** all the books shared with one friend */ rall: false, /** says yes to a club, from the first page */ afresh: false, joining: null as Joining | null, inviting: null as Inviting | null,
+  /** what's open on top of the Friends page */ sheet: '' as '' | 'settings' | 'leave' | 'plan' | 'paste' | 'ask' | 'answer' | 'install' | 'away' | 'next' | 'end' | 'copy' | 'club' | 'add' | 'all', /** the book to ask a friend for */ next: '', /** the ask being joined */ going: '', paste: '', plan: { p: 0, label: '', day: '' }, /** the note being answered in writing */ replying: '',
   tab: 'library' as 'library' | 'moments' | 'journey' | 'together' | 'reader' | 'welcome' | 'choose' | 'built' | 'finish' | 'replay' | 'words',
-  sel: '', all: false, finding: false, find: '', q: '', charms: false, charmView: 'dog', months: false, jsel: 6, busy: '', toast: '', justLit: null as null | { id: string; from: number },
+  sel: '', all: false, finding: false, find: '', q: '', charms: false, charmView: 'dog', /** the charm whose colours are being changed */ dress: '', months: false, jsel: 6, busy: '', toast: '', justLit: null as null | { id: string; from: number },
   /** the floor of the guide that's open, -1 for the whole building */ guide: null as number | null, /** the floors that were visited */ floors: [] as number[],
   /** a moment's own buttons are showing, or the two ways to answer it */ more: false as boolean | 'reply', edit: '', name: '', by: '', removing: false,
   /** a linked book whose file can't be used */ lost: null as { id: string; why: 'gone' | 'changed' } | null, /** linked books the last search couldn't look inside */ shut: 0,
@@ -130,6 +131,8 @@ export async function start() {
   // Type settings were simpler before
   if (v < 3) { const o = S.set as any; o.font = o.serif === false ? 'gabarito' : 'gentium'; o.align = o.justify === false ? 'start' : 'justify'; o.lead = Math.min(3, (o.lead ?? 1) + 1); delete o.serif; delete o.justify; S.books = S.books.map((b) => ({ ...b, far: b.status === 'finished' ? b.chars : b.pos })); void save() }
   if (v < 2) { if (S.set.charm === 'cat') S.set.charm = 'dog'; S.books = S.books.map((b) => (b.author === 'Unknown author' ? { ...b, author: '' } : b)); void save() }
+  // Nobody starts with the same dog. One that was here before gets a look of its own too.
+  if (!S.set.looks.dog) { S.set.looks = { ...S.set.looks, dog: someDog() }; void save() }
   set({ charmView: S.set.charm })
   seat()
   set({ ready: true, tab: shelf().length ? 'library' : 'welcome', sel: latest() })
@@ -145,7 +148,7 @@ export async function start() {
 }
 export function bars() {
   if (!isPhone) return
-  const light = S.guide !== null ? S.guide >= 0 || S.time === 3 : S.finding || S.charms ? true : S.tab === 'reader' ? S.set.frame || isDark(themeOf()) : S.tab === 'moments' || S.tab === 'finish' ? false : S.tab === 'choose' ? true : S.time === 3
+  const light = S.guide !== null ? S.guide >= 0 || S.time === 3 : S.finding || S.charms ? true : S.dress ? S.time === 3 : S.tab === 'reader' ? S.set.frame || isDark(themeOf()) : S.tab === 'moments' || S.tab === 'finish' ? false : S.tab === 'choose' ? true : S.time === 3
   void SystemBars.setStyle({ style: light ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
 }
 
@@ -226,6 +229,10 @@ export function editBook(id: string) { const b = bookOf(id); if (b) { stopSound(
 export const closeEdit = () => set({ edit: '', editing: false })
 export function saveEdit() { if (!S.name.trim()) return; update(S.edit, { title: squash(S.name), author: squash(S.by) }); closeEdit(); void save(true) }
 /** Puts the bookmark back at the front and the lights out. Notes stay. */
+/** Begins a book again for a book club. The earlier place is put aside. */
+export function startAfresh(id: string) { const b = bookOf(id)!, { pos, far, spans, status, startedAt, finishedAt } = b; update(id, { was: b.was ?? { pos, far, spans, status, startedAt, finishedAt }, pos: b.start, far: b.start, spans: [], status: 'reading', startedAt: Date.now(), finishedAt: undefined }) }
+/** The club is over, so the earlier place comes back, unless the reader has got further since. */
+export function comeBack(id: string) { const b = bookOf(id), w = b?.was; if (!b || !w) return; update(id, { ...(w.far > b.far || w.status === 'finished' ? w : {}), was: undefined }) }
 export function startAgain(id: string) {
   const b = bookOf(id); if (!b) return
   const at = Math.max(b.start, b.chapters.find((c, i) => (b.chapters[i + 1]?.offset ?? b.chars) - c.offset > 1500)?.offset ?? b.start)
@@ -274,7 +281,10 @@ export async function restore(file: Blob) {
     }
     for (const x of m.newMoments) if (x.kind === 'voice') { const f = await read(audioName(x.id)); if (f) await store.putFile(audioName(x.id), f); else lost++ }
     for (const r of m.newRooms) for (const n of r.notes) if (n.kind === 'voice' && n.sound === 'here') { const f = await read(audioName(n.id)); if (f) await store.putFile(audioName(n.id), f); else { delete n.sound; r.want.push(n.id) } }
-    Object.assign(S, { books: m.books, moments: m.moments, sessions: m.sessions, rooms: [...S.rooms, ...m.newRooms] }); if (!S.set.name && kept.name) S.set.name = kept.name; seat(); await save(true); together.tune()
+    Object.assign(S, { books: m.books, moments: m.moments, sessions: m.sessions, rooms: [...S.rooms, ...m.newRooms] }); if (!S.set.name && kept.name) S.set.name = kept.name
+    // The same charm as before on a new device, unless this one was already dressed
+    if (!S.set.dressed) { S.set.looks = { ...S.set.looks, ...kept.looks }; if (charmIds.includes(kept.charm ?? '')) S.set.charm = kept.charm! }
+    seat(); await save(true); together.tune()
     const n = m.newBooks.length, k = m.newMoments.length
     set({ busy: '', tab: shelf().length ? 'library' : 'welcome', all: false, sel: latest() }); bars()
     say(!n && !k ? 'Everything in that backup is already here.' : `Brought back ${n} ${n === 1 ? 'book' : 'books'} and ${k} ${k === 1 ? 'note' : 'notes'}.${lost ? ` ${lost} files were missing from it.` : ''}`)
@@ -307,8 +317,8 @@ export const themeOf = () => (S.set.theme < 0 ? S.time : S.set.theme)
 const look = (): Look => { const i = themeOf(), [, bg, ink, hi] = THEMES[i]!; return { bg, ink, hi, line: isDark(i) ? '#FF6B84' : '#E0304F', size: S.set.size, font: S.set.font, bold: S.set.bold, align: S.set.align, lead: LEADS[S.set.lead] ?? 1.55, margin: S.set.margin, para: S.set.para, hyphens: S.set.hyphens, spacing: S.set.spacing, opening: S.set.openings ? openingArt() : '' } }
 /** A chapter's window seen from the street, lit, with your charm inside. */
 const openingArt = () => {
-  const c = CHARMS.find((x) => x.id === S.set.charm)!, wall = T().b[cur()?.color ?? 0]!
-  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96"><path d="M0 0h120v96H0z" fill="${wall}"/><path d="M0 0h120v6H0z" fill="#fff" opacity=".22"/><path d="M8 18h26v28H8zM8 58h26v28H8zM86 18h26v28H86zM86 58h26v28H86z" fill="#fff" opacity=".16"/><path d="M42 18h36v68H42z" fill="#FFE79A"/><path d="M38 86h44v5H38z" fill="#fff" opacity=".4"/><g transform="translate(43.5 54) scale(.68)">${c.paths.map(([d, f]) => `<path d="${d}" fill="${f}"/>`).join('')}</g></svg>`).replace(/'/g, '%27')
+  const wall = T().b[cur()?.color ?? 0]!
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96"><path d="M0 0h120v96H0z" fill="${wall}"/><path d="M0 0h120v6H0z" fill="#fff" opacity=".22"/><path d="M8 18h26v28H8zM8 58h26v28H8zM86 18h26v28H86zM86 58h26v28H86z" fill="#fff" opacity=".16"/><path d="M42 18h36v68H42z" fill="#FFE79A"/><path d="M38 86h44v5H38z" fill="#fff" opacity=".4"/><g transform="translate(43.5 54) scale(.68)">${artOf(S.set.charm, S.set.looks[S.set.charm]).map(([d, f]) => `<path d="${d}" fill="${f}"/>`).join('')}</g></svg>`).replace(/'/g, '%27')
 }
 let wanted = { at: 0, moment: '', then: '' as '' | 'speak' | 'write' | 'find', show: null as Span | null }, sat = 0, strayed = 0
 export function openBook(id: string, at?: number, moment = '', then: '' | 'speak' | 'write' | 'find' = '', show: Span | null = null) {
@@ -319,7 +329,7 @@ export function openBook(id: string, at?: number, moment = '', then: '' | 'speak
   litBefore = lit(b).filter(Boolean).length
   seat(id); update(id, { openedAt: Date.now(), status: b.status === 'want' ? 'reading' : b.status, startedAt: b.startedAt ?? Date.now() })
   wanted = { at: at ?? b.pos, moment, then, show }; active = mark = Date.now()
-  set({ toast: '', visit: S.visit + 1, book: id, sel: id, tab: 'reader', panel: 'quiet', page: null, pick: null, win: null, back: at !== undefined && at !== b.pos && b.pos > b.start ? b.pos : null, all: false, finding: false, charms: false, justLit: null }); bars(); void save()
+  set({ toast: '', visit: S.visit + 1, book: id, sel: id, tab: 'reader', panel: 'quiet', page: null, pick: null, win: null, back: at !== undefined && at !== b.pos && b.pos > b.start ? b.pos : null, all: false, finding: false, charms: false, dress: '', justLit: null }); bars(); void save()
 }
 /** `from` is the page being taken away, which may already have been replaced. */
 export async function mountReader(el: HTMLElement | null, from: HTMLElement | null = null) {
@@ -527,7 +537,7 @@ export function celebrate() {
 }
 /** A new charm is told on the street, where the charm is. Anywhere else the news waits. */
 let news = ''
-const tellNews = () => { if (news) setTimeout(() => { if (!news || S.tab !== 'library' || S.sheet || S.inviting || S.joining) return; if (S.toast) return tellNews(); say(news); news = '' }, S.toast ? 3500 : 0) }
+const tellNews = () => { if (news) setTimeout(() => { if (!news || S.tab !== 'library' || S.sheet || S.dress || S.inviting || S.joining) return; if (S.toast) return tellNews(); say(news); news = '' }, S.toast ? 3500 : 0) }
 export function finishBook() {
   S.set.ask = ''; S.set.open = ''; void stayAwake(false).catch(() => {})
   const b = cur(); credit(); stopSound()
@@ -553,7 +563,7 @@ export function reply(m: Moment, how: 'speak' | 'write') {
 /** Answers the question everyone in a room is asked. It belongs to the book, not to a page. */
 const askSpot = (b: Book, quote: string): Draft['passage'] => ({ section: Math.max(0, b.sections.findIndex((n) => n > 0)), start: 0, end: 1, quote, before: '', after: '' })
 export const answerAll = (b: Book, ask: number, q: string) => begin({ id: crypto.randomUUID(), book: b.id, passage: askSpot(b, q), ask }, 'ask')
-export function writeAll(b: Book, ask: number, q: string) { const t = S.text.trim(); if (!t) return; keepNew({ id: crypto.randomUUID(), book: b.id, ...askSpot(b, q), kind: 'text', text: t, state: 'done', at: Date.now(), relived: 0, ask }); set({ text: '', editing: false, sheet: '' }); celebrate(); void save(true) }
+export function writeAll(b: Book, ask: number, q: string) { const t = S.text.trim(); if (!t) return; keepNew({ id: crypto.randomUUID(), book: b.id, ...askSpot(b, q), kind: 'text', text: t, state: 'done', at: Date.now(), relived: 0, ask }); set({ text: '', editing: false, sheet: 'ask' }); celebrate(); void save(true) }
 export async function recordWords() {
   const b = bookOf(S.book)!, last = b.sections.findLastIndex((n) => n > 0), base = baseOf(b, last), end = Math.max(1, Math.min(b.sections[last]!, b.chars - base))
   await begin({ id: crypto.randomUUID(), book: b.id, passage: { section: last, start: end - 1, end, quote: '', before: '', after: '' }, last: true }, 'words')
@@ -570,7 +580,7 @@ async function keepVoice(x: { id: string; seconds: number }, cutShort: boolean) 
   const d = S.draft, why = S.recWhy; if (!d || d.id !== x.id) return
   const m = keepNew({ id: d.id, book: d.book, ...d.passage, kind: 'voice', text: '', state: 'waiting', seconds: x.seconds, levels: squeeze(S.levels), at: Date.now(), relived: 0, ...(d.re && { re: d.re }), ...(d.ask !== undefined && { ask: d.ask }), ...(d.last && { last: true }) }); S.draft = null; S.recWhy = ''; S.levels = []; S.asked = ''
   await save(true); void transcribe(m.id)
-  if (S.tab === 'reader') { notesOn(); if (why === 'page') showMoment(m.id, true) } else if (why === 'words') home(); else if (why === 'ask') set({ sheet: '' })
+  if (S.tab === 'reader') { notesOn(); if (why === 'page') showMoment(m.id, true) } else if (why === 'words') home(); else if (why === 'ask') set({ sheet: 'ask' })
   if (cutShort) say('Your recording stopped, and what you said is saved.')
   else celebrate()
 }
@@ -596,7 +606,7 @@ async function transcribe(id: string) {
 export const pictureOf = async (m: Moment) => { try { return await pictureAt(await bookFile(bookOf(m.book)!), m.section, m.start) } catch (e) { console.warn(e); return null } }
 export const retry = (id: string) => void transcribe(id)
 async function recover() {
-  for (const x of await voice.recover().catch(() => [])) if (!S.moments.some((m) => m.id === x.id)) {
+  for (const x of await voice.recover().catch(() => [])) if (!anyNote(x.id)) {
     if (S.draft?.id === x.id && bookOf(S.draft.book)) { S.recWhy = ''; await keepVoice(x, false); say('A recording from last time was saved to its page.') }
   }
   if (S.draft) { S.draft = null; void save() }
@@ -631,7 +641,7 @@ export async function play(id: string) {
   stopSound(); soundOf = id
   const a = (sound = new Audio()), m = anyNote(id)
   try {
-    const src = URL.createObjectURL(await store.getFile(audioName(id))); if (sound !== a) return URL.revokeObjectURL(src)
+    const src = URL.createObjectURL(await recording(id)); if (sound !== a) return URL.revokeObjectURL(src)
     a.src = src; a.onended = () => { if (sound === a) { stopSound(); redraw() } }
     const step = () => { if (sound !== a) return; if (!a.paused) set({ prog: a.currentTime / (m?.seconds || a.duration || 1) }); requestAnimationFrame(step) }
     await a.play(); set({ playing: true }); step()
@@ -688,7 +698,16 @@ export async function openLine(l: Line) {
   const [f] = await findIn(b, () => bookFile(b), l.text, () => true, 1).catch(() => []); openBook(b.id, f?.at, '', '', f ? [f.at, f.at + f.length] : null)
 }
 // ---- getting around
-export const go = (tab: State['tab']) => { stopSound(); if (tab === 'together') S.toast = ''; set({ tab, all: false, sheet: '', finding: false, charms: false, justLit: null, sel: street().some((b) => b.id === S.sel) ? S.sel : latest() }); bars(); tellNews() }
+/** Without a book there's no street yet, so the Library is the page for adding one. */
+export const go = (tab: State['tab']) => { stopSound(); if (tab === 'together') S.toast = ''; set({ tab: tab === 'library' && !shelf().length ? 'welcome' : tab, all: false, sheet: '', finding: false, charms: false, dress: '', justLit: null, sel: street().some((b) => b.id === S.sel) ? S.sel : latest() }); bars(); tellNews() }
+let worn = ''
+const wearing = () => JSON.stringify([S.set.charm, S.set.looks[S.set.charm]])
+/** Opens the box where a charm gets its colours. */
+export const openDress = (id = S.set.charm) => { worn = wearing(); set({ dress: id }); bars() }
+/** Friends see the new look once the box is closed. */
+export const closeDress = () => { set({ dress: '' }); bars(); if (worn !== wearing()) together.profile(); tellNews() }
+/** The Friends page always starts with the people. Nothing chosen in the Library comes along. */
+export const goFriends = () => { S.rsel = ''; S.rsel = together.chosen()?.id ?? ''; S.rall = false; S.next = ''; go('together') }
 /** One step back. False when there is nowhere left to go. */
 export function back(): boolean {
   if (S.busy) return true
@@ -698,11 +717,13 @@ export function back(): boolean {
   if (S.guide !== null) { if (S.guide >= 0 && !(desk() && S.W >= 860)) openGuide(-1); else closeGuide(); return true }
   if (S.edit) { closeEdit(); return true }
   if (S.finding) { closeSearch(); return true }
+  if (S.dress) { closeDress(); return true }
   if (S.charms) { set({ charms: false }); bars(); return true }
   if (S.tab === 'reader') {
     if (S.panel === 'rec') void keep(); else if (S.panel === 'define') set({ panel: 'pick', meaning: null }); else if (S.panel !== 'quiet') hush(); else if (reader?.guided) reader.stopGuide(); else leave()
     return true
   }
+  if (S.tab === 'together' && S.rall) { set({ rall: false }); return true }
   if (S.tab === 'words') { if (S.recWhy) void keep(); else home(); return true }
   if (S.tab === 'replay') { stopSound(); set({ tab: 'words' }); return true }
   if (S.tab === 'finish') { home(); return true }

@@ -1,7 +1,9 @@
 // A live connection to the relay for one room. It comes back by itself, waiting longer each time so a relay in trouble isn't crowded.
-declare const __RELAY__: string
+declare const __RELAY__: string, __SITE__: string
 /** Where the relay runs, from relay.json. Without an address there is no reading together. */
 export const RELAY = __RELAY__
+/** The website, where an invite leads whoever gets it. */
+export const SITE = __SITE__
 const PING = 40000, SLOW = 12000
 export interface Ends { /** what to say first, or nothing to stay away */ hi(): object | null; got(m: any): void; up(on: boolean): void; /** the relay said no, and why */ no(why: string): void }
 export class Line {

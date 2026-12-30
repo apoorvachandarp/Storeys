@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { addressOf, deviceLink, from64, inviteLink, keyOf, lock, lockUp, openUp, random, readInvite, to64, unlock } from './lock'
-import { askNow, cleanName, dayText, inOrder, named, opens, planOf, questionNo, readFeel, readHere, readNote, sameLine, sealed, splitPlace, placeOf, tintOf, TINTS, type Person, type Room, type Theirs } from './circle'
-import { sentenceAt } from './core'
+import { addressOf, deviceLink, from64, inviteLink, keyOf, lock, lockUp, newSelf, openUp, random, readInvite, to64, unlock, vouch, vouched } from './lock'
+import { apart, askNow, circles, cleanName, mate, paint, readAsk, readDays, together7, dayText, inOrder, named, opens, planOf, questionNo, readFeel, readHere, readNote, sameLine, sealed, splitPlace, placeOf, tintOf, TINTS, type Person, type Room, type Theirs } from './circle'
+import { dayKey, sentenceAt } from './core'
 
 const note = (o: Partial<Theirs> = {}): Theirs => ({ id: 'note-0001', by: 'maya-0001', book: 'b', section: 0, start: 100, end: 140, quote: 'q', before: '', after: '', kind: 'text', text: 't', state: 'done', at: 5, relived: 0, from: { section: 0, start: 100, end: 140, o: 0.1, c: [1000, 200] }, ...o })
 const person = (id: string, joined: number, o: Partial<Person> = {}): Person => ({ id, name: id, charm: 'cat', tz: 0, copy: null, joined, on: false, here: null, ...o })
@@ -58,3 +58,53 @@ describe('what arrives from another device', () => {
   it('has names on one plain line', () => { expect(cleanName('  Ma\nya\u202e  R ')).toBe('Ma ya R'); expect(cleanName('x'.repeat(90))).toHaveLength(24); expect(cleanName(7)).toBe('') })
 })
 it('sentences still work', () => { expect(sentenceAt('One. Two.', 5)).toEqual([5, 9]) })
+
+describe('friends', () => {
+  const pal = (id: string, made: number, keys: string[], o: Partial<Room> = {}) => room({ id, made, people: [person('me-000001', 1), person(`p-${id}`, 2, { keys })], ...o })
+  const ids = (l: Room[]) => circles(l).map((c) => c.map((r) => r.id).join(' '))
+  it('puts every book with the same friend on one street', () => {
+    expect(ids([pal('r1', 1, ['maya']), pal('r2', 2, ['sam']), pal('r3', 3, ['maya'])])).toEqual(['r1 r3', 'r2'])
+    // Asked for inside another book: that's enough, even before they've joined
+    expect(ids([pal('r1', 1, ['maya']), pal('r2', 2, [], { pal: 'r1', people: [person('me-000001', 1)] })])).toEqual(['r1 r2'])
+    // The first book is gone, but two others were asked for in it
+    expect(ids([pal('r2', 2, [], { pal: 'r1' }), pal('r3', 3, [], { pal: 'r1' })])).toEqual(['r2 r3'])
+    // A key that turns up in a third book joins two streets that looked different
+    expect(ids([pal('r1', 1, ['a']), pal('r2', 2, ['b']), pal('r3', 3, ['a', 'b'])])).toEqual(['r1 r2 r3'])
+  })
+  it('never mixes people up', () => {
+    expect(ids([pal('r1', 1, []), pal('r2', 2, [])])).toEqual(['r1', 'r2'])
+    expect(ids([pal('r1', 1, ['maya']), pal('club', 2, ['maya'], { who: 'few' }), pal('own', 3, [], { who: 'self' })])).toEqual(['r1'])
+    // Maya left, and Ben took the free place: it's Ben's book now
+    const swap = pal('r2', 2, [], { people: [person('me-000001', 1), person('m', 2, { keys: ['maya'], left: true }), person('b', 3, { keys: ['ben'] })] })
+    expect(ids([pal('r1', 1, ['maya']), swap])).toEqual(['r1', 'r2']); expect(mate(swap)?.id).toBe('b')
+  })
+  it('can be told that two are the same friend', () => expect(ids([pal('r1', 1, ['a']), pal('r2', 2, ['b'], { same: 'r1' }), pal('r3', 3, ['b'])])).toEqual(['r1 r2 r3']))
+  it('gives every friend a colour that stays', () => {
+    const [a, b, c] = [pal('r1', 1, ['a']), pal('r2', 2, ['b']), pal('r3', 3, ['a'])]; paint(circles([a, b, c])); expect([a, b, c].map((r) => r.tint)).toEqual([0, 1, 0]); expect(tintOf(b, 'p-r2')).toBe(TINTS[1])
+    // The first friend is gone: the second keeps theirs, and a new one gets the free colour
+    const d = pal('r4', 4, ['d']); paint(circles([b, d])); expect([b.tint, d.tint]).toEqual([1, 0])
+    const many = Array.from({ length: 9 }, (_, i) => pal(`m${i}`, i, [`k${i}`])); paint(circles(many)); expect(new Set(many.map((r) => r.tint)).size).toBe(7); expect(many.every((r) => r.tint! >= 0 && r.tint! < 7)).toBe(true)
+  })
+  it('proves who somebody is, for one room only', async () => {
+    const maya = await newSelf(), sig = await vouch(maya, 'room1|maya'); expect(maya.pub).toHaveLength(87)
+    expect(await vouched(maya.pub, sig, 'room1|maya')).toBe(true)
+    // Eve has seen Maya's key and signature, and can't use them in another book
+    expect(await vouched(maya.pub, sig, 'room2|eve')).toBe(false); expect(await vouched((await newSelf()).pub, sig, 'room1|maya')).toBe(false)
+    for (const x of [undefined, 5, '', 'x'.repeat(87)]) expect(await vouched(x, x, 'a')).toBe(false)
+  })
+  it('reads an ask for the next book, and nothing that only looks like one', () => {
+    const secret = random(16), id = `next-${random(16)}`, copy = { title: 'Alice', author: 'Lewis Carroll', chars: 100, words: 20 }
+    expect(readAsk(id, 'maya-0001', { secret, copy })).toEqual({ id: id.slice(5), by: 'maya-0001', secret, copy })
+    // Asked to make it a book club, with a name or without one
+    expect(readAsk(id, 'maya-0001', { secret, copy, club: ' Sunday readers ' })!.club).toBe('Sunday readers'); expect(readAsk(id, 'maya-0001', { secret, copy, club: '' })!.club).toBe(''); expect(readAsk(id, 'maya-0001', { secret, copy, club: 5 })!.club).toBeUndefined()
+    for (const x of [null, {}, { secret }, { copy }, { secret: 'short', copy }, { secret, copy: { title: 'x' } }]) expect(readAsk(id, 'm', x)).toBeNull()
+  })
+  it('lights a lamp for each day both of them read', () => {
+    const now = +new Date(2026, 11, 30, 23, 50), mine = ['2026-12-24', '2026-12-28', '2026-12-30'], theirs = ['2026-12-23', '2026-12-28', '2026-12-29', '2026-12-30']
+    expect(together7(mine, theirs, now, dayKey)).toEqual([false, false, false, false, true, false, true])
+    expect(readDays(['2026-12-28', 5, '<b>', '2026-1-3'])).toEqual(['2026-12-28', '2026-1-3']); expect(readDays('x')).toBeUndefined()
+  })
+  it('keeps ledges apart', () => {
+    expect(apart([10, 100], 30)).toEqual([10, 100]); expect(apart([50, 50, 50], 30)).toEqual([50, 80, 110]); expect(apart([90, 95], 30, 100)).toEqual([70, 100]); expect(apart([100, 20, 25], 20)).toEqual([100, 20, 40]); expect(apart([], 10)).toEqual([])
+  })
+})

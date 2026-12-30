@@ -6,6 +6,7 @@ export interface Book {
   color: number; status: 'want' | 'reading' | 'finished'; addedAt: number; openedAt: number; startedAt?: number; finishedAt?: number
   pos: number; start: number; lang: string; spans: Span[]
   /** The furthest place reached by reading. The windows up to here are lit. */ far: number
+  /** Where the reader was before starting afresh with a book club. It comes back when they leave. */ was?: Pick<Book, 'pos' | 'far' | 'spans' | 'status' | 'startedAt' | 'finishedAt'>
   /** Pages marked by hand. */ marks?: { at: number; text: string; made: number }[]
   /** Marks the file a converted book came from. */ print?: string
   /** Taken off the shelf, with its notes and progress kept. */ gone?: boolean
@@ -189,3 +190,5 @@ export function namesIn(text: string, max = 60): string[] {
   for (const [w] of text.matchAll(/(?<=[\p{Ll},;’'] )\p{Lu}\p{L}{2,}(?:[-’']\p{L}+)?/gu)) { const k = w.replace(/[’']s$/, ''); n.set(k, (n.get(k) ?? 0) + 1) }
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, max).map(([w]) => w)
 }
+/** What a recording really is, going by how it begins. Devices make different kinds, and a phone goes by the name of the file, which is always the same. */
+export const soundType = (b: Uint8Array) => { const is = (at: number, s: string) => [...s].every((c, i) => b[at + i] === c.charCodeAt(0)); return b[0] === 0x1a && b[1] === 0x45 ? 'audio/webm' : is(0, 'OggS') ? 'audio/ogg' : is(0, 'RIFF') ? 'audio/wav' : 'audio/mp4' }

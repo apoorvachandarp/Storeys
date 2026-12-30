@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact'
-import { S, T, count, fills, glow, pct, notesOf, play, winOfMoment } from '../app'
-import { PITCH, hoursText, leftText, type Book, type Moment } from '../core'
+import { S, T, count, fills, glow, offsetOf, pct, notesOf, play } from '../app'
+import { PITCH, hoursText, leftText, windowFill, windowOf, type Book, type Moment } from '../core'
+import { theirWindows } from '../together'
+import { artOf, type Dress } from '../charm'
 import { CHARMS, PAUSE, PLAY, pane } from '../theme'
 
 export const P = ({ d, size = 26, w = 3 }: { d: string; size?: number; w?: number }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width={w} stroke-linecap="round" stroke-linejoin="round"><path d={d} /></svg>
@@ -10,19 +12,21 @@ export const Icon = ({ label, d, on }: { label: string; d: string; on: () => voi
 export const Tool = ({ label, d, on, cls = '', style, pressed, open, keys }: { label: string; d?: string; on: () => void; cls?: string; style?: string; pressed?: boolean; open?: boolean; keys?: string }) => <button class={`tool ${cls}`} style={style} aria-pressed={pressed} aria-expanded={open} aria-keyshortcuts={keys} onClick={on}>{d && <P d={d} size={19} />}<span>{label}</span></button>
 export const Mic = ({ size = 32 }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
 export const Glyph = ({ d, size = 24 }: { d: string; size?: number }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d={d} /></svg>
-export const charmOf = (id = S.set.charm) => CHARMS.find((c) => c.id === id)!
-export function CharmArt({ id, size = 50, edge = '#fff', style = '' }: { id?: string; size?: number; edge?: string; style?: string }) {
-  const c = charmOf(id)
-  return <svg aria-hidden="true" width={size} height={size} viewBox="-3 -3 54 54" style={`display:block;overflow:visible;${style}`}><path d={c.paths.map((p) => p[0]).join('')} fill={edge} stroke={edge} stroke-width="5" stroke-linejoin="round" />{c.paths.map(([d, f]) => <path d={d} fill={f} />)}</svg>
+export const charmOf = (id = S.set.charm) => CHARMS.find((c) => c.id === id) ?? CHARMS[0]!
+/** A charm with a white edge, like a sticker. Without a name it's the reader's own, in the colours they chose. `of` is somebody else's. */
+export function CharmArt({ id, look, of, size = 50, edge = '#fff', style = '' }: { id?: string; look?: Dress; of?: { charm: string; look?: Dress }; size?: number; edge?: string; style?: string }) {
+  const art = of ? artOf(of.charm, of.look) : id ? artOf(id, look) : artOf(S.set.charm, S.set.looks[S.set.charm])
+  return <svg aria-hidden="true" width={size} height={size} viewBox="-3 -3 54 54" style={`display:block;overflow:visible;${style}`}><path d={art.map((p) => p[0]).join('')} fill={edge} stroke={edge} stroke-width="5" stroke-linejoin="round" />{art.map(([d, f]) => <path d={d} fill={f} />)}</svg>
 }
-export interface Shape { n: number; rows: number; done: number; dark: string; lit: string; pink: string; fresh: string; part: string; all: string }
-export function shape(b: Book): Shape {
-  const n = count(b), rows = n / 3, full = fills(b), on = full.map((f) => f >= 1), pinks = new Set(notesOf(b.id).map(winOfMoment)), just = S.justLit?.id === b.id ? S.justLit.from : Infinity
-  const o = { n, rows, done: on.filter(Boolean).length, dark: '', lit: '', pink: '', fresh: '', part: '', all: '' }; let seen = 0
-  for (let w = 0; w < n; w++) { const d = pane(w, rows), k = pinks.has(w) ? 'pink' : on[w] ? (seen >= just ? 'fresh' : 'lit') : 'dark'; if (on[w]) seen++; o[k] += d; o.all += d; const g = glow(b, full[w]!); if (k === 'dark' && g) { const h = 14 * g; o.part += `M${12 + (w % 3) * PITCH} ${((rows - 1 - Math.floor(w / 3)) * PITCH + 14 - h).toFixed(1)}h14v${h.toFixed(1)}h-14z` } }
+export interface Shape { n: number; rows: number; done: number; dark: string; lit: string; pink: string; fresh: string; part: string; all: string; /** notes by friends, in their colour */ theirs: [d: string, tint: string][]; /** notes that wait for their page */ mail: [d: string, tint: string][] }
+/** `cols` and `n` are for a building that's wider than usual, or has more windows. */
+export function shape(b: Book, cols = 3, n = count(b)): Shape {
+  const rows = n / cols, full = n === count(b) ? fills(b) : b.status === 'finished' ? Array<number>(n).fill(1) : windowFill(b.far, b.chars, n), on = full.map((f) => f >= 1), pinks = new Set(notesOf(b.id).map((m) => windowOf(offsetOf(m), b.chars, n))), by = theirWindows(b, n), just = S.justLit?.id === b.id ? S.justLit.from : Infinity
+  const o: Shape = { n, rows, done: on.filter(Boolean).length, dark: '', lit: '', pink: '', fresh: '', part: '', all: '', theirs: [], mail: [] }; let seen = 0
+  for (let w = 0; w < n; w++) { const d = pane(w, rows, cols), x = by.get(w), k = pinks.has(w) ? 'pink' : on[w] ? (seen >= just ? 'fresh' : 'lit') : 'dark'; if (on[w]) seen++; o.all += d; if (x && !x.shut && k !== 'pink') { o.theirs.push([d, x.tint]); continue } o[k] += d; if (x?.shut && k === 'dark') o.mail.push([`${d}m0 2l6 5 6-5`, x.tint]); const g = glow(b, full[w]!); if (k === 'dark' && g) { const h = 14 * g; o.part += `M${12 + (w % cols) * PITCH} ${((rows - 1 - Math.floor(w / cols)) * PITCH + 14 - h).toFixed(1)}h14v${h.toFixed(1)}h-14z` } }
   return o
 }
-export const Panes = ({ s }: { s: Shape }) => <g stroke-width="2" stroke-linejoin="round"><path d={s.dark} fill="#fff" stroke="#fff" opacity=".16" />{s.part && <path d={s.part} fill="#FFE79A" />}<path d={s.lit} fill="#FFE79A" stroke="#FFE79A" /><path d={s.pink} fill="#FF5470" stroke="#FF5470" />{s.fresh && <path d={s.fresh} fill="#FFE79A" stroke="#FFE79A" style="animation:lit 1.6s ease-out" />}</g>
+export const Panes = ({ s }: { s: Shape }) => <g stroke-width="2" stroke-linejoin="round"><path d={s.dark} fill="#fff" stroke="#fff" opacity=".16" />{s.part && <path d={s.part} fill="#FFE79A" />}<path d={s.lit} fill="#FFE79A" stroke="#FFE79A" /><path d={s.pink} fill="#FF5470" stroke="#FF5470" />{s.theirs.map(([d, c]) => <path d={d} fill={c} stroke={c} />)}{s.mail.map(([d, c]) => <path data-mail d={d} fill="none" stroke={c} />)}{s.fresh && <path d={s.fresh} fill="#FFE79A" stroke="#FFE79A" style="animation:lit 1.6s ease-out" />}</g>
 export const note = (b: Book) => { const s = shape(b); return b.status === 'want' ? `${s.n} windows, ${hoursText(b.words)}` : s.done === s.n ? `All ${s.n} windows lit` : `${pct(b)}% read, ${leftText(((b.chars - b.pos) * b.words) / b.chars).replace('Under', 'under')} left` }
 export const readName = (b: Book) => (b.status === 'want' ? 'Start' : b.status === 'finished' ? 'Read again' : 'Keep reading')
 export function Sun({ down = 0, w = S.W }) {

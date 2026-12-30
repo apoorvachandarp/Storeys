@@ -1,6 +1,7 @@
 // Recording and turning speech into words. The device does both itself; no recording is ever sent anywhere.
 // The iPhone app has its own recorder and Apple's speech to text. Everywhere else the browser records and Whisper listens.
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+import { soundType } from './core'
 import { TOUCH, isAndroid, isDesk, isIOS, isPhone, shell, store } from './store'
 
 interface VoicePlugin {
@@ -25,6 +26,8 @@ export async function stayAwake(on: boolean) {
   if ((!lock || lock.released) && !document.hidden) lock = (await navigator.wakeLock?.request('screen')) ?? null
 }
 export const audioName = (id: string) => `audio/${id}.m4a`
+/** A recording to play or to send, with its real kind instead of the one its name suggests. */
+export async function recording(id: string) { const f = await store.getFile(audioName(id)); return new Blob([f], { type: soundType(new Uint8Array(await f.slice(0, 12).arrayBuffer())) }) }
 
 type On = { level(l: number, s: number): void; interrupted(x: { id: string; seconds: number }): void }
 let on: On = { level() {}, interrupted() {} }

@@ -17,7 +17,7 @@ export function Page() {
   const el = useRef<HTMLDivElement>(null), b = cur()
   useEffect(() => { const at = el.current; void mountReader(at); return () => { void mountReader(null, at) } }, [])
   if (!b) return null
-  const t = T(), wall = t.b[b.color]!, i = themeOf(), [, bg, ink] = THEMES[i]!, f = S.set.frame, n = count(b), ms = S.set.notes ? notesOf(b.id) : [], at = S.page?.start ?? b.pos, now = windowOf(at, b.chars, n), ch = b.chapters[chapterAt(b.chapters, Math.max(at, (S.page?.end ?? at) - 1))]!
+  const t = T(), wall = t.b[b.color]!, i = themeOf(), [, bg, ink] = THEMES[i]!, f = S.set.frame, n = count(b), at = S.page?.start ?? b.pos, now = windowOf(at, b.chars, n), ch = b.chapters[chapterAt(b.chapters, Math.max(at, (S.page?.end ?? at) - 1))]!
   const big = desk(), top = big ? S.T + BAR : f ? S.T + 34 : S.T, high = big ? 62 + S.B : f ? 52 + Math.max(10, S.B) : 30 + Math.max(10, S.B), sill = big || f ? high : 0, side = f ? 10 : 0, foot = f ? 34 : big ? 14 : high, chapter = b.chapters.length < 2 || at < b.chapters[0]!.offset ? '' : chapterName(ch.label)
   const c = chapterAt(b.chapters, at), stop = b.chapters.length > 1 ? b.chapters[c + 1]?.offset ?? b.chars : b.chars, left = `${leftText(((stop - at) * b.words) / b.chars)} left in ${b.chapters.length > 1 ? 'this chapter' : 'this book'}`
   return <div class="fill" data-page style={`background:${f ? wall : bg};color:${ink};touch-action:none`}>
