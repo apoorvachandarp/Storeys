@@ -9,7 +9,8 @@ import { merge, notesText, pack, sendBackup, sendNotes, unpack } from './backup'
 import { CHARMS, THEMES, TIMES, isDark, CLASSICS, LINES, QUESTIONS } from './theme'
 import { artOf, someDog, type Dress } from './charm'
 import { audioName, define, recording, speechToFetch, stayAwake, voice } from './voice'
-import { APPLE, CAN_LINK, DEVICE, HOMESCREEN, LinkError, TOUCH, isAndroid, isIOS, isPhone, links, openedFile, shell, store, type Edges, type Handle } from './store'
+import { steady } from './home'
+import { APPLE, CAN_LINK, DEVICE, HOMESCREEN, LinkError, TOUCH, isAndroid, isIOS, isPhone, links, openedFile, shell, store, type Edges, type Handle, blursTop } from './store'
 import { meaning, type Meaning } from './dict'
 import { around } from './around'
 import * as together from './together'
@@ -113,15 +114,17 @@ const buzz = () => { if (isPhone) void Haptics.impact({ style: ImpactStyle.Light
 
 export async function start() {
   const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;padding:max(env(safe-area-inset-top,0px),var(--edge-t,0px)) 0 max(env(safe-area-inset-bottom,0px),var(--edge-b,0px))'; document.body.append(probe)
-  // A tablet's clock is on the left, right above the titles, so it gets a little more room
-  const under = (t: number) => (t && innerWidth >= 700 ? Math.max(t, 34) : t)
+  // A tablet's clock is on the left, right above the titles, so it gets a little more room. Titles also stay clear of the blur under the clock
+  const under = (t: number) => (t && innerWidth >= 700 ? Math.max(t, 34) : t) + (t && blursTop() ? 18 : 0)
   const fit = () => { document.documentElement.classList.toggle('wide', innerWidth >= WIDE); const c = getComputedStyle(probe)
     // The keyboard makes an Android window shorter. On a tablet that mustn't change the page behind what's being typed, so the app keeps its height and the keyboard covers its lower part.
-    // From an iPhone's Home Screen the window can be measured without the part under the clock, which would leave an empty strip at the bottom
-    const short = screen.height - innerHeight, all = APPLE && HOMESCREEN && innerWidth === screen.width && short > 0 && short <= 70 ? screen.height : innerHeight
-    const held = desk() && innerWidth === S.W && all < S.H && (S.editing || !!document.activeElement?.matches('input,textarea')); document.getElementById('app')!.style.height = held ? `${S.H}px` : all !== innerHeight ? `${all}px` : ''; set({ W: innerWidth, H: held ? S.H : all, V: Math.min(all, visualViewport?.height ?? all), T: under(parseFloat(c.paddingTop) || 0), B: held ? S.B : parseFloat(c.paddingBottom) || 0 }); if (desk() && S.panel === 'controls') set({ panel: 'quiet', win: null }) }
+    // From an iPhone's Home Screen the page is laid out without the part under the clock, which would leave an empty strip at the bottom. So there the app is always given the whole screen's height.
+    // It mustn't be taken back when the window then says it's taller: that's only because of this height, and the two would keep changing each other. On a phone the keyboard doesn't change it either.
+    const whole = !APPLE || !HOMESCREEN ? 0 : innerWidth === screen.width ? screen.height : innerWidth === screen.height ? screen.width : 0, fills = whole > 0 && (screen.width < 600 || whole - innerHeight <= 70), all = fills ? whole : innerHeight
+    const held = desk() && innerWidth === S.W && all < S.H && (S.editing || !!document.activeElement?.matches('input,textarea')); document.getElementById('app')!.style.height = held ? `${S.H}px` : fills ? `${all}px` : ''; set({ W: innerWidth, H: held ? S.H : all, V: Math.min(all, visualViewport?.height ?? all), T: under(parseFloat(c.paddingTop) || 0), B: held ? S.B : parseFloat(c.paddingBottom) || 0 }); if (desk() && S.panel === 'controls') set({ panel: 'quiet', win: null }) }
   if (isAndroid) { const put = (e: Edges) => { const s = document.documentElement.style; s.setProperty('--edge-t', `${e.top}px`); s.setProperty('--edge-b', `${e.bottom}px`) }; void shell.addListener('edges', put); void shell.edges().then(put) }
   // The phone reports its safe edges a moment after the page loads, so watch the probe itself
+  if (APPLE && HOMESCREEN) steady()
   addEventListener('resize', fit); visualViewport?.addEventListener('resize', fit); new ResizeObserver(fit).observe(probe, { box: 'border-box' }); fit()
   let json: string | null = null
   try { json = await store.load() } catch (e) { console.error(e) }
@@ -145,6 +148,21 @@ export async function start() {
   const hide = () => { if (document.hidden) { credit(); void save(true) } else { active = Date.now(); mark = Date.now(); set({ time: skyAt(Date.now()) }); bars() } }
   document.addEventListener('visibilitychange', hide)
   if (isPhone) { void Phone.addListener('pause', () => { void save(true) }); void Phone.addListener('appUrlOpen', ({ url }) => { void opened(url) }); void Phone.getLaunchUrl().then((x) => { if (x?.url) void opened(x.url) }) }
+}
+let soon = 0, later = 0, tinted = ''
+/** From an iPhone's Home Screen, iOS paints the band behind the clock in the page's own colour. So that has to be whatever is at the top of the screen, or there's a dark band above a light sky. */
+export function tint() { if (APPLE && HOMESCREEN && !soon) soon = window.setTimeout(() => paint(), 60) }
+function paint(again = false) {
+  if (!again) soon = 0; let left = 1; const mix = [0, 0, 0]
+  for (const e of document.elementsFromPoint(innerWidth / 2, 1)) {
+    if (e === document.body || e === document.documentElement) break
+    const s = getComputedStyle(e), c = (s.backgroundImage.match(/gradient\([^r]*(rgba?\([^)]*\))/)?.[1] ?? s.backgroundColor).match(/[\d.]+/g)?.map(Number); if (!c || c.length < 3) continue
+    const a = c[3] ?? 1; for (let i = 0; i < 3; i++) mix[i]! += c[i]! * a * left; left *= 1 - a; if (left < 0.02) break
+  }
+  const [r, g, b] = mix.map((x) => Math.round(x / (1 - left))), now = `${r} ${g} ${b}`; if (left > 0.5 || (now === tinted && !again)) return
+  // Once more a little later: the sky may still have been changing, and iOS sometimes misses the first change. The first time it's a hair different, so that it is a change
+  const same = now === tinted; tinted = now; document.documentElement.style.background = document.body.style.background = again && same ? `rgb(${now})` : `rgb(${r} ${g} ${b! ^ 1})`
+  clearTimeout(later); if (!again || !same) later = window.setTimeout(paint, 500, true)
 }
 export function bars() {
   if (!isPhone) return

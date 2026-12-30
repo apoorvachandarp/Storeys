@@ -110,6 +110,8 @@ export const CAN_LINK = !isPhone && !isDesk && !TOUCH && 'showOpenFilePicker' in
 export const APPLE = !isPhone && (/iPhone|iPad/.test(about) || (/Macintosh/.test(about) && navigator.maxTouchPoints > 1))
 /** Opened from the Home Screen or the Dock, with the whole screen to itself. */
 export const HOMESCREEN = !isPhone && !isDesk && (matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true)
+/** iOS 26 and later, from the Home Screen: the clock picks black or white by itself, and what's right under it is blurred. */
+export const blursTop = () => APPLE && HOMESCREEN && CSS.supports('anchor-name', '--a')
 /** Safari, and every browser on an iPhone or iPad, clears a website that hasn't been opened for a week of browsing. One on the Home Screen or in the Dock is left alone, but starts with its own empty library. */
 export const FRAGILE = !isPhone && !isDesk && /AppleWebKit/.test(about) && !/Chrome|Chromium|Android/.test(about) && !HOMESCREEN
 export const KEEPER = TOUCH ? 'tap Share, then Add to Home Screen' : 'choose File, then Add to Dock'

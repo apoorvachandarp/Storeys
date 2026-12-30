@@ -42,6 +42,8 @@
 
 ### Fixed
 
+- **The website on an iPhone's or iPad's Home Screen no longer jumps.** The page and iOS kept changing each other's height, so the lower part moved up and down all the time and the charm left the roof.
+- On the Home Screen, the page also stays where it is when the keyboard opens, and titles aren't dark or blurred under the clock.
 - Changing your charm wasn't told to the people you read with until something else changed.
 - The Library was a blank page for someone who joined a book before adding any of their own.
 - In an invite, a tap on **Read together** could get lost if something on the page changed at that moment.
