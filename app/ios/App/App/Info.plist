@@ -47,7 +47,7 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>To record what you’re thinking about a page. Recordings stay on this device.</string>
+	<string>To record what you’re thinking about a page. Recordings stay on this device, unless you share one with a friend.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>To turn what you say into words you can search. This happens on this device.</string>
 	<key>CFBundleDocumentTypes</key>

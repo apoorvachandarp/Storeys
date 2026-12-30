@@ -8,6 +8,7 @@ const ROOT = join(__dirname, 'app'), HOME = 'app://storeys/index.html'
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', wasm: 'application/wasm', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', woff: 'font/woff', epub: 'application/epub+zip' }
 // Its own address, so books and notes are kept like on a website, and so nothing on the computer can be read through it
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }])
+const RELAY = (() => { try { const { url } = JSON.parse(readFileSync(join(ROOT, 'relay.json'), 'utf8')); return url ? [`${url}/r/`, `${url.replace(/^http/, 'ws')}/r/`] : [] } catch { return [] } })()
 if (process.env.STOREYS_DATA) app.setPath('userData', process.env.STOREYS_DATA) // for tests
 
 let win = null, waiting = [], listening = false
@@ -47,8 +48,8 @@ else {
     const may = new Set(['media', 'screen-wake-lock', 'clipboard-sanitized-write', 'fullscreen', 'persistent-storage']), mine = (from) => String(from ?? '').startsWith('app://storeys')
     session.defaultSession.setPermissionRequestHandler((w, what, done, d) => done(may.has(what) && mine(d.requestingUrl) && !(d.mediaTypes ?? []).includes('video')))
     session.defaultSession.setPermissionCheckHandler((w, what, from) => may.has(what) && mine(from))
-    // The app never needs the internet, so nothing gets through, whatever a book contains
-    session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(app|blob|data|devtools):/.test(d.url) }))
+    // Only the relay for reading together gets through, and nothing else, whatever a book contains
+    session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(app|blob|data|devtools):/.test(d.url) && !RELAY.some((r) => d.url.startsWith(r)) }))
     open()
     app.on('activate', () => { if (!win) open() })
   })

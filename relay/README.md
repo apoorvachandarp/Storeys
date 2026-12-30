@@ -12,9 +12,9 @@ npm run deploy         # prints the address, such as https://storeys-relay.<you>
 
 Then:
 
-1. Put the address in `app/relay.json`. While it's empty, the website has no Together tab.
-2. If your website isn't at `https://apoorvachandarp.github.io`, change `ALLOW` in `wrangler.jsonc` and deploy again.
-3. Build the website with `npm run web` in `app/`.
+1. Put its address in `app/relay.json` as `url`, and the address of your website as `site`. Invites made in the apps lead there. While `url` is empty, no version has a Friends page.
+2. `ALLOW` in `wrangler.jsonc` lists who may use the relay: the website first, then the iPhone, Android and Windows apps. If your website isn't at `https://apoorvachandarp.github.io`, change that part and deploy again.
+3. Build the website and the apps again. The address is built into each of them.
 
 | Command | What it does |
 |---|---|

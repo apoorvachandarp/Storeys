@@ -12,8 +12,8 @@
     { "name": "ASKS", "namespace_id": "2001", "simple": { "limit": 240, "period": 60 } },
     { "name": "MAKES", "namespace_id": "2002", "simple": { "limit": 12, "period": 60 } }
   ],
-  // The website that may use this relay
-  "vars": { "ALLOW": "https://apoorvachandarp.github.io" },
+  // Who may use this relay: the website, then the iPhone, Android and Windows apps, whose pages have addresses of their own
+  "vars": { "ALLOW": "https://apoorvachandarp.github.io,capacitor://localhost,https://localhost,app://storeys" },
   // Addresses and notes are nobody's business, so nothing is logged
   "observability": { "enabled": false }
 }

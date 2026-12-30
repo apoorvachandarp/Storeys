@@ -56,7 +56,8 @@
 
     <!-- Permissions -->
 
-    <!-- There is no INTERNET permission on purpose: books, notes and recordings can't leave the phone. -->
+    <!-- For reading together. The page's own rules allow one address, the relay, and what goes there is locked first. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />

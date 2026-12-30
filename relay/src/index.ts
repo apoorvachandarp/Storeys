@@ -10,7 +10,7 @@ const QUIET = 120 * 864e5, PART = 1_000_000, BATCH = 100
 const ID = /^[A-Za-z0-9_-]{8,80}$/, LOCKED = /^[ab]\.[A-Za-z0-9_-]+$/
 
 // ---- the front door
-const allowed = (origin: string | null, env: Env) => !!origin && (env.ALLOW.split(',').includes(origin) || (env.ALLOW === 'local' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)))
+const allowed = (origin: string | null, env: Env, list = env.ALLOW.split(',')) => !!origin && (list.includes(origin) || (list.includes('local') && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)))
 const cors = (origin: string) => ({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET, PUT', 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' })
 export default {
   async fetch(q: Request, env: Env): Promise<Response> {
