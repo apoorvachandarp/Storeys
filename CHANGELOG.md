@@ -1,8 +1,67 @@
 # What's new
 
+## 2.1.0
+
+**Every friend has a street, every reader has a dog of their own, and all four versions are the same again.** The iPhone, Android and Windows apps go straight from 1.2.0 to 2.1.0, so they also get everything from 2.0.0 below.
+
+### New
+
+**Reading with friends**
+
+- **A Friends page that looks like the rest of Storeys.** It replaces Together. Everyone you read with is at a window along the top, under the sky of the place they're in. A lit window means they're reading now.
+- **A street for each friend,** with up to five books and the rest one tap away. Your charm is on the roof, and they stand on a ledge at the floor they've reached. The windows are your own reading and notes.
+- **Another book with one tap.** Choose **Share a book** and pick the next one from your Library. They join without a link.
+- **A noticeboard** for new notes, questions and meeting places. On a computer it stands on the pavement.
+- **Their notes as windows.** A window in a friend's colour is a note you can open. An envelope is one that waits further on.
+- **Book clubs** have a name. One book, up to eight people, in the same building as in your Library.
+- **Start afresh** with a book club: begin on the first page with everyone, and get your earlier place back when you leave.
+- **Make it a book club:** a book you share with one friend can go on to a club. Your friend is asked first. Notes you two shared go along, notes just for you stay with you, and each of you can carry on or start afresh. It can't be undone.
+- **You and your friend:** both your charms are in the corner. That's where you see how many days you both read this week, hide your place, pause, or end it. **Stop sharing** is beside the book you've chosen. Your books, progress and notes stay in your Library.
+- **The same person is recognised** in all your books, and keeps one colour everywhere.
+
+**Charms**
+
+- **A dog of your own.** The first charm is still a dog, but its build, ears, tail, markings, colours and neckwear are left to chance. If you already had the dog, you get a new one too.
+- **Dress your charm.** Tap it on your street. Every part of every charm has its own colour, from sixteen swatches or mixed by you. The dog's shape can change as well. There's **Surprise me**, **Undo** and **Usual colours**.
+- **Your friends see it** the way you made it, everywhere your charm appears.
+
+**iPhone, iPad, Android and Windows**
+
+- **Reading together is in the apps,** with friends on any version.
+- Invites made in an app lead to the website, so whoever gets one can start right away. On the website, **Use it in the Storeys app instead** copies an invite for the app.
+
+### Changed
+
+- **Books are added and deleted only in the Library.** Friends is for choosing which of them you share.
+- You choose a book by its building, not from a list.
+- Tapping your charm opens its box. The whole collection is one tap further, under **All charms**.
+- Reading on your other device is now in a book's details in the Library.
+- The question for both of you opens on its own.
+- An invite is either for a friend or for a book club, so there's one choice fewer.
+- **The Android app now asks for permission to use the internet,** and the Windows app lets one address through. Both are only for the relay, and only if you share a book.
+
+### Fixed
+
+- Changing your charm wasn't told to the people you read with until something else changed.
+- The Library was a blank page for someone who joined a book before adding any of their own.
+- In an invite, a tap on **Read together** could get lost if something on the page changed at that moment.
+- With more than twelve shared books, one that had just been opened might not connect until you came back to the page.
+
+### Good to know
+
+- Books you already share stay shared. Until your friend has the new version too, they may be listed twice. Storeys then asks whether it's the same person.
+- A friend who still has 2.0 is shown with the usual dog.
+
+### For developers
+
+- New in `app/src/`: `charm.ts`, `ui/charms.tsx`, `ui/friends.tsx` and `ui/tower.tsx`.
+- The page's rules now carry the relay's address in every version. It's added while building, in `vite.config.ts`.
+- The relay lets the three apps in as well. The change is one line in `relay/wrangler.jsonc`, and has to be deployed before the apps can connect. An ask for the next book travels as a locked event inside a book that's already shared.
+- Why it works this way is in [`docs/design/reading-together.md`](docs/design/reading-together.md#friends-and-the-library-you-share).
+
 ## 2.0.0, website only, 30 December 2026
 
-**Read a book together.** Two people, or a group of up to eight, each read their own copy at their own pace, and leave each other notes and recordings on the lines they're about. It's free and needs no account. The iPhone, Android and Windows apps stay at 1.2.0 for now.
+**Read a book together.** Two people, or a group of up to eight, each read their own copy at their own pace, and leave each other notes and recordings on the lines they're about. It's free and needs no account. The iPhone, Android and Windows apps got this with 2.1.0.
 
 ### New
 

@@ -6,9 +6,9 @@
 
 **[Open Storeys in your browser](https://apoorvachandarp.github.io/Storeys/)**
 
-> **New in version 2.0:** [read a book together](#8-read-together). See [what's new](CHANGELOG.md).
+> **New in version 2.1:** [a street for every friend](#8-read-with-friends), on every device, and [a dog of your own](#charms) that you can dress. See [what's new](CHANGELOG.md).
 >
-> **Status:** early development. The website is ready to use and is at version 2.0. The iPhone, Android and Windows apps are at 1.2, so they don't have reading together yet. They aren't in any app store, so for now you build them yourself. All four share the same code and design.
+> **Status:** early development. The website is ready to use. The iPhone, Android and Windows apps aren't in any app store, so for now you build them yourself. All four share the same version, code, features and design, and you can read together from any of them.
 
 **Contents:** [Why Storeys](#why-storeys) · [Screenshots](#screenshots) · [How to use it](#how-to-use-it) · [Charms](#charms) · [Privacy](#privacy) · [Install](#install) · [Limits](#limits) · [For developers](#for-developers) · [Credits](#credits) · [Licence](#licence)
 
@@ -20,6 +20,7 @@
 - **Find a book by something you said.** Recordings are turned into words on your own device, and you can search them.
 - **Read with someone.** Leave each other notes and recordings on the lines they're about. A note stays closed until the other one gets there.
 - **Play without pressure.** Reading unlocks 16 small companions. There are no adverts, no purchases and no warnings about missed days.
+- **Look like yourself.** Everyone's first dog is different, and you can change the colour of every part of every charm.
 - **Read in peace.** Statistics have their own tab and never appear on the page.
 - **Keep it to yourself.** There is no account, and your books are never uploaded. Notes only leave your device if you share them, and then only the people you read with can open them.
 
@@ -33,9 +34,13 @@ These show the website, with the four included classics and made-up example note
 | **Windows** | **Journey** | **Charms** |
 | <img src="docs/screenshots/windows.png" width="240" alt="All the windows of a book, with one selected and its two notes listed"> | <img src="docs/screenshots/journey.png" width="240" alt="A week of reading shown as seven buildings"> | <img src="docs/screenshots/charms.png" width="240" alt="The collection of charms, some still locked"> |
 
-Reading together, in the evening for one and at night for the other:
+Reading with friends:
 
-<img src="docs/screenshots/together.png" width="200" alt="The Together page: two towers under two skies, with a question for both"> <img src="docs/screenshots/together-note.png" width="200" alt="Maya's note hanging from its line, and Maya's cat further along the progress bar"> <img src="docs/screenshots/computer-together.png" width="410" alt="The Together page on a computer">
+| Friends outside your buildings | Your street with Maya | Noor asks for a book | A book club |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/library-friends.png" width="190" alt="The Library with five books. Friends' charms stand on ledges beside the buildings."> | <img src="docs/screenshots/friends.png" width="190" alt="The Friends page: Maya, Noor and a book club at their windows, and the two books shared with Maya below"> | <img src="docs/screenshots/together.png" width="190" alt="The street shared with Noor, who would like to read Emma with you: Join, or Not now"> | <img src="docs/screenshots/book-club.png" width="190" alt="One building with four readers standing on ledges at different floors, and a flag where they'll meet"> |
+
+<img src="docs/screenshots/together-note.png" width="190" alt="Maya's note hanging from its line, and Maya's cat further along the progress bar"> <img src="docs/screenshots/computer-together.png" width="620" alt="The Friends page on a computer: everyone at their window along the top, the street shared with Maya, and a noticeboard on the pavement">
 
 On a computer or tablet, your street, moments and week share one screen, and the controls are around the page:
 
@@ -159,32 +164,55 @@ Open the controls, then **Appearance** (on a computer or tablet, it's above the 
 - **Type:** ten choices, including Atkinson Hyperlegible and OpenDyslexic, plus size, spacing and bold.
 - **Layout:** alignment, margins, paragraphs, hyphens and how pages turn (slide, paper fold or instant).
 
-### 8. Read together
+### 8. Read with friends
 
-This is on the website only, for now.
+1. Open **Friends**. On a computer or tablet, it's at the top of the Library.
+2. Choose **Invite**, then **One friend**. Pick a book from your Library and send the link. It's for one person.
+3. They open the link and type their name. A free classic comes into their Library by itself. For any other book, they need their own copy.
 
-1. Open **Together**. On a computer or tablet, it's **Read together** at the top of the Library.
-2. Choose **Invite someone** and pick a book. Then send the link to **Someone** or to **Friends** (up to seven).
-3. They open the link and type their name. A free classic is added by itself. For any other book, they need their own copy.
+**Your Library is yours.** It's the only place where you add or delete books, and your progress lives there. In **Friends** you only choose which of those books you share, and with whom.
+
+**It works from every version.** You can be on an iPhone while your friend uses the website, Android or Windows. An invite always opens on the website. To use it in the app, choose **Use it in the Storeys app instead** there, then open **Friends** in the app and choose **I have an invite**.
+
+**Everyone you read with is at a window along the top.** A window shows the time of day where they are, and is lit while they're reading. Choose one to see the street you share: up to five books, your charm on the one you've chosen, and the rest under **All books**. For the next book, choose **Share a book** and pick one from your Library. Your friend joins with one tap, without a link.
+
+**The building is yours, and friends stand outside it.** The windows show your own reading and notes, and your charm is on the roof. A friend's charm stands on a ledge at the floor they've reached. A window in their colour is a note they left you, and an envelope is one that waits further on.
+
+**A book club** is one book for up to eight people. Choose **Invite**, then **A book club**. Give it a name and send its link to everyone. If you've already begun the book, turn on **Start afresh** to begin on the first page with the others. Your earlier place comes back when you leave the club.
+
+**A book you share with a friend can become a club too.** Choose the book, then **Make it a book club**. Your friend is asked first, because their notes go along. After a yes, the book moves from your shared library to the club, and you can invite up to six more people. This can't be undone.
+
+- Notes and answers you two shared open for everyone, each when they get to its page.
+- Notes just for you stay just for you.
+- Each of you can carry on or start afresh.
+- You stay friends, with your shared library for the next book.
 
 | To do this | Do this |
 |---|---|
 | Share a note, or keep it private | Choose **Share with …** or **Just for me** when you make it. You can change it later under **More**. |
 | Answer a note | Tap it on its line, then **Reply** or **React** |
-| See new notes on pages you've passed | **Together**, then **New notes on pages you've read** |
+| See new notes on pages you've passed | **Friends**, choose the friend, then the green note on the noticeboard |
 | Give a book as a gift | Turn on **Make it a gift** when you invite someone. Your notes wait along the way. |
-| Agree on a place to meet | **Together**, then **Meet somewhere in the book** |
-| Read the same book on your phone and computer | Invite **My devices**, or choose **Read this on my other device too** under **Sharing** |
-| Hide their notes, hide your place, pause or stop | **Together**, then **Sharing** |
-| Keep everything after the last page | **Together**, then **Keep it as a file** |
+| Agree on a place to meet | **Meet somewhere in the book**, on the noticeboard |
+| Read the same book on your phone and computer | Open the book's details in the Library, then **Read on my other device** |
+| Hide their notes, hide your place or pause | The button with both your charms, in the top right corner |
+| Stop sharing one book | Choose the book, then **Stop sharing** |
+| End it with a friend | The button with both your charms, then **End it**. Your shared library goes. Your books, progress and notes stay in your own. |
+| Let more people read a book you share | Choose the book, then **Make it a book club** |
+| Leave a book club | **Leave the club**, next to the book |
+| Keep everything after the last page | **Keep it as a file**, in your shared library |
 
 A note further on in the book stays closed, so nothing is given away. You only see that it's waiting. Once you've both finished, you hear each other's last words.
 
-**On an iPhone or iPad,** add Storeys to your Home Screen first. An invite opens in the browser, so copy it there, then open Storeys from the Home Screen and choose **I have an invite**.
+**On an iPhone or iPad without the app,** add Storeys to your Home Screen first. An invite opens in the browser, so copy it there, then open Storeys from the Home Screen and choose **I have an invite**.
 
 ## Charms
 
-A charm sits on your building and walks along the progress bar as you read. Tap it on the street to see the collection.
+A charm sits on your building and walks along the progress bar as you read. Everyone starts with a dog, and no two are alike: build, ears, tail, markings, colours and what it wears round its neck are all left to chance.
+
+<img src="docs/screenshots/dress-charm.png" width="200" alt="The dog in the box where you change it, with a colour for each part and a row of swatches"> <img src="docs/screenshots/computer-dress.png" width="480" alt="The same on a computer, with the shape of the dog's ears, tail and markings">
+
+**Tap your charm on the street to dress it.** Choose a part, then a colour, or mix your own. You can change the dog's shape too, or let **Surprise me** decide. It works for every charm you've unlocked, and your friends see it the way you made it. **All charms** shows the whole collection.
 
 | Charm | How to unlock it |
 |---|---|
@@ -201,7 +229,7 @@ A charm sits on your building and walks along the progress bar as you read. Tap 
 | Hedgehog | Read on 100 different days |
 | Ghost | Go back to a book after a month away |
 | Robot | Relive 10 old moments |
-| Lovebirds | Finish a book with someone (website only for now) |
+| Lovebirds | Finish a book with someone |
 | Balloon | Read for 200 hours |
 | Whale | Light 1,000 windows |
 
@@ -212,9 +240,10 @@ A charm sits on your building and walks along the progress bar as you read. Tap 
 - **Reading together:** notes you share, your name and your place in the book are locked on your device and pass through a small relay. Only the people you read with have the key, which is part of the invite link. The relay sees random names, sizes and times, and internet addresses, as every website does. It keeps no logs, and deletes a shared book after 120 days without use. Notes you keep for yourself never leave your device, unless you connect your own devices, and then only they can open them.
 - Speech is turned into words on your device, and the dictionary works offline too.
 - **iPhone and iPad:** Apple's own speech recognition does the listening, and may download its own language files the first time.
-- **Android:** the app doesn't have permission to use the internet at all. Your books are also left out of Google's cloud backup.
-- **Windows:** the app blocks every internet address.
-- **Website:** the pages, speech files and dictionary come from the website itself. Apart from what you share when reading together, nothing goes back.
+- **In every version,** the only internet address the app may talk to is the relay for reading together, and only for books you share. If you never share a book, nothing goes out at all.
+- **Android:** your books are also left out of Google's cloud backup.
+- **Windows:** the app blocks every other address by itself, whatever a book contains.
+- **Website:** the pages, speech files and dictionary come from the website itself.
 - Books can contain scripts. The app is set up to stop them from running or reaching the internet.
 - **You are in charge of backups.** At the bottom of **Journey**, use **Back up everything** to save your books, notes, recordings and progress as one file, and **Restore a backup** to bring them back. **Share notes as text** gives you a readable copy of your notes.
 
@@ -269,7 +298,7 @@ npm run desktop
 cd desktop && npm install && npm run windows
 ```
 
-The installer is `app/desktop/out/Storeys-Setup-1.2.0.exe`. It isn't signed yet, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
+The installer is `app/desktop/out/Storeys-Setup-2.1.0.exe`. It isn't signed yet, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
 
 ### Website
 
@@ -279,7 +308,7 @@ npm run web
 
 This puts a complete website in `app/dist`, which works on any static web host over HTTPS. Once opened, it works offline and can be installed from the browser's menu. It needs Chrome or Edge 123, or Safari 18, or later. Firefox 128 or later should work too, but hasn't been tested yet.
 
-**Reading together** needs a relay, a small free service on Cloudflare. [`relay/README.md`](relay/README.md) explains how to set one up. Without it, `npm run web` makes the same website without the Together tab.
+**Reading together** needs a relay, a small free service on Cloudflare. [`relay/README.md`](relay/README.md) explains how to set one up. If you remove its address from `app/relay.json`, all four versions work as before, without the Friends page.
 
 On the website, your library lives in that one browser, and clearing the browser's data deletes it. Make a backup now and then.
 
@@ -287,7 +316,7 @@ On the website, your library lives in that one browser, and clearing the browser
 
 ### Moving between devices
 
-Use **Back up everything** at the bottom of **Journey**, send the file to the other device, and choose **Restore a backup** there. Backups work across all four versions. On the website, you can also keep a single book in step on several devices, with [My devices](#8-read-together).
+Use **Back up everything** at the bottom of **Journey**, send the file to the other device, and choose **Restore a backup** there. Backups work across all four versions. You can also keep a single book in step on several devices: open its details in the Library, then choose **Read on my other device**.
 
 ## Limits
 
@@ -295,9 +324,10 @@ Use **Back up everything** at the bottom of **Journey**, send the file to the ot
 - **PDFs are converted once, when you add them.** Tables and formulas can lose their layout, and a scan is only as readable as the text stored in it. PDFs with a password can't be opened.
 - **No copy-protected books,** such as most bought from Kindle or Apple Books.
 - **Comics open left to right,** including manga.
-- **Sync is for one book at a time,** and only on the website. You can move your whole library with a backup file.
+- **Sync is for one book at a time.** You can move your whole library with a backup file.
 - **Reading together has room for about 700 shared books at a time** on the free plan, across everyone who uses the same relay. If it's full or offline, you can still read and write, and shared notes wait on your device.
 - **No notifications** when someone leaves you a note. You see it when you open Storeys.
+- **An invite can't open the app by itself.** It opens the website, and you paste it into the app from there.
 - **Speech to text is good, not perfect,** especially with names. On Android, Windows and the web it uses a small Whisper model, which follows your device's language.
 - **The dictionary is English only** on Android, Windows and the web. The iPhone and iPad use their own.
 - **The Windows installer isn't signed,** and none of the versions update themselves.
@@ -335,7 +365,8 @@ Where things are:
 | `app/src/together.ts` | Everything reading together can do |
 | `app/src/lock.ts`, `wire.ts` | Locking what is shared, and the live connection to the relay |
 | `app/src/keepsake.ts` | Makes the file with all notes and voices |
-| `app/relay.json` | The relay's address |
+| `app/src/charm.ts`, `ui/charms.tsx` | What the charms look like, and dressing them |
+| `app/relay.json` | The relay's address, and the website that invites lead to |
 | `relay/` | The relay, for Cloudflare |
 | `docs/design/` | How reading together works, and why |
 | `app/src/store.ts`, `backup.ts` | Saving, backing up and restoring |

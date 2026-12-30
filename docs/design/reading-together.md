@@ -1,6 +1,6 @@
 # Reading together: how it works and why
 
-Design for version 2.0 of the Storeys website. Written 30 December 2026.
+First written for version 2.0 of the website, on 30 December 2026. Since version 2.1.0 it covers the iPhone, Android and Windows apps too.
 
 Two people read the same book, each at their own pace. They see how far the other one is, live. They leave notes and recordings on the exact line, and a note stays closed until the other one gets there. It costs nothing to run, there are no accounts, and nobody in between can read the notes.
 
@@ -28,7 +28,7 @@ Two people read the same book, each at their own pace. They see how far the othe
 | Static website | GitHub Pages serves files and nothing else |
 | iPhone | It has to work as a web app on the Home Screen, which has its own storage, separate from Safari |
 
-**Left out on purpose:** sharing book files, public profiles or feeds, leaderboards, shared streaks and "seen" receipts. The iPhone, Android and Windows apps stay at 1.2.0 and don't have this yet.
+**Left out on purpose:** sharing book files, public profiles or feeds, leaderboards, shared streaks and "seen" receipts. The iPhone, Android and Windows apps joined with version 2.1.0.
 
 ## Numbers
 
@@ -89,6 +89,42 @@ flowchart LR
 
 **How the line is found in another copy.** A note carries its words, the words around it and roughly where it is. If both copies are the same, the position is used directly. If not, the words are looked up near that place, ignoring differences in quotation marks, dashes and spaces. If they aren't there at all, the note is shown near its place and says "Near here".
 
+## Friends and the library you share
+
+Added in 2.1.0. A room is still one book, and the relay doesn't know that two rooms belong to the same friend. The devices work that out.
+
+**Asking for the next book.** Ana chooses a book in the library she shares with Ben. Her device makes a new room and puts its key into a locked `next-<room>` event, inside a room the two already share. Ben's device shows it as a question. If he joins, he uses that key, just as if he'd opened an invite. Ana's device takes the question back once he's in, or when she changes her mind.
+
+**Recognising a friend.** Names aren't enough, because two people can both be called Maya. So each device makes a signing key (ECDSA, P-256) and signs `room|person` with it for every book shared with one friend. The same key in two rooms means the same person. The key itself never leaves the device and isn't in a backup. It isn't used in book clubs, so people in a club can't recognise each other elsewhere by it.
+
+If the keys don't settle it, for example because a friend is still on 2.0, Storeys asks once: "Is this the same Ben?"
+
+**Days you both read.** For books with one friend, each device also sends the last 14 days on which its reader read that book. It stops if they hide their place. The number of days both have in common this week is shown under "You and Ben", and nowhere else.
+
+**The Library is yours, and Friends is only about sharing.** Books are added and deleted in the Library, and progress belongs to it. Friends never uses the book that happens to be chosen in the Library: it opens on the street shared with whoever you read with last, with everyone else at their window along the top. An invite asks which book first. The one exception is a free classic: joining an invite brings it into the Library, because it's the book someone just said yes to.
+
+**What a charm looks like** travels in the same locked card as the name: up to nine colours, and for the dog five small numbers for its shape. The other device draws it, and ignores anything that isn't a colour or a shape it knows.
+
+**Ending it.** This leaves every room with that friend at once and marks them `over`, so the shared library and finished books go too. The device keeps the books, the progress and the reader's own notes. The reader chooses whether the friend may keep the notes they were given. The friend sees that it has ended and can clear their side. A new invite starts a new library.
+
+**From a book for two to a book club.** A room keeps the number of seats it was made with, and its key is known to exactly the people who were invited. So a club is a new room with a new key, and the book moves there:
+
+1. Ana chooses **Make it a book club**. Her device makes the club's room and keeps it out of sight (`from` points to the old room). The key goes to Ben in the same `next-<room>` event that asks for a next book, with the club's name in it.
+2. Ben is told what will happen and chooses. **Not now** puts the question away, Ana isn't told, and nothing changes. Ana can take the question back for as long as it's open.
+3. On a yes, Ben's device enters the club and sends Ben's shared notes, answers, reactions, meeting place and recordings there. When Ana's device sees Ben arrive, it does the same with hers. A note can only be sent by its author, and that's why Ben has to be asked: Ana's device couldn't pass on Ben's notes even if it wanted to.
+4. Both already have each other's notes, so those are there at once. Notes that weren't shared are never touched.
+5. The old room stays as an empty thread between the two (`moved` points to the club). It keeps them recognised as friends, keeps their days together, and carries the question for the next book. What they'd shared in it is taken off the relay once both have moved.
+
+Special cases: an invite nobody has opened becomes a club straight away, and the old link stops working. If the friend has already left, their notes stay on the reader's own pages but don't go to the club. If the friend leaves while the question is open, it's withdrawn. If both ask at the same time, the first yes counts. The reader's other device gets the club's key in an event only the reader can open, and follows by itself.
+
+There's no way back, because the others may already have read the notes.
+
+**Starting afresh.** For a book club, the place, the lit windows and the reading history move to `was` on the book, and reading starts on the first page. They come back when the reader leaves, unless they've got further in the meantime.
+
+**Live connections.** A device keeps up to 12 rooms open, with at least one for each friend while there's space. The others catch up when their book or street is opened.
+
+**What it costs.** Each open room sends its own "still there?", so a reader with five shared books uses about 5 requests an hour more for each extra book. The numbers above are for one.
+
 ## What is kept
 
 **In a room on the relay** (SQLite, one database per shared book):
@@ -146,6 +182,7 @@ Over the live connection, in JSON:
 | **The newest version wins, and only the author can change a note** | No merging rules at all. Doubles are impossible, because every note has its own id. | Two devices of the same reader can overwrite each other's edit of one note | People want to edit the same text together |
 | **Notes are closed by the reader's own app** | Simple, and works offline | Someone who takes the app apart could look early | Closed notes become a game with something to win |
 | **Recordings in the room's own database** | One service, no payment card. A recording goes when its note goes. | Uses up the 5 GB fastest | **Stored data passes 3.5 GB.** Then shorten the 120 days, record at 32 kbit/s, or move recordings to R2, which needs a card. |
+| **One room per book, and friends are put together on the devices** | The relay didn't have to change, and it can't see who is friends with whom | Someone with a new device looks like a new person until they answer the question or restore a backup | People want things that belong to a friendship and not to a book, like a chat |
 | **Places are sent as they change, and written down only at the end** | Feels live, and hardly uses the write limit | If the room fails, the last place is missing until the reader turns a page | Someone wants a history of who read when |
 
 Other ways that were considered: **shared files** (iCloud, Drive) sync in minutes and not on every phone. **Supabase's** free projects pause after a week without use. **Firebase** needs a paid plan to store recordings. **WebRTC** needs both people online at once, and a relay anyway on many mobile networks.
@@ -174,8 +211,8 @@ Other ways that were considered: **shared files** (iCloud, Drive) sync in minute
 - **The link is the key.** Send it the way you'd send anything private. After it's used, it can't let anyone else in. If the wrong person used it, the one who started can remove them.
 - **Removing someone** stops anything new from reaching them. They keep what they already had.
 - **Taking a note back** removes it from the relay and from the other devices the next time they connect. It can't undo a copy someone made.
-- **Against misuse:** only the Storeys website may use the relay, new rooms and requests are counted per internet address, everything has a size limit, and a connection that sends more than 150 messages in 10 seconds is closed.
-- **On the website,** the page may talk to its own address and to this one relay, and to nothing else. Books still can't run scripts.
+- **Against misuse:** only the Storeys website and apps may use the relay, new rooms and requests are counted per internet address, everything has a size limit, and a connection that sends more than 150 messages in 10 seconds is closed.
+- **In every version,** the page may talk to its own address and to this one relay, and to nothing else. The Windows app checks this a second time outside the page. Books still can't run scripts.
 
 ## Growing
 
@@ -193,4 +230,4 @@ Other ways that were considered: **shared files** (iCloud, Drive) sync in minute
 - **A real iPhone.** Everything was tested in Safari's engine on a Mac at iPhone size, not on a phone's Home Screen.
 - **Networks that block `workers.dev`.** Some internet providers are said to. A domain of its own would fix it, but costs a little every year.
 - **Notifications** when a note arrives. They would need another free service and a permission, so there are none.
-- **The apps.** They can use the same relay. They need it in their list of allowed addresses, and Android needs permission to use the internet, which it deliberately doesn't have today.
+- **Opening the app from an invite.** Android and iOS can do this for a website that names its apps, which needs a file at the top of the domain, and for the iPhone a paid developer account. A link type of our own would be simpler, but any other app could claim it and catch the key in the invite. So for now you copy the invite and paste it.
