@@ -1,6 +1,6 @@
 # What's new
 
-## 2.1.0
+## 2.1.0, 30 December 2026
 
 **Every friend has a street, every reader has a dog of their own, and all four versions are the same again.** The iPhone, Android and Windows apps go straight from 1.2.0 to 2.1.0, so they also get everything from 2.0.0 below.
 
